@@ -1,0 +1,294 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import multer from "multer";
+import { storage } from "./storage";
+import { getAuthUrl, getTokens, getUserInfo } from "./services/googleAuth";
+import { GoogleDriveService } from "./services/googleDrive";
+import { insertUserSchema, insertFolderSchema, insertModelSchema } from "@shared/schema";
+import { z } from "zod";
+
+const upload = multer({ storage: multer.memoryStorage() });
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Authentication routes
+  app.get("/api/auth/google", (req, res) => {
+    const authUrl = getAuthUrl();
+    res.json({ authUrl });
+  });
+
+  app.get("/api/auth/google/callback", async (req, res) => {
+    try {
+      const { code } = req.query;
+      if (!code) {
+        return res.status(400).json({ error: "Authorization code required" });
+      }
+
+      const tokens = await getTokens(code as string);
+      const userInfo = await getUserInfo(tokens.access_token!);
+
+      let user = await storage.getUserByGoogleId(userInfo.id!);
+      if (!user) {
+        user = await storage.createUser({
+          email: userInfo.email!,
+          name: userInfo.name!,
+          googleId: userInfo.id!,
+          avatar: userInfo.picture
+        });
+      }
+
+      // Create session
+      const sessionId = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+      await storage.createSession({
+        id: sessionId,
+        userId: user.id,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+        accessToken: tokens.access_token!,
+        refreshToken: tokens.refresh_token || null
+      });
+
+      // Set session cookie
+      res.cookie('sessionId', sessionId, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 24 * 60 * 60 * 1000
+      });
+
+      res.redirect('/dashboard');
+    } catch (error) {
+      console.error('Auth callback error:', error);
+      res.status(500).json({ error: "Authentication failed" });
+    }
+  });
+
+  app.post("/api/auth/logout", async (req, res) => {
+    const sessionId = req.cookies.sessionId;
+    if (sessionId) {
+      await storage.deleteSession(sessionId);
+      res.clearCookie('sessionId');
+    }
+    res.json({ success: true });
+  });
+
+  // Authentication middleware
+  const requireAuth = async (req: any, res: any, next: any) => {
+    const sessionId = req.cookies.sessionId;
+    if (!sessionId) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+
+    const session = await storage.getSession(sessionId);
+    if (!session || session.expiresAt < new Date()) {
+      return res.status(401).json({ error: "Session expired" });
+    }
+
+    const user = await storage.getUser(session.userId);
+    if (!user) {
+      return res.status(401).json({ error: "User not found" });
+    }
+
+    req.user = user;
+    req.session = session;
+    next();
+  };
+
+  // User routes
+  app.get("/api/user", requireAuth, async (req: any, res) => {
+    res.json(req.user);
+  });
+
+  // Folder routes
+  app.get("/api/folders", requireAuth, async (req: any, res) => {
+    try {
+      const { parentId } = req.query;
+      const folders = await storage.getFoldersByParent(parentId ? parseInt(parentId) : null);
+      res.json(folders);
+    } catch (error) {
+      console.error('Get folders error:', error);
+      res.status(500).json({ error: "Failed to fetch folders" });
+    }
+  });
+
+  app.post("/api/folders", requireAuth, async (req: any, res) => {
+    try {
+      const folderData = insertFolderSchema.parse(req.body);
+      
+      // Create folder in Google Drive
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      const googleFolder = await driveService.createFolder(folderData.name, folderData.parentId ? undefined : undefined);
+      
+      // Save folder to storage
+      const folder = await storage.createFolder({
+        ...folderData,
+        googleFolderId: googleFolder.id
+      });
+      
+      res.json(folder);
+    } catch (error) {
+      console.error('Create folder error:', error);
+      res.status(500).json({ error: "Failed to create folder" });
+    }
+  });
+
+  app.delete("/api/folders/:id", requireAuth, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const folder = await storage.getFolder(id);
+      
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      // Delete from Google Drive
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      await driveService.deleteFile(folder.googleFolderId);
+      
+      // Delete from storage
+      await storage.deleteFolder(id);
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Delete folder error:', error);
+      res.status(500).json({ error: "Failed to delete folder" });
+    }
+  });
+
+  // Model routes
+  app.get("/api/models", requireAuth, async (req: any, res) => {
+    try {
+      const { folderId, search } = req.query;
+      
+      let models;
+      if (search) {
+        models = await storage.searchModels(search);
+      } else {
+        models = await storage.getModelsByFolder(folderId ? parseInt(folderId) : null);
+      }
+      
+      res.json(models);
+    } catch (error) {
+      console.error('Get models error:', error);
+      res.status(500).json({ error: "Failed to fetch models" });
+    }
+  });
+
+  app.get("/api/models/:id", requireAuth, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const model = await storage.getModel(id);
+      
+      if (!model) {
+        return res.status(404).json({ error: "Model not found" });
+      }
+      
+      res.json(model);
+    } catch (error) {
+      console.error('Get model error:', error);
+      res.status(500).json({ error: "Failed to fetch model" });
+    }
+  });
+
+  app.post("/api/models/upload", requireAuth, upload.single('file'), async (req: any, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+
+      const { folderId } = req.body;
+      
+      // Upload to Google Drive
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      const googleFile = await driveService.uploadFile(
+        req.file.buffer,
+        req.file.originalname,
+        req.file.mimetype,
+        folderId ? undefined : undefined
+      );
+      
+      // Save model to storage
+      const model = await storage.createModel({
+        name: req.file.originalname.replace(/\.[^/.]+$/, ""),
+        filename: req.file.originalname,
+        googleFileId: googleFile.id,
+        folderId: folderId ? parseInt(folderId) : null,
+        size: req.file.size,
+        mimeType: req.file.mimetype,
+        uploadedBy: req.user.id,
+        tags: [],
+        polygons: null,
+        vertices: null,
+        textureCount: null,
+        thumbnailUrl: null
+      });
+      
+      res.json(model);
+    } catch (error) {
+      console.error('Upload model error:', error);
+      res.status(500).json({ error: "Failed to upload model" });
+    }
+  });
+
+  app.get("/api/models/:id/download", requireAuth, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const model = await storage.getModel(id);
+      
+      if (!model) {
+        return res.status(404).json({ error: "Model not found" });
+      }
+
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      const fileData = await driveService.downloadFile(model.googleFileId);
+      
+      res.setHeader('Content-Type', model.mimeType);
+      res.setHeader('Content-Disposition', `attachment; filename="${model.filename}"`);
+      res.send(fileData);
+    } catch (error) {
+      console.error('Download model error:', error);
+      res.status(500).json({ error: "Failed to download model" });
+    }
+  });
+
+  app.delete("/api/models/:id", requireAuth, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const model = await storage.getModel(id);
+      
+      if (!model) {
+        return res.status(404).json({ error: "Model not found" });
+      }
+
+      // Delete from Google Drive
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      await driveService.deleteFile(model.googleFileId);
+      
+      // Delete from storage
+      await storage.deleteModel(id);
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Delete model error:', error);
+      res.status(500).json({ error: "Failed to delete model" });
+    }
+  });
+
+  app.patch("/api/models/:id", requireAuth, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const updateData = req.body;
+      
+      const model = await storage.updateModel(id, updateData);
+      
+      if (!model) {
+        return res.status(404).json({ error: "Model not found" });
+      }
+      
+      res.json(model);
+    } catch (error) {
+      console.error('Update model error:', error);
+      res.status(500).json({ error: "Failed to update model" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
