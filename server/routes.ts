@@ -6,8 +6,30 @@ import { getAuthUrl, getTokens, getUserInfo } from "./services/googleAuth";
 import { GoogleDriveService } from "./services/googleDrive";
 import { insertUserSchema, insertFolderSchema, insertModelSchema } from "@shared/schema";
 import { z } from "zod";
+import archiver from "archiver";
+import path from "path";
+import fs from "fs";
 
 const upload = multer({ storage: multer.memoryStorage() });
+
+function generatePluginContent() {
+  // This function generates the plugin files content if they don't exist
+  const plugin = fs.readFileSync(path.join(process.cwd(), 'maya_plugin', 'model_library_plugin.py'), 'utf8');
+  const readme = fs.readFileSync(path.join(process.cwd(), 'maya_plugin', 'README.md'), 'utf8');
+  const installer = fs.readFileSync(path.join(process.cwd(), 'maya_plugin', 'install_plugin.py'), 'utf8');
+  const installBat = fs.readFileSync(path.join(process.cwd(), 'maya_plugin', 'install_plugin.bat'), 'utf8');
+  const installSh = fs.readFileSync(path.join(process.cwd(), 'maya_plugin', 'install_plugin.sh'), 'utf8');
+  const requestsInstaller = fs.readFileSync(path.join(process.cwd(), 'maya_plugin', 'install_requests.py'), 'utf8');
+  
+  return {
+    plugin,
+    readme,
+    installer,
+    installBat,
+    installSh,
+    requestsInstaller
+  };
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Development mode - create demo user for testing
@@ -271,6 +293,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Upload model error:', error);
       res.status(500).json({ error: "Failed to upload model" });
+    }
+  });
+
+  app.get("/api/models/:id/download", requireAuth, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const model = await storage.getModel(id);
+      
+      if (!model) {
+        return res.status(404).json({ error: "Model not found" });
+      }
+      
+      // Download from Google Drive
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      const fileStream = await driveService.downloadFile(model.googleFileId);
+      
+      // Set appropriate headers
+      res.setHeader('Content-Disposition', `attachment; filename="${model.filename}"`);
+      res.setHeader('Content-Type', model.mimeType || 'application/octet-stream');
+      
+      // Pipe the file stream to response
+      fileStream.pipe(res);
+      
+    } catch (error) {
+      console.error('Download model error:', error);
+      res.status(500).json({ error: "Failed to download model" });
+    }
+  });
+
+  // Plugin download endpoint
+  app.get("/api/plugin/download", (req, res) => {
+    try {
+      // Set headers for ZIP download
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', 'attachment; filename="model_library_plugin.zip"');
+      
+      // Create ZIP archive
+      const archive = archiver('zip', {
+        zlib: { level: 9 } // Maximum compression
+      });
+      
+      // Handle archive events
+      archive.on('warning', (err) => {
+        console.warn('Archive warning:', err);
+      });
+      
+      archive.on('error', (err) => {
+        console.error('Archive error:', err);
+        res.status(500).json({ error: "Failed to create plugin archive" });
+      });
+      
+      // Pipe archive to response
+      archive.pipe(res);
+      
+      // Add plugin files to archive
+      const pluginDir = path.join(process.cwd(), 'maya_plugin');
+      
+      if (fs.existsSync(pluginDir)) {
+        archive.directory(pluginDir, false);
+      } else {
+        // If plugin directory doesn't exist, create files on the fly
+        const pluginContent = generatePluginContent();
+        archive.append(pluginContent.plugin, { name: 'model_library_plugin.py' });
+        archive.append(pluginContent.readme, { name: 'README.md' });
+        archive.append(pluginContent.installer, { name: 'install_plugin.py' });
+        archive.append(pluginContent.installBat, { name: 'install_plugin.bat' });
+        archive.append(pluginContent.installSh, { name: 'install_plugin.sh' });
+        archive.append(pluginContent.requestsInstaller, { name: 'install_requests.py' });
+      }
+      
+      // Finalize archive
+      archive.finalize();
+      
+    } catch (error) {
+      console.error('Plugin download error:', error);
+      res.status(500).json({ error: "Failed to download plugin" });
     }
   });
 

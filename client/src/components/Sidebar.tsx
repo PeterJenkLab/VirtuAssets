@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Link, useLocation } from "wouter";
 import { 
   CloudUpload, 
   FolderPlus, 
@@ -7,15 +8,17 @@ import {
   Star, 
   Clock, 
   Share, 
-  Trash2 
+  Trash2,
+  Download
 } from "lucide-react";
 
 const navigationItems = [
-  { icon: Home, label: "All Models", active: true },
-  { icon: Star, label: "Favorites", active: false },
-  { icon: Clock, label: "Recent", active: false },
-  { icon: Share, label: "Shared", active: false },
-  { icon: Trash2, label: "Trash", active: false },
+  { icon: Home, label: "All Models", active: true, href: "/dashboard" },
+  { icon: Star, label: "Favorites", active: false, href: "/favorites" },
+  { icon: Clock, label: "Recent", active: false, href: "/recent" },
+  { icon: Share, label: "Shared", active: false, href: "/shared" },
+  { icon: Download, label: "Maya Plugin", active: false, href: "/plugin" },
+  { icon: Trash2, label: "Trash", active: false, href: "/trash" },
 ];
 
 const categories = [
@@ -26,6 +29,8 @@ const categories = [
 ];
 
 export function Sidebar() {
+  const [location] = useLocation();
+  
   return (
     <aside className="w-64 sidebar-gradient text-white flex-shrink-0">
       <div className="p-6">
@@ -56,18 +61,19 @@ export function Sidebar() {
             </h3>
             <nav className="space-y-1">
               {navigationItems.map((item) => (
-                <Button
-                  key={item.label}
-                  variant="ghost"
-                  className={`w-full justify-start text-white border-0 ${
-                    item.active 
-                      ? 'bg-white/20 hover:bg-white/30' 
-                      : 'text-white/80 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  <item.icon className="mr-3 h-4 w-4" />
-                  {item.label}
-                </Button>
+                <Link key={item.label} href={item.href}>
+                  <Button
+                    variant="ghost"
+                    className={`w-full justify-start text-white border-0 ${
+                      location === item.href
+                        ? 'bg-white/20 hover:bg-white/30' 
+                        : 'text-white/80 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <item.icon className="mr-3 h-4 w-4" />
+                    {item.label}
+                  </Button>
+                </Link>
               ))}
             </nav>
           </div>
