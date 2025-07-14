@@ -42,9 +42,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.cookie('sessionId', sessionId, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
-        maxAge: 24 * 60 * 60 * 1000
+        maxAge: 24 * 60 * 60 * 1000,
+        path: '/',
+        sameSite: 'lax'
       });
 
+      console.log('Demo auth: Created session', sessionId, 'for user', user.id);
       res.redirect('/dashboard');
     } catch (error) {
       console.error('Demo auth error:', error);
@@ -92,7 +95,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.cookie('sessionId', sessionId, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
-        maxAge: 24 * 60 * 60 * 1000
+        maxAge: 24 * 60 * 60 * 1000,
+        path: '/',
+        sameSite: 'lax'
       });
 
       res.redirect('/dashboard');
