@@ -10,6 +10,48 @@ import { z } from "zod";
 const upload = multer({ storage: multer.memoryStorage() });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Development mode - create demo user for testing
+  app.get("/api/auth/demo", async (req, res) => {
+    if (process.env.NODE_ENV !== 'development') {
+      return res.status(404).json({ error: "Demo mode only available in development" });
+    }
+    
+    try {
+      // Create or get demo user
+      let user = await storage.getUserByEmail("demo@example.com");
+      if (!user) {
+        user = await storage.createUser({
+          email: "demo@example.com",
+          name: "Demo User",
+          googleId: "demo-user-id",
+          avatar: "https://via.placeholder.com/150"
+        });
+      }
+
+      // Create session
+      const sessionId = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+      await storage.createSession({
+        id: sessionId,
+        userId: user.id,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+        accessToken: "demo-token",
+        refreshToken: null
+      });
+
+      // Set session cookie
+      res.cookie('sessionId', sessionId, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 24 * 60 * 60 * 1000
+      });
+
+      res.redirect('/dashboard');
+    } catch (error) {
+      console.error('Demo auth error:', error);
+      res.status(500).json({ error: "Demo authentication failed" });
+    }
+  });
+
   // Authentication routes
   app.get("/api/auth/google", (req, res) => {
     const authUrl = getAuthUrl();
