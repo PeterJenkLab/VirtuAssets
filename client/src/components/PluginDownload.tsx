@@ -53,7 +53,7 @@ export function PluginDownload({ serverUrl }: PluginDownloadProps) {
   };
 
   return (
-    <Card className="w-full max-w-4xl mx-auto">
+    <Card className="w-full max-w-4xl mx-auto mb-8">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Download className="h-5 w-5" />
@@ -64,7 +64,7 @@ export function PluginDownload({ serverUrl }: PluginDownloadProps) {
         </CardDescription>
       </CardHeader>
       
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-6 pb-8">
         {/* Quick Setup */}
         <div className="space-y-3">
           <h3 className="text-lg font-semibold">Quick Setup</h3>
