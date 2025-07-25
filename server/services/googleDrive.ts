@@ -71,7 +71,31 @@ export class GoogleDriveService {
   async uploadFile(fileBuffer: Buffer, filename: string, mimeType: string, parentId?: string) {
     // Use only the specified folder - no fallbacks
     const rootFolderId = await this.ensureRootFolder();
-    const targetParent = parentId || rootFolderId;
+    
+    // Create a dedicated folder for this upload if it doesn't exist
+    const uploadsFolderName = 'uploaded_models';
+    let uploadsFolderId: string;
+    
+    try {
+      // Check if uploads folder exists
+      const existingFolders = await this.drive.files.list({
+        q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${uploadsFolderName}'`,
+        fields: 'files(id, name)'
+      });
+      
+      if (existingFolders.data.files.length > 0) {
+        uploadsFolderId = existingFolders.data.files[0].id;
+      } else {
+        // Create uploads folder
+        const newFolder = await this.createFolder(uploadsFolderName, rootFolderId);
+        uploadsFolderId = newFolder.id;
+      }
+    } catch (error) {
+      console.error('Failed to create uploads folder, using root:', error);
+      uploadsFolderId = rootFolderId;
+    }
+    
+    const targetParent = parentId || uploadsFolderId;
     
     // Convert buffer to readable stream for Google Drive API
     const stream = new Readable();

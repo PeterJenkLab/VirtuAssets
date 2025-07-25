@@ -194,17 +194,19 @@ export class DriveSync {
       // Generate thumbnail
       const thumbnailPath = path.join(process.cwd(), 'public', 'thumbnails', `${model.id}.png`);
       
-      // Generate simple PNG thumbnail
-      const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
-        model.id,
-        model.filename
-      );
-      
-      // Update model with thumbnail URL
-      await storage.updateModel(model.id, { thumbnailUrl });
-      console.log(`Generated 3D thumbnail for ${model.filename}`);
-      
-      console.log(`Generated new thumbnail for model: ${model.filename}`);
+      // Generate simple PNG thumbnail only if it doesn't exist
+      if (!model.thumbnailUrl) {
+        const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
+          model.id,
+          model.filename
+        );
+        
+        // Update model with thumbnail URL
+        if (thumbnailUrl) {
+          await storage.updateModel(model.id, { thumbnailUrl });
+          console.log(`Generated thumbnail for: ${model.filename}`);
+        }
+      }
       
     } catch (error) {
       console.error(`Failed to generate thumbnail for model ${model.filename}:`, error);
