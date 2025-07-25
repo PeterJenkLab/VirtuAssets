@@ -115,14 +115,13 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
         <img 
           src={proxyUrl} 
           alt={model.name}
-          className="w-full h-full object-contain bg-gradient-to-br from-gray-50 to-gray-100"
+          className="w-full h-full object-cover bg-gradient-to-br from-gray-50 to-gray-100"
           style={{ 
             display: 'block', 
             width: '100%',
             height: '100%',
-            objectFit: 'contain',
-            objectPosition: 'center center',
-            padding: '4px'
+            objectFit: 'cover',
+            objectPosition: 'center center'
           }}
           onError={(e) => {
             console.error('Thumbnail failed to load via proxy:', proxyUrl);
