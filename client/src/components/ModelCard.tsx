@@ -114,6 +114,7 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
       return (
         <div 
           className="w-full h-full bg-gray-200 relative"
+          style={{ height: '200px' }}
         >
           <img 
             src={proxyUrl} 
