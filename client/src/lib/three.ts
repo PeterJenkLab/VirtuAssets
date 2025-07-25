@@ -19,21 +19,12 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   scene.background = new THREE.Color(0xf5f5f5);
 
   // Camera setup
-  const camera = new THREE.PerspectiveCamera(
-    75,
-    container.clientWidth / container.clientHeight,
-    0.1,
-    1000
-  );
+  const camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
   camera.position.set(5, 5, 5);
-  camera.lookAt(0, 0, 0);
-  console.log('Camera initialized at:', camera.position);
 
   // Renderer setup
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(container.clientWidth, container.clientHeight);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
   // Import OrbitControls dynamically
@@ -43,34 +34,14 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   // Controls
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.05;
-  controls.screenSpacePanning = false;
-  controls.minDistance = 1;
-  controls.maxDistance = 20;
 
-  // Improved lighting for centerpiece viewing
-  const ambientLight = new THREE.AmbientLight(0x404040, 0.8);
-  scene.add(ambientLight);
-
-  // Main directional light
-  const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
-  directionalLight.position.set(10, 10, 5);
-  directionalLight.castShadow = true;
-  directionalLight.shadow.mapSize.width = 2048;
-  directionalLight.shadow.mapSize.height = 2048;
+  // Basic lighting
+  scene.add(new THREE.AmbientLight(0x404040, 0.6));
+  const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+  directionalLight.position.set(1, 1, 1);
   scene.add(directionalLight);
 
-  // Fill light from opposite side
-  const fillLight = new THREE.DirectionalLight(0xffffff, 0.3);
-  fillLight.position.set(-5, 5, -5);
-  scene.add(fillLight);
-
-  // No ground plane - clean view focused on the 3D model
-
-  // NO test cubes or placeholder shapes - only load real FBX model
-  let loadedModel: THREE.Object3D | null = null;
-
-  // Load the actual FBX model
+  // Load ONLY the FBX model - absolutely no placeholder shapes
   const loadModel = async () => {
     try {
       // Import FBXLoader dynamically
@@ -105,86 +76,37 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
       loader.load(
         blobUrl,
         (fbx: any) => {
-          // Clean up blob URL
           URL.revokeObjectURL(blobUrl);
-          console.log('FBX loaded successfully! Object details:', {
-            type: fbx.type,
-            children: fbx.children.length,
-            userData: fbx.userData,
-            uuid: fbx.uuid
-          });
+          console.log('FBX LOADED - Real 3D model data received');
           
-          // Debug: Log all child objects in the FBX
-          let meshCount = 0;
-          fbx.traverse((child: any) => {
-            if (child.isMesh) {
-              meshCount++;
-              console.log('Found mesh:', {
-                name: child.name,
-                geometry: child.geometry.type,
-                vertices: child.geometry.attributes.position?.count || 0,
-                material: child.material?.type || 'no material'
-              });
-            }
-          });
-          console.log(`Total meshes found in FBX: ${meshCount}`);
+          // Clean scene - remove anything
+          scene.clear();
+          scene.add(new THREE.AmbientLight(0x404040, 0.6));
+          const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+          directionalLight.position.set(1, 1, 1);
+          scene.add(directionalLight);
           
-          // Remove any existing model
-          if (loadedModel) {
-            scene.remove(loadedModel);
-          }
+          // Add ONLY the FBX to scene
+          scene.add(fbx);
           
-          loadedModel = fbx;
-          
-          // Get model bounds for centering
+          // Basic centering
           const box = new THREE.Box3().setFromObject(fbx);
           const center = box.getCenter(new THREE.Vector3());
           const size = box.getSize(new THREE.Vector3());
           
-          console.log('Model bounds (real FBX geometry):', { 
-            center: { x: center.x, y: center.y, z: center.z },
-            size: { x: size.x, y: size.y, z: size.z }
-          });
-          
-          // Add the FBX directly to scene - no additional grouping
           fbx.position.set(-center.x, -center.y, -center.z);
           
-          // Scale the model to fit viewport
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const targetSize = 3;
-            const scale = targetSize / maxDim;
-            fbx.scale.setScalar(scale);
-            console.log('Applied scale to FBX:', scale);
+            fbx.scale.setScalar(2 / maxDim);
           }
           
-          // Add the FBX directly to the scene
-          scene.add(fbx);
-          loadedModel = fbx;
-          
-          // Position camera for optimal viewing
-          camera.position.set(4, 3, 4);
+          camera.position.set(3, 3, 3);
           camera.lookAt(0, 0, 0);
-          
-          // Update controls to target center
           controls.target.set(0, 0, 0);
           controls.update();
           
-          console.log('REAL FBX MODEL ADDED TO SCENE - should be visible now!');
-          
-          // Enable shadows on the model
-          fbx.traverse((child: any) => {
-            if (child.isMesh) {
-              child.castShadow = true;
-              child.receiveShadow = true;
-              // Ensure material is visible
-              if (child.material) {
-                child.material.needsUpdate = true;
-              }
-            }
-          });
-          
-          console.log('FBX model with', meshCount, 'meshes loaded and positioned at origin');
+          console.log('ONLY FBX MODEL IN SCENE - no shapes');
           callbacks?.onLoad?.();
         },
         (progress: any) => {
@@ -197,11 +119,13 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Clean up blob URL on error
           URL.revokeObjectURL(blobUrl);
           console.error('Error loading FBX model:', error);
+          // DO NOT add any placeholder shapes on error - just show error
           callbacks?.onError?.(`Failed to load 3D model: ${error.message || 'Unknown error'}`);
         }
       );
     } catch (error: any) {
       console.error('Failed to load model:', error);
+      // DO NOT add any fallback shapes - just show error
       callbacks?.onError?.(`Authentication or loading error: ${error.message}`);
     }
   };
@@ -209,26 +133,15 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   // Start loading the model
   loadModel();
 
-  // Animation loop with debug info
-  let frameCount = 0;
+  // Simple animation loop - no debug logging
   const animate = () => {
     requestAnimationFrame(animate);
     controls.update();
     renderer.render(scene, camera);
-    
-    // Log first few frames for debugging - track what's actually in the scene
-    if (frameCount < 5) {
-      console.log(`Frame ${frameCount}: rendering scene with ${scene.children.length} children:`);
-      scene.children.forEach((child, index) => {
-        console.log(`  Child ${index}: ${child.type} (${child.constructor.name}) - visible: ${child.visible}`);
-      });
-      frameCount++;
-    }
   };
   animate();
-  console.log('Animation loop started');
 
-  // Handle window resize
+  // Resize handler
   const handleResize = () => {
     camera.aspect = container.clientWidth / container.clientHeight;
     camera.updateProjectionMatrix();
@@ -236,16 +149,10 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   };
   window.addEventListener('resize', handleResize);
 
-  // Cleanup function
   return () => {
     window.removeEventListener('resize', handleResize);
-    if (loadedModel) {
-      scene.remove(loadedModel);
-    }
     renderer.dispose();
     controls.dispose();
-    if (container && renderer.domElement) {
-      container.removeChild(renderer.domElement);
-    }
+    container.removeChild(renderer.domElement);
   };
 }
