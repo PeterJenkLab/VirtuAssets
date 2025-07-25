@@ -12,6 +12,23 @@ import fs from "fs";
 
 const upload = multer({ storage: multer.memoryStorage() });
 
+// Helper function to generate versioned filename
+function generateVersionedFilename(originalFilename: string, existingModels: any[]): string {
+  const nameWithoutExt = originalFilename.replace(/\.[^/.]+$/, "");
+  const extension = originalFilename.split('.').pop();
+  
+  const existingVersions = existingModels
+    .filter(model => model.filename.startsWith(nameWithoutExt))
+    .map(model => {
+      const match = model.filename.match(new RegExp(`${nameWithoutExt}(?:_v(\\d+))?\\.${extension}$`));
+      return match ? (match[1] ? parseInt(match[1]) : 1) : 0;
+    })
+    .filter(version => version > 0);
+  
+  const nextVersion = existingVersions.length > 0 ? Math.max(...existingVersions) + 1 : 2;
+  return `${nameWithoutExt}_v${nextVersion}.${extension}`;
+}
+
 function generatePluginContent() {
   // This function generates the plugin files content if they don't exist
   const plugin = fs.readFileSync(path.join(process.cwd(), 'maya_plugin', 'model_library_plugin.py'), 'utf8');
@@ -468,6 +485,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Check for duplicate files route
+  app.post("/api/models/check-duplicate", requireAuth, async (req: any, res) => {
+    try {
+      const { filename, folderId } = req.body;
+      const existingModel = await storage.getModelByFilename(filename, folderId || null);
+      
+      if (existingModel) {
+        const allModels = await storage.getModelsByFolder(folderId || null);
+        res.json({ 
+          exists: true, 
+          model: existingModel,
+          suggestedName: generateVersionedFilename(filename, allModels)
+        });
+      } else {
+        res.json({ exists: false });
+      }
+    } catch (error) {
+      console.error('Duplicate check error:', error);
+      res.status(500).json({ error: "Failed to check for duplicates" });
+    }
+  });
+
   app.post("/api/models/upload", requireAuth, upload.single('file'), async (req: any, res) => {
     try {
       console.log('Upload request received:', {
@@ -480,10 +519,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      const { folderId } = req.body;
+      const { folderId, customFilename, overwrite } = req.body;
+      
+      // Use custom filename if provided (for versioning or overwrite)
+      const finalFilename = customFilename || req.file.originalname;
+      const shouldOverwrite = overwrite === 'true';
       
       // Upload to Google Drive
       const driveService = new GoogleDriveService(req.session.accessToken);
+      
+      // If overwriting, delete the existing file from Google Drive first
+      if (shouldOverwrite) {
+        const existingModel = await storage.getModelByFilename(finalFilename, folderId ? parseInt(folderId) : null);
+        if (existingModel) {
+          try {
+            await driveService.deleteFile(existingModel.googleFileId);
+            await storage.deleteModel(existingModel.id);
+            console.log('Existing file overwritten:', existingModel.filename);
+          } catch (deleteError) {
+            console.warn('Warning: Failed to delete existing file:', deleteError);
+          }
+        }
+      }
       
       // If folderId is provided, get the Google folder ID from storage
       let parentFolderId = undefined;
@@ -494,7 +551,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const googleFile = await driveService.uploadFile(
         req.file.buffer,
-        req.file.originalname,
+        finalFilename,
         req.file.mimetype,
         parentFolderId
       );
@@ -503,8 +560,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Save model to storage
       const model = await storage.createModel({
-        name: req.file.originalname.replace(/\.[^/.]+$/, ""),
-        filename: req.file.originalname,
+        name: finalFilename.replace(/\.[^/.]+$/, ""),
+        filename: finalFilename,
         googleFileId: googleFile.id,
         folderId: folderId ? parseInt(folderId) : null,
         size: req.file.size,

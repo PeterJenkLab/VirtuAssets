@@ -19,6 +19,7 @@ export interface IStorage {
   // Model methods
   getModel(id: number): Promise<Model | undefined>;
   getModelByGoogleId(googleFileId: string): Promise<Model | undefined>;
+  getModelByFilename(filename: string, folderId: number | null): Promise<Model | undefined>;
   getModelsByFolder(folderId: number | null): Promise<Model[]>;
   searchModels(query: string): Promise<Model[]>;
   createModel(model: InsertModel): Promise<Model>;
@@ -117,6 +118,12 @@ export class MemStorage implements IStorage {
 
   async getModelByGoogleId(googleFileId: string): Promise<Model | undefined> {
     return Array.from(this.models.values()).find(model => model.googleFileId === googleFileId);
+  }
+
+  async getModelByFilename(filename: string, folderId: number | null): Promise<Model | undefined> {
+    return Array.from(this.models.values()).find(model => 
+      model.filename === filename && model.folderId === folderId
+    );
   }
 
   async getModelsByFolder(folderId: number | null): Promise<Model[]> {

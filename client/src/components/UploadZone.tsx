@@ -6,6 +6,8 @@ import { CloudUpload, X } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { DuplicateDialog } from "./DuplicateDialog";
+import type { Model } from "@shared/schema";
 
 interface UploadZoneProps {
   currentFolderId: number | null;
@@ -17,16 +19,38 @@ interface UploadProgress {
   status: 'uploading' | 'completed' | 'error';
 }
 
+interface DuplicateInfo {
+  file: File;
+  existingModel: Model;
+  suggestedName: string;
+}
+
 export function UploadZone({ currentFolderId }: UploadZoneProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress[]>([]);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [duplicateInfo, setDuplicateInfo] = useState<DuplicateInfo | null>(null);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
+  const checkDuplicateMutation = useMutation({
+    mutationFn: async ({ filename, folderId }: { filename: string; folderId: number | null }) => {
+      const response = await apiRequest('POST', '/api/models/check-duplicate', {
+        filename,
+        folderId
+      });
+      return response.json();
+    }
+  });
+
   const uploadMutation = useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async ({ file, customFilename, overwrite }: { 
+      file: File; 
+      customFilename?: string; 
+      overwrite?: boolean 
+    }) => {
       console.log('Starting upload for file:', file.name, 'Size:', file.size);
       
       const formData = new FormData();
@@ -34,11 +58,12 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
       if (currentFolderId) {
         formData.append('folderId', currentFolderId.toString());
       }
-
-      console.log('FormData contents:', {
-        hasFile: formData.has('file'),
-        folderId: formData.get('folderId')
-      });
+      if (customFilename) {
+        formData.append('customFilename', customFilename);
+      }
+      if (overwrite) {
+        formData.append('overwrite', 'true');
+      }
 
       const response = await apiRequest('POST', '/api/models/upload', formData);
       return response.json();
@@ -81,7 +106,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     handleFiles(files);
   };
 
-  const handleFiles = (files: File[]) => {
+  const handleFiles = async (files: File[]) => {
     const fbxFiles = files.filter(file => file.name.toLowerCase().endsWith('.fbx'));
     
     if (fbxFiles.length === 0) {
@@ -100,8 +125,42 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
       });
     }
 
+    // Check for duplicates
+    setPendingFiles(fbxFiles);
+    
+    // Check first file for duplicates
+    if (fbxFiles.length > 0) {
+      await checkForDuplicates(fbxFiles[0], fbxFiles);
+    }
+  };
+
+  const checkForDuplicates = async (file: File, allFiles: File[]) => {
+    try {
+      const result = await checkDuplicateMutation.mutateAsync({
+        filename: file.name,
+        folderId: currentFolderId
+      });
+
+      if (result.exists) {
+        setDuplicateInfo({
+          file,
+          existingModel: result.model,
+          suggestedName: result.suggestedName
+        });
+      } else {
+        // No duplicate, proceed with upload
+        await processFiles(allFiles);
+      }
+    } catch (error) {
+      console.error('Duplicate check failed:', error);
+      // If check fails, proceed with upload anyway
+      await processFiles(allFiles);
+    }
+  };
+
+  const processFiles = async (filesToUpload: File[]) => {
     // Initialize upload progress
-    const progressItems: UploadProgress[] = fbxFiles.map(file => ({
+    const progressItems: UploadProgress[] = filesToUpload.map(file => ({
       file,
       progress: 0,
       status: 'uploading' as const,
@@ -111,12 +170,12 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     setShowUploadModal(true);
 
     // Start uploads
-    fbxFiles.forEach((file, index) => {
+    filesToUpload.forEach((file, index) => {
       uploadFile(file, index);
     });
   };
 
-  const uploadFile = async (file: File, index: number) => {
+  const uploadFile = async (file: File, index: number, customFilename?: string, overwrite?: boolean) => {
     try {
       // Simulate progress updates
       const progressInterval = setInterval(() => {
@@ -129,7 +188,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
         });
       }, 500);
 
-      await uploadMutation.mutateAsync(file);
+      await uploadMutation.mutateAsync({ file, customFilename, overwrite });
 
       clearInterval(progressInterval);
       
@@ -159,6 +218,47 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
         return updated;
       });
     }
+  };
+
+  const handleDuplicateOverwrite = async () => {
+    if (!duplicateInfo) return;
+    
+    setDuplicateInfo(null);
+    await processFiles([duplicateInfo.file]);
+    
+    // Update the first file to overwrite
+    setUploadProgress(prev => {
+      const updated = [...prev];
+      if (updated.length > 0) {
+        uploadFile(duplicateInfo.file, 0, undefined, true);
+      }
+      return updated;
+    });
+  };
+
+  const handleDuplicateVersion = async () => {
+    if (!duplicateInfo) return;
+    
+    const versionedFile = new File([duplicateInfo.file], duplicateInfo.suggestedName, {
+      type: duplicateInfo.file.type
+    });
+    
+    setDuplicateInfo(null);
+    await processFiles([versionedFile]);
+    
+    // Update the first file to use versioned name
+    setUploadProgress(prev => {
+      const updated = [...prev];
+      if (updated.length > 0) {
+        uploadFile(duplicateInfo.file, 0, duplicateInfo.suggestedName);
+      }
+      return updated;
+    });
+  };
+
+  const handleDuplicateCancel = () => {
+    setDuplicateInfo(null);
+    setPendingFiles([]);
   };
 
   const handleClick = () => {
@@ -241,6 +341,19 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Duplicate File Dialog */}
+      {duplicateInfo && (
+        <DuplicateDialog
+          isOpen={true}
+          file={duplicateInfo.file}
+          existingModel={duplicateInfo.existingModel}
+          suggestedName={duplicateInfo.suggestedName}
+          onOverwrite={handleDuplicateOverwrite}
+          onVersion={handleDuplicateVersion}
+          onCancel={handleDuplicateCancel}
+        />
+      )}
     </>
   );
 }
