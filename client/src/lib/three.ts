@@ -94,9 +94,7 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
       
       if (!response.ok) {
         if (response.status === 401) {
-          // Redirect to login instead of showing error
-          window.location.href = '/api/auth/google';
-          throw new Error('Redirecting to login...');
+          throw new Error('Please log in to view 3D models');
         }
         throw new Error(`Failed to load model: ${response.status} ${response.statusText}`);
       }

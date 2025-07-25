@@ -696,7 +696,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/models/:id/stream", requireAuth, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
-      console.log(`Stream request for model ${id} from user:`, req.user?.id);
+      console.log(`Stream request for model ${id} from authenticated user:`, req.user?.email);
       
       const model = await storage.getModel(id);
       
@@ -705,14 +705,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Model not found" });
       }
 
-      if (!req.session.accessToken) {
-        console.log('No access token in session');
-        return res.status(401).json({ error: "No access token available" });
-      }
+      console.log(`Fetching FBX model: ${model.filename} (ID: ${model.googleFileId})`);
 
       const driveService = new GoogleDriveService(req.session.accessToken);
-      
-      console.log(`Fetching model ${id} (${model.filename}) from Google Drive ID: ${model.googleFileId}`);
       
       // Get file stream from Google Drive
       const response = await driveService.drive.files.get({
@@ -720,15 +715,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         alt: 'media'
       }, { responseType: 'stream' });
       
-      console.log('Google Drive stream response received');
+      console.log(`Streaming FBX file for 3D viewer: ${model.filename}`);
       
       // Set appropriate headers for FBX files
       res.setHeader('Content-Type', 'application/octet-stream');
+      res.setHeader('Content-Disposition', 'inline');
       res.setHeader('Access-Control-Allow-Origin', '*');
       res.setHeader('Access-Control-Allow-Methods', 'GET');
       res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
       
-      // Pipe the stream to the response
+      // Pipe the stream to the response for Three.js loading
       response.data.pipe(res);
       
     } catch (error) {

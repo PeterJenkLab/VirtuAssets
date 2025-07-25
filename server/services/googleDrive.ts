@@ -69,33 +69,53 @@ export class GoogleDriveService {
   }
 
   async uploadFile(fileBuffer: Buffer, filename: string, mimeType: string, parentId?: string) {
-    // Use only the specified folder - no fallbacks
     const rootFolderId = await this.ensureRootFolder();
     
-    // Create a dedicated folder for this upload if it doesn't exist
-    const uploadsFolderName = 'uploaded_models';
-    let uploadsFolderId: string;
+    // Create model-specific folder structure: modelName/model.fbx and modelName/thumbnails/thumb.png
+    const modelName = filename.replace(/\.[^/.]+$/, ""); // Remove extension
+    const modelFolderName = modelName;
+    
+    let modelFolderId: string;
     
     try {
-      // Check if uploads folder exists
+      // Check if model folder exists
       const existingFolders = await this.drive.files.list({
-        q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${uploadsFolderName}'`,
+        q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${modelFolderName}'`,
         fields: 'files(id, name)'
       });
       
       if (existingFolders.data.files.length > 0) {
-        uploadsFolderId = existingFolders.data.files[0].id;
+        modelFolderId = existingFolders.data.files[0].id;
       } else {
-        // Create uploads folder
-        const newFolder = await this.createFolder(uploadsFolderName, rootFolderId);
-        uploadsFolderId = newFolder.id;
+        // Create model folder
+        const newFolder = await this.createFolder(modelFolderName, rootFolderId);
+        modelFolderId = newFolder.id;
+        console.log(`Created model folder: ${modelFolderName}`);
       }
+      
+      // Create thumbnails subfolder within model folder
+      const thumbnailsFolderName = 'thumbnails';
+      let thumbnailsFolderId: string;
+      
+      const existingThumbnailFolders = await this.drive.files.list({
+        q: `'${modelFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${thumbnailsFolderName}'`,
+        fields: 'files(id, name)'
+      });
+      
+      if (existingThumbnailFolders.data.files.length > 0) {
+        thumbnailsFolderId = existingThumbnailFolders.data.files[0].id;
+      } else {
+        const thumbnailFolder = await this.createFolder(thumbnailsFolderName, modelFolderId);
+        thumbnailsFolderId = thumbnailFolder.id;
+        console.log(`Created thumbnails folder for: ${modelFolderName}`);
+      }
+      
     } catch (error) {
-      console.error('Failed to create uploads folder, using root:', error);
-      uploadsFolderId = rootFolderId;
+      console.error('Failed to create model folder structure:', error);
+      modelFolderId = rootFolderId;
     }
     
-    const targetParent = parentId || uploadsFolderId;
+    const targetParent = parentId || modelFolderId;
     
     // Convert buffer to readable stream for Google Drive API
     const stream = new Readable();
