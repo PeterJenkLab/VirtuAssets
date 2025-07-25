@@ -224,8 +224,8 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
               <DropdownMenuItem 
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (model.googleDriveFileId) {
-                    window.open(`https://drive.google.com/file/d/${model.googleDriveFileId}/view`, '_blank');
+                  if (model.googleFileId) {
+                    window.open(`https://drive.google.com/file/d/${model.googleFileId}/view`, '_blank');
                   }
                 }}
               >
@@ -314,8 +314,8 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
           <DropdownMenuItem 
             onClick={(e) => {
               e.stopPropagation();
-              if (model.googleDriveFileId) {
-                window.open(`https://drive.google.com/file/d/${model.googleDriveFileId}/view`, '_blank');
+              if (model.googleFileId) {
+                window.open(`https://drive.google.com/file/d/${model.googleFileId}/view`, '_blank');
               }
             }}
           >
