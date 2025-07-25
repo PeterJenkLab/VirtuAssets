@@ -49,9 +49,31 @@ function generatePluginContent() {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Serve test page for layout checking
-  app.get("/test-cards", (req, res) => {
-    res.sendFile(path.join(process.cwd(), 'test-cards.html'));
+  // Share link page
+  app.get("/link", (req, res) => {
+    const currentDomain = req.get('host');
+    const protocol = req.get('x-forwarded-proto') || req.protocol;
+    const shareUrl = `${protocol}://${currentDomain}`;
+    
+    res.send(`
+      <html>
+        <head><title>Asset Library Link</title></head>
+        <body style="font-family: sans-serif; padding: 50px; text-align: center;">
+          <h1>Asset Library Share Link</h1>
+          <div style="background: #f5f5f5; padding: 20px; margin: 20px; border-radius: 8px;">
+            <strong style="font-size: 18px;">${shareUrl}</strong>
+          </div>
+          <button onclick="navigator.clipboard.writeText('${shareUrl}').then(() => alert('Link copied!'))" 
+                  style="background: #0066cc; color: white; border: none; padding: 15px 30px; border-radius: 5px; font-size: 16px; cursor: pointer;">
+            Copy Link
+          </button>
+          <br><br>
+          <a href="${shareUrl}" target="_blank" style="color: #0066cc; text-decoration: none; font-size: 16px;">
+            ← Back to Asset Library
+          </a>
+        </body>
+      </html>
+    `);
   });
   // Demo authentication mode
   app.get("/api/auth/demo", async (req, res) => {
