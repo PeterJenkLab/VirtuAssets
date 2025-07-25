@@ -3,6 +3,7 @@ import { oauth2Client } from './googleAuth';
 
 export class GoogleDriveService {
   private drive: any;
+  private readonly ROOT_FOLDER_ID = '17qBHYr1niLB3Eou5zVmi4LG78tFGNStS'; // User's specified Drive folder
 
   constructor(accessToken: string) {
     oauth2Client.setCredentials({ access_token: accessToken });
@@ -10,8 +11,10 @@ export class GoogleDriveService {
   }
 
   async listFiles(folderId?: string) {
+    // Use the specified folder as root, or a subfolder within it
+    const parentId = folderId || this.ROOT_FOLDER_ID;
     const response = await this.drive.files.list({
-      q: folderId ? `'${folderId}' in parents` : undefined,
+      q: `'${parentId}' in parents`,
       fields: 'files(id, name, mimeType, size, createdTime, thumbnailLink)',
       orderBy: 'name'
     });
@@ -19,11 +22,13 @@ export class GoogleDriveService {
   }
 
   async createFolder(name: string, parentId?: string) {
+    // Create folders within the specified root folder
+    const parent = parentId || this.ROOT_FOLDER_ID;
     const response = await this.drive.files.create({
       resource: {
         name,
         mimeType: 'application/vnd.google-apps.folder',
-        parents: parentId ? [parentId] : undefined
+        parents: [parent]
       },
       fields: 'id, name'
     });
@@ -31,10 +36,12 @@ export class GoogleDriveService {
   }
 
   async uploadFile(fileBuffer: Buffer, filename: string, mimeType: string, parentId?: string) {
+    // Upload files to the specified folder or subfolder within it
+    const parent = parentId || this.ROOT_FOLDER_ID;
     const response = await this.drive.files.create({
       resource: {
         name: filename,
-        parents: parentId ? [parentId] : undefined
+        parents: [parent]
       },
       media: {
         mimeType,

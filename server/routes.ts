@@ -271,14 +271,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
       
       res.json({
-        message: "Files are stored in your Google Drive",
-        googleDriveUrl: "https://drive.google.com",
+        message: "Files are stored in your specified Google Drive folder",
+        googleDriveUrl: "https://drive.google.com/drive/folders/17qBHYr1niLB3Eou5zVmi4LG78tFGNStS",
         rootFolders: appFolders.slice(0, 5), // Show first 5 folders
         instructions: [
-          "Open Google Drive in your browser",
-          "Look for '3D Model Library' folder or folders created by this app",
-          "All uploaded 3D models are stored as files in Google Drive",
-          "You can access, download, and share them from Google Drive"
+          "All files are stored in your specified Google Drive folder:",
+          "https://drive.google.com/drive/folders/17qBHYr1niLB3Eou5zVmi4LG78tFGNStS",
+          "All uploaded 3D models will appear directly in this folder",
+          "Subfolders created in the app will be created within this folder"
         ]
       });
     } catch (error) {
