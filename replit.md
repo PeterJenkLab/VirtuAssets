@@ -44,11 +44,12 @@ The application uses PostgreSQL with four main tables:
 
 ### File Management
 - Google Drive API integration for cloud storage
-- **Configured to use specific Drive folder**: 1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2 (Virt_assets folder)
+- **Configured to use specific shared folder**: 1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2 (Virt_assets folder owned by peter.jenkinson@thevirtulab.com)
+- **Single shared folder policy**: No new folders created - all users must use the shared folder from peter.jenkinson@thevirtulab.com
 - Hierarchical folder structure with breadcrumb navigation
 - File upload with progress tracking and validation
 - Metadata extraction for 3D models (polygons, vertices, textures)
-- All uploads and folders are created within the designated Google Drive folder
+- All uploads and folders are created within the designated shared Google Drive folder
 - **Domain restricted access**: Only @thevirtulab.com users can authenticate and upload
 
 ### 3D Model Viewer

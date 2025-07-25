@@ -11,18 +11,18 @@ export class GoogleDriveService {
     this.drive = google.drive({ version: 'v3', auth: oauth2Client });
   }
 
-  // Method to verify folder access - only use the specified folder
+  // Method to verify folder access - only use the shared folder from peter.jenkinson@thevirtulab.com
   async ensureRootFolder(): Promise<string> {
     try {
-      // Verify access to the specified folder
+      // Verify access to the shared folder - no folder creation for new users
       const folderCheck = await this.drive.files.get({
         fileId: this.ROOT_FOLDER_ID,
-        fields: 'id, name, mimeType'
+        fields: 'id, name, mimeType, owners'
       });
-      console.log('Using folder:', folderCheck.data.name, 'ID:', this.ROOT_FOLDER_ID);
+      console.log('Using shared folder:', folderCheck.data.name, 'ID:', this.ROOT_FOLDER_ID);
       return this.ROOT_FOLDER_ID;
     } catch (error: any) {
-      throw new Error(`Cannot access Google Drive folder ${this.ROOT_FOLDER_ID}. Please ensure the folder is accessible to the authenticated user.`);
+      throw new Error(`Cannot access the shared Virt_assets folder (${this.ROOT_FOLDER_ID}). This folder must be shared by peter.jenkinson@thevirtulab.com with all @thevirtulab.com users who need access. Please contact peter.jenkinson@thevirtulab.com to get access to the shared folder.`);
     }
   }
 
