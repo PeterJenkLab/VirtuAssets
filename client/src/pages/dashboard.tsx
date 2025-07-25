@@ -18,12 +18,12 @@ export default function Dashboard() {
   const [sortBy, setSortBy] = useState('name');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const { data: folders = [], isLoading: foldersLoading } = useQuery({
+  const { data: folders = [], isLoading: foldersLoading } = useQuery<Folder[]>({
     queryKey: ['/api/folders', currentFolderId],
     enabled: true,
   });
 
-  const { data: models = [], isLoading: modelsLoading } = useQuery({
+  const { data: models = [], isLoading: modelsLoading } = useQuery<Model[]>({
     queryKey: ['/api/models', currentFolderId, searchQuery],
     enabled: true,
   });
