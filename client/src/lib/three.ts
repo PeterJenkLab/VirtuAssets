@@ -35,8 +35,8 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
   controls.screenSpacePanning = false;
-  controls.minDistance = 0.5; // Allow getting very close
-  controls.maxDistance = 50; // Don't need to go too far
+  controls.minDistance = 1; // Reasonable minimum distance
+  controls.maxDistance = 20; // Reasonable maximum distance
 
   // Improved lighting for centerpiece viewing
   const ambientLight = new THREE.AmbientLight(0x404040, 0.8);
@@ -57,6 +57,14 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
 
   // No ground plane - clean view focused on the 3D model
 
+  // Add a temporary test cube to ensure scene is working
+  const testGeometry = new THREE.BoxGeometry(1, 1, 1);
+  const testMaterial = new THREE.MeshPhongMaterial({ color: 0x00ff00 });
+  const testCube = new THREE.Mesh(testGeometry, testMaterial);
+  testCube.position.set(0, 0, 0);
+  scene.add(testCube);
+  console.log('Test cube added to scene');
+
   let loadedModel: THREE.Group | null = null;
 
   // Load the actual FBX model
@@ -65,10 +73,14 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
       const loader = new FBXLoader();
       const modelUrl = `/api/models/${model.id}/stream`;
       
+      console.log('Loading FBX from:', modelUrl);
+      
       loader.load(
         modelUrl,
         (fbx: any) => {
-          // Remove any existing model
+          console.log('FBX loaded successfully:', fbx);
+          // Remove test cube and any existing model
+          scene.remove(testCube);
           if (loadedModel) {
             scene.remove(loadedModel);
           }
@@ -80,27 +92,31 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
           const center = box.getCenter(new THREE.Vector3());
           const size = box.getSize(new THREE.Vector3());
           
-          // Center the model at origin
-          fbx.position.sub(center);
+          console.log('Model bounds:', { center, size });
           
-          // Scale to fill most of the viewport (about 80-90%)
+          // Center the model at origin
+          fbx.position.copy(center).negate();
+          
+          // Scale to fill viewport nicely
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const scale = 6 / maxDim; // Increased scale for larger model
+            const targetSize = 4; // Target size in world units
+            const scale = targetSize / maxDim;
             fbx.scale.setScalar(scale);
+            console.log('Applied scale:', scale);
           }
           
-          // Position camera closer to fill viewport
-          const scaledSize = Math.max(size.x, size.y, size.z) * (6 / maxDim);
-          const distance = scaledSize * 0.8; // Much closer camera
-          camera.position.set(distance, distance * 0.6, distance);
+          // Position camera for good view of centered model
+          camera.position.set(3, 3, 3);
           camera.lookAt(0, 0, 0);
           
-          // Update controls for closer viewing
+          // Update controls
           controls.target.set(0, 0, 0);
-          controls.minDistance = distance * 0.3;
-          controls.maxDistance = distance * 3;
+          controls.minDistance = 1;
+          controls.maxDistance = 20;
           controls.update();
+          
+          console.log('Model loaded and positioned:', fbx.position, fbx.scale);
           
           // Enable shadows
           fbx.traverse((child: any) => {
@@ -124,28 +140,26 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
           console.error('Error loading FBX model:', error);
           callbacks?.onError?.(`Failed to load FBX file: ${error.message || 'Unknown error'}`);
           
-          // Fall back to centered placeholder cube that fills viewport
-          const geometry = new THREE.BoxGeometry(3, 3, 3); // Larger cube
+          // Create a visible fallback cube
+          const geometry = new THREE.BoxGeometry(2, 2, 2);
           const material = new THREE.MeshPhongMaterial({ 
-            color: 0x4A90E2,
+            color: 0xff4444, // Red for error visibility
             shininess: 100
           });
           const cube = new THREE.Mesh(geometry, material);
-          cube.position.set(0, 0, 0); // Center the cube
+          cube.position.set(0, 0, 0);
           cube.castShadow = true;
           cube.receiveShadow = true;
           scene.add(cube);
           loadedModel = cube;
           
-          // Set camera closer for cube view
-          camera.position.set(2.5, 2, 2.5);
+          // Position camera to see the error cube
+          camera.position.set(3, 3, 3);
           camera.lookAt(0, 0, 0);
           controls.target.set(0, 0, 0);
-          controls.minDistance = 1;
-          controls.maxDistance = 10;
           controls.update();
           
-          // Still call onLoad for the fallback cube
+          console.log('Error cube created and positioned');
           callbacks?.onLoad?.();
         }
       );
