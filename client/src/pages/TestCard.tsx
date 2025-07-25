@@ -31,7 +31,7 @@ export default function TestCard() {
               }}
             >
               <img 
-                src="/attached_assets/loader1.fbx_thumbnail_1753447326375.png" 
+                src="/test-thumbnail.png" 
                 alt="Real thumbnail - Grid"
                 style={{ 
                   maxWidth: '100%',
@@ -82,7 +82,7 @@ export default function TestCard() {
               }}
             >
               <img 
-                src="/attached_assets/loader1.fbx_thumbnail_1753447326375.png" 
+                src="/test-thumbnail.png" 
                 alt="Real thumbnail - Flex"
                 style={{ 
                   maxWidth: '100%',
@@ -131,7 +131,7 @@ export default function TestCard() {
               }}
             >
               <img 
-                src="/attached_assets/loader1.fbx_thumbnail_1753447326375.png" 
+                src="/test-thumbnail.png" 
                 alt="Real thumbnail - Absolute"
                 style={{ 
                   position: 'absolute',
