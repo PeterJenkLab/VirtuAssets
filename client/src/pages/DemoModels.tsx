@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MoreVertical } from "lucide-react";
+import loaderImage from "@assets/loader1.fbx_thumbnail_1753447326375.png";
 
 // Demo model data for testing
 const demoModels = [
@@ -23,8 +24,6 @@ const demoModels = [
 ];
 
 function DemoModelCard({ model }: { model: typeof demoModels[0] }) {
-  const proxyUrl = `/api/thumbnail/${model.id}`;
-  
   return (
     <Card className="bg-white border border-gray-300 overflow-hidden">
       <div className="relative">
@@ -41,7 +40,7 @@ function DemoModelCard({ model }: { model: typeof demoModels[0] }) {
           style={{ height: '200px' }}
         >
           <img 
-            src={proxyUrl} 
+            src={loaderImage} 
             alt={model.name}
             style={{
               position: 'absolute',
@@ -54,12 +53,8 @@ function DemoModelCard({ model }: { model: typeof demoModels[0] }) {
               border: '2px solid red',
               background: 'rgba(255, 255, 0, 0.3)'
             }}
-            onError={(e) => {
-              console.error('Thumbnail failed to load via proxy:', proxyUrl);
-              e.currentTarget.style.display = 'none';
-            }}
             onLoad={(e) => {
-              console.log('Thumbnail loaded successfully via proxy:', proxyUrl);
+              console.log('Loader image loaded successfully');
             }}
           />
         </div>
