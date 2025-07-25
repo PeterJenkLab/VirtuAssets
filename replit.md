@@ -340,4 +340,12 @@ The application uses PostgreSQL with four main tables:
 - **Resolved Loading Issues**: Fixed broken image display in asset preview modal
 - **User Reported**: Resolved issue where image viewer showed broken display due to authentication problems
 
+### July 25, 2025 - 3D Model Viewer Camera Fix - COMPLETED
+- **Dynamic Camera Positioning**: Fixed cut-off 3D model display by implementing dynamic camera positioning based on model dimensions
+- **Improved Model Framing**: Camera now automatically positions at optimal distance to frame entire model without cropping
+- **Smart Scaling**: Reduced model scaling from 5x to 4x for better viewport fitting and adjusted camera distance calculations
+- **Enhanced Zoom Range**: Increased maximum zoom distance to 30 units to accommodate large models like cranes
+- **Better FOV**: Optimized field of view to 45 degrees for better 3D model perspective
+- **User Reported**: Fixed issue where 3D models appeared cut off in the preview window
+
 The application follows a modern full-stack architecture with clear separation of concerns, type safety throughout, and integration with Google's ecosystem for authentication and file storage.
