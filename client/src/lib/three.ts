@@ -130,7 +130,7 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Scale the entire group to fill viewport more
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const targetSize = 8; // Even larger to fill more viewport
+            const targetSize = 12; // Much larger to fill even more viewport
             const scale = targetSize / maxDim;
             modelGroup.scale.setScalar(scale);
           }
