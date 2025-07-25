@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { FileViewer } from "./FileViewer";
+import { AssetPreview } from "./AssetPreview";
 import { Download, Star, Share, X, ZoomIn, ZoomOut, RotateCcw, Maximize } from "lucide-react";
 import type { Model } from "@shared/schema";
 
@@ -58,32 +58,16 @@ export function ModelPreview({ model, onClose }: ModelPreviewProps) {
         </DialogHeader>
         
         <div className="flex">
-          {/* 3D Viewport */}
+          {/* Asset Viewport */}
           <div className="flex-1 bg-muted relative" style={{ height: '60vh' }}>
-            <FileViewer model={model} />
-            
-            {/* Viewer Controls */}
-            <div className="absolute bottom-4 left-4 flex space-x-2">
-              <Button size="sm" variant="secondary" className="bg-background/90 hover:bg-background">
-                <ZoomIn className="h-4 w-4" />
-              </Button>
-              <Button size="sm" variant="secondary" className="bg-background/90 hover:bg-background">
-                <ZoomOut className="h-4 w-4" />
-              </Button>
-              <Button size="sm" variant="secondary" className="bg-background/90 hover:bg-background">
-                <RotateCcw className="h-4 w-4" />
-              </Button>
-              <Button size="sm" variant="secondary" className="bg-background/90 hover:bg-background">
-                <Maximize className="h-4 w-4" />
-              </Button>
-            </div>
+            <AssetPreview model={model} />
           </div>
           
           {/* Model Information Panel */}
           <div className="w-80 bg-muted/50 p-6 overflow-y-auto space-y-6">
-            {/* Model Details */}
+            {/* Asset Details */}
             <div>
-              <h3 className="text-lg font-medium mb-3">Model Details</h3>
+              <h3 className="text-lg font-medium mb-3">Asset Details</h3>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">File Size:</span>
@@ -91,8 +75,9 @@ export function ModelPreview({ model, onClose }: ModelPreviewProps) {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Format:</span>
-                  <span>FBX</span>
+                  <span>{model.filename.split('.').pop()?.toUpperCase()}</span>
                 </div>
+                {/* 3D Model specific fields */}
                 {model.polygons && (
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Polygons:</span>
@@ -109,6 +94,32 @@ export function ModelPreview({ model, onClose }: ModelPreviewProps) {
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Textures:</span>
                     <span>{model.textureCount} files</span>
+                  </div>
+                )}
+                {/* Design Asset specific fields */}
+                {model.dimensions && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Dimensions:</span>
+                    <span>{model.dimensions}</span>
+                  </div>
+                )}
+                {model.colorMode && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Color Mode:</span>
+                    <span>{model.colorMode}</span>
+                  </div>
+                )}
+                {/* Project specific fields */}
+                {model.projectVersion && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Version:</span>
+                    <span>{model.projectVersion}</span>
+                  </div>
+                )}
+                {model.extractedFiles && model.extractedFiles.length > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Files:</span>
+                    <span>{model.extractedFiles.length} items</span>
                   </div>
                 )}
               </div>

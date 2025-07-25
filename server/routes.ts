@@ -1077,6 +1077,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create thumbnail for design assets (images)
+  app.post("/api/assets/:id/image-thumbnail", requireAuth, async (req: any, res) => {
+    try {
+      const assetId = parseInt(req.params.id);
+      const asset = await storage.getAsset(assetId);
+      
+      if (!asset) {
+        return res.status(404).json({ error: "Asset not found" });
+      }
+      
+      // Only process design assets (images)
+      if (asset.assetType !== 'design_asset') {
+        return res.status(400).json({ error: "This endpoint is only for design assets" });
+      }
+      
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      
+      // For images, we use the original file as thumbnail (Google Drive will auto-resize for display)
+      // Or we could implement server-side image resizing here if needed
+      const thumbnailUrl = `https://drive.google.com/uc?export=download&id=${asset.googleFileId}`;
+      
+      // Update asset with thumbnail URL
+      const updatedAsset = await storage.updateAsset(assetId, { 
+        thumbnailUrl: thumbnailUrl 
+      });
+      
+      console.log(`Image thumbnail URL set for asset ${assetId}: ${thumbnailUrl}`);
+      
+      res.json({
+        success: true,
+        thumbnailUrl: thumbnailUrl,
+        asset: updatedAsset
+      });
+      
+    } catch (error: any) {
+      console.error('Image thumbnail error:', error);
+      res.status(500).json({ 
+        error: error.message || "Failed to create image thumbnail" 
+      });
+    }
+  });
+
   // New endpoint to save 3D thumbnail captured from client
   app.post("/api/models/:id/thumbnail", requireAuth, async (req: any, res) => {
     try {
