@@ -113,12 +113,8 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
       
       return (
         <div 
+          className="w-full h-full bg-gray-200 flex items-center justify-center"
           style={{ 
-            width: '100%',
-            height: '100%',
-            backgroundColor: '#E5E7EB',
-            display: 'grid',
-            placeItems: 'center',
             padding: '16px',
             boxSizing: 'border-box'
           }}
@@ -126,13 +122,7 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
           <img 
             src={proxyUrl} 
             alt={model.name}
-            style={{ 
-              maxWidth: '100%',
-              maxHeight: '100%',
-              width: 'auto',
-              height: 'auto',
-              objectFit: 'contain'
-            }}
+            className="max-w-full max-h-full object-contain"
             onError={(e) => {
               console.error('Thumbnail failed to load via proxy:', proxyUrl);
               console.error('Original URL:', model.thumbnailUrl);
