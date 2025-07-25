@@ -44,7 +44,7 @@ export default function Login() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex items-center justify-center mb-4">
-            <img src="/assets/logo1_1753431391342.png" alt="VirtuLab" className="h-16 w-auto dark:invert" />
+            <img src="/assets/logo1_1753431391342.png" alt="VirtuLab" className="h-16 w-auto dark:brightness-0 dark:invert" />
           </div>
           <CardTitle className="text-2xl font-bold">Asset Library</CardTitle>
           <CardDescription>
