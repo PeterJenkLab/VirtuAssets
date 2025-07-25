@@ -20,23 +20,34 @@ export const folders = pgTable("folders", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const models = pgTable("models", {
+export const assets = pgTable("assets", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   filename: text("filename").notNull(),
   googleFileId: text("google_file_id").notNull().unique(),
-  googleFolderId: text("google_folder_id"), // The model's container folder in Google Drive
+  googleFolderId: text("google_folder_id"), // The asset's container folder in Google Drive
   folderId: integer("folder_id").references(() => folders.id),
   size: integer("size").notNull(),
   mimeType: text("mime_type").notNull(),
+  assetType: text("asset_type").notNull(), // '3d_model', 'design_asset', 'maya_project', 'unreal_project'
   thumbnailUrl: text("thumbnail_url"),
   uploadedBy: integer("uploaded_by").references(() => users.id),
   tags: text("tags").array(),
+  // 3D model specific fields
   polygons: integer("polygons"),
   vertices: integer("vertices"),
   textureCount: integer("texture_count"),
+  // Design asset specific fields
+  dimensions: text("dimensions"), // e.g., "1920x1080"
+  colorMode: text("color_mode"), // e.g., "RGB", "CMYK"
+  // Project specific fields
+  projectVersion: text("project_version"), // Maya/Unreal version
+  extractedFiles: text("extracted_files").array(), // List of files in zip
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+// Keep models table as alias for backward compatibility
+export const models = assets;
 
 export const sessions = pgTable("sessions", {
   id: text("id").primaryKey(),
@@ -56,10 +67,13 @@ export const insertFolderSchema = createInsertSchema(folders).omit({
   createdAt: true,
 });
 
-export const insertModelSchema = createInsertSchema(models).omit({
+export const insertAssetSchema = createInsertSchema(assets).omit({
   id: true,
   createdAt: true,
 });
+
+// Legacy model schema for backward compatibility
+export const insertModelSchema = insertAssetSchema;
 
 export const insertSessionSchema = createInsertSchema(sessions);
 
@@ -67,7 +81,10 @@ export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type Folder = typeof folders.$inferSelect;
 export type InsertFolder = z.infer<typeof insertFolderSchema>;
-export type Model = typeof models.$inferSelect;
-export type InsertModel = z.infer<typeof insertModelSchema>;
+export type Asset = typeof assets.$inferSelect;
+export type InsertAsset = z.infer<typeof insertAssetSchema>;
+// Legacy types for backward compatibility
+export type Model = Asset;
+export type InsertModel = InsertAsset;
 export type Session = typeof sessions.$inferSelect;
 export type InsertSession = z.infer<typeof insertSessionSchema>;

@@ -248,11 +248,12 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
         formData.append('tags', JSON.stringify(allTags));
       }
 
-      const response = await apiRequest('POST', '/api/models/upload', formData);
+      const response = await apiRequest('POST', '/api/assets/upload', formData);
       return response.json();
     },
     onSuccess: async (uploadedModel) => {
       queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
       
       // Show progress for thumbnail generation
       setUploadProgress(prev => {
@@ -283,8 +284,8 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
       }
       
       toast({
-        title: "Upload successful",
-        description: "Your 3D model has been uploaded successfully. Generating thumbnail...",
+        title: "Upload successful", 
+        description: `Your ${uploadedModel.assetTypeInfo?.assetType?.replace('_', ' ') || 'asset'} has been uploaded successfully${uploadedModel.needsThumbnailCapture ? '. Generating thumbnail...' : '.'}`,
       });
     },
     onError: (error: any) => {
@@ -341,26 +342,30 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
   };
 
   const handleFiles = async (files: File[]) => {
-    const fbxFiles = files.filter(file => file.name.toLowerCase().endsWith('.fbx'));
+    const supportedExtensions = ['fbx', 'obj', 'dae', 'gltf', 'glb', 'png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'zip'];
+    const validFiles = files.filter(file => {
+      const extension = file.name.toLowerCase().split('.').pop() || '';
+      return supportedExtensions.includes(extension);
+    });
     
-    if (fbxFiles.length === 0) {
+    if (validFiles.length === 0) {
       toast({
         title: "Invalid file type",
-        description: "Please select FBX files only.",
+        description: "Please select supported file types: 3D models (FBX, OBJ), images (PNG, JPG), design files (PSD, AI), or project archives (ZIP).",
         variant: "destructive",
       });
       return;
     }
 
-    if (fbxFiles.length !== files.length) {
+    if (validFiles.length !== files.length) {
       toast({
         title: "Some files skipped",
-        description: "Only FBX files are supported. Other files were ignored.",
+        description: "Only supported file types were included. Unsupported files were ignored.",
       });
     }
 
     // Set pending files and show tag dialog
-    setPendingFiles(fbxFiles);
+    setPendingFiles(validFiles);
     setShowTagDialog(true);
   };
 
@@ -546,15 +551,18 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
           onClick={handleClick}
         >
           <CloudUpload className="h-12 w-12 text-primary mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-foreground mb-2">Drop FBX files here to upload</h3>
-          <p className="text-muted-foreground mb-4">or click to select files from your computer</p>
+          <h3 className="text-lg font-medium text-foreground mb-2">Drop files here to upload</h3>
+          <p className="text-muted-foreground mb-2">or click to select files from your computer</p>
+          <p className="text-xs text-muted-foreground mb-4">
+            Supports: 3D Models (FBX, OBJ), Images (PNG, JPG), Design Files (PSD, AI), Projects (ZIP)
+          </p>
           <Button>
             Select Files
           </Button>
           <input
             ref={fileInputRef}
             type="file"
-            accept=".fbx"
+            accept=".fbx,.obj,.dae,.gltf,.glb,.png,.jpg,.jpeg,.psd,.ai,.svg,.zip"
             multiple
             onChange={handleFileSelect}
             className="hidden"
@@ -567,7 +575,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <div className="flex items-center justify-between">
-              <DialogTitle>Uploading Models</DialogTitle>
+              <DialogTitle>Uploading Assets</DialogTitle>
               <Button variant="ghost" size="icon" onClick={closeUploadModal}>
                 <X className="h-4 w-4" />
               </Button>
@@ -623,10 +631,10 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
           <DialogHeader>
             <DialogTitle className="flex items-center">
               <Tag className="h-5 w-5 mr-2" />
-              Add Tags to Your Models
+              Add Tags to Your Assets
             </DialogTitle>
             <p className="text-sm text-muted-foreground">
-              Select tags to help organize and search your models.
+              Select tags to help organize and search your assets.
             </p>
           </DialogHeader>
           

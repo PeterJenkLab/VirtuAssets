@@ -4,6 +4,7 @@ import multer from "multer";
 import { storage } from "./storage";
 import { getAuthUrl, getTokens, getUserInfo } from "./services/googleAuth";
 import { GoogleDriveService } from "./services/googleDrive";
+import { detectAssetType, getAssetCategoryFolder } from "./services/assetTypeDetector";
 import { insertUserSchema, insertFolderSchema, insertModelSchema } from "@shared/schema";
 import { z } from "zod";
 import archiver from "archiver";
@@ -557,7 +558,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Model routes
+  // Asset routes (supports all asset types)
+  app.get("/api/assets", requireAuth, async (req: any, res) => {
+    try {
+      const { folderId, search, assetType } = req.query;
+      
+      let assets;
+      if (search) {
+        assets = await storage.searchAssets(search);
+      } else if (assetType) {
+        assets = await storage.getAssetsByType(assetType);
+      } else {
+        assets = await storage.getAssetsByFolder(folderId ? parseInt(folderId) : null);
+      }
+      
+      res.json(assets);
+    } catch (error) {
+      console.error('Get assets error:', error);
+      res.status(500).json({ error: "Failed to fetch assets" });
+    }
+  });
+
+  // Legacy model routes (for backward compatibility)
   app.get("/api/models", requireAuth, async (req: any, res) => {
     try {
       const { folderId, search } = req.query;
@@ -636,9 +658,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/models/upload", requireAuth, upload.single('file'), async (req: any, res) => {
+  // Generic asset upload route (supports all file types)
+  app.post("/api/assets/upload", requireAuth, upload.single('file'), async (req: any, res) => {
     try {
-      console.log('Upload request received:', {
+      console.log('Asset upload request received:', {
         file: req.file ? 'File present' : 'No file',
         body: req.body,
         headers: req.headers['content-type']
@@ -657,14 +680,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const finalFilename = customFilename || req.file.originalname;
       const shouldOverwrite = overwrite === 'true';
       
+      // Detect asset type based on file extension and MIME type
+      const assetTypeInfo = detectAssetType(finalFilename, req.file.mimetype);
+      console.log('Detected asset type:', assetTypeInfo);
+      
       // Check for duplicates if not overwriting
       if (!shouldOverwrite) {
-        const existingModel = await storage.getModelByFilename(finalFilename, folderId ? parseInt(folderId) : null);
-        if (existingModel) {
+        const existingAsset = await storage.getAssetByFilename(finalFilename, folderId ? parseInt(folderId) : null);
+        if (existingAsset) {
           return res.status(409).json({ 
             error: "File already exists",
             exists: true,
-            model: existingModel,
+            asset: existingAsset,
             message: `A file named "${finalFilename}" already exists in this location. Use a different name or choose to overwrite.`
           });
         }
@@ -675,12 +702,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // If overwriting, delete the existing file from Google Drive first
       if (shouldOverwrite) {
-        const existingModel = await storage.getModelByFilename(finalFilename, folderId ? parseInt(folderId) : null);
-        if (existingModel) {
+        const existingAsset = await storage.getAssetByFilename(finalFilename, folderId ? parseInt(folderId) : null);
+        if (existingAsset) {
           try {
-            await driveService.deleteFile(existingModel.googleFileId);
-            await storage.deleteModel(existingModel.id);
-            console.log('Existing file overwritten:', existingModel.filename);
+            await driveService.deleteFile(existingAsset.googleFileId);
+            await storage.deleteAsset(existingAsset.id);
+            console.log('Existing file overwritten:', existingAsset.filename);
           } catch (deleteError) {
             console.warn('Warning: Failed to delete existing file:', deleteError);
           }
@@ -704,36 +731,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log('Google Drive upload successful:', googleFile);
       
-      // Save model to storage
-      const model = await storage.createModel({
+      // Save asset to storage
+      const asset = await storage.createAsset({
         name: finalFilename.replace(/\.[^/.]+$/, ""),
         filename: finalFilename,
         googleFileId: googleFile.id,
-        googleFolderId: googleFile.modelFolderId, // Store the model folder ID
-        googleFolderId: googleFile.modelFolderId, // Store the model folder ID
+        googleFolderId: googleFile.modelFolderId, // Store the asset folder ID
         folderId: folderId ? parseInt(folderId) : null,
         size: req.file.size,
         mimeType: req.file.mimetype,
+        assetType: assetTypeInfo.assetType,
         uploadedBy: req.user.id,
         tags: parsedTags,
-        polygons: null,
-        vertices: null,
-        textureCount: null,
+        // 3D model specific fields
+        polygons: assetTypeInfo.assetType === '3d_model' ? null : undefined,
+        vertices: assetTypeInfo.assetType === '3d_model' ? null : undefined,
+        textureCount: assetTypeInfo.assetType === '3d_model' ? null : undefined,
+        // Design asset specific fields
+        dimensions: assetTypeInfo.assetType === 'design_asset' ? null : undefined,
+        colorMode: assetTypeInfo.assetType === 'design_asset' ? null : undefined,
+        // Project specific fields
+        projectVersion: ['maya_project', 'unreal_project'].includes(assetTypeInfo.assetType) ? null : undefined,
+        extractedFiles: ['maya_project', 'unreal_project'].includes(assetTypeInfo.assetType) ? null : undefined,
         thumbnailUrl: null
       });
       
-      // Skip automatic thumbnail generation - will be captured from 3D viewer
-      console.log(`File uploaded successfully: ${finalFilename} - real 3D thumbnail will be captured when viewed`);
+      const needsThumbnailCapture = assetTypeInfo.assetType === '3d_model';
+      console.log(`${assetTypeInfo.assetType} uploaded successfully: ${finalFilename}${needsThumbnailCapture ? ' - 3D thumbnail will be captured when viewed' : ''}`);
       
-      // Return model with a flag to trigger automatic thumbnail capture
+      // Return asset with type info and thumbnail flag
       res.json({
-        ...model,
-        needsThumbnailCapture: true
+        ...asset,
+        assetTypeInfo,
+        needsThumbnailCapture
       });
     } catch (error: any) {
-      console.error('Upload model error:', error);
+      console.error('Upload asset error:', error);
       res.status(500).json({ 
-        error: error.message || "Failed to upload model",
+        error: error.message || "Failed to upload asset",
         details: error.message?.includes('not accessible') ? 'Please check folder permissions' : undefined
       });
     }

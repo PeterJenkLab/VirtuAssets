@@ -1,4 +1,4 @@
-import { users, folders, models, sessions, type User, type InsertUser, type Folder, type InsertFolder, type Model, type InsertModel, type Session, type InsertSession } from "@shared/schema";
+import { users, folders, assets, models, sessions, type User, type InsertUser, type Folder, type InsertFolder, type Asset, type InsertAsset, type Model, type InsertModel, type Session, type InsertSession } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, ilike, or, isNull } from "drizzle-orm";
 
@@ -18,7 +18,18 @@ export interface IStorage {
   updateFolder(id: number, folder: Partial<InsertFolder>): Promise<Folder | undefined>;
   deleteFolder(id: number): Promise<void>;
 
-  // Model methods
+  // Asset methods (includes models)
+  getAsset(id: number): Promise<Asset | undefined>;
+  getAssetByGoogleId(googleFileId: string): Promise<Asset | undefined>;
+  getAssetByFilename(filename: string, folderId: number | null): Promise<Asset | undefined>;
+  getAssetsByFolder(folderId: number | null): Promise<Asset[]>;
+  getAssetsByType(assetType: string): Promise<Asset[]>;
+  searchAssets(query: string): Promise<Asset[]>;
+  createAsset(asset: InsertAsset): Promise<Asset>;
+  updateAsset(id: number, asset: Partial<InsertAsset>): Promise<Asset | undefined>;
+  deleteAsset(id: number): Promise<void>;
+  
+  // Legacy model methods (for backward compatibility)
   getModel(id: number): Promise<Model | undefined>;
   getModelByGoogleId(googleFileId: string): Promise<Model | undefined>;
   getModelByFilename(filename: string, folderId: number | null): Promise<Model | undefined>;
@@ -245,56 +256,89 @@ export class DatabaseStorage implements IStorage {
     await db.delete(folders).where(eq(folders.id, id));
   }
 
-  // Model methods
+  // Asset methods
+  async getAsset(id: number): Promise<Asset | undefined> {
+    const [asset] = await db.select().from(assets).where(eq(assets.id, id));
+    return asset || undefined;
+  }
+
+  async getAssetByGoogleId(googleFileId: string): Promise<Asset | undefined> {
+    const [asset] = await db.select().from(assets).where(eq(assets.googleFileId, googleFileId));
+    return asset || undefined;
+  }
+
+  async getAssetByFilename(filename: string, folderId: number | null): Promise<Asset | undefined> {
+    const [asset] = await db.select().from(assets).where(
+      and(
+        eq(assets.filename, filename),
+        eq(assets.folderId, folderId)
+      )
+    );
+    return asset || undefined;
+  }
+
+  async getAssetsByFolder(folderId: number | null): Promise<Asset[]> {
+    return await db.select().from(assets).where(eq(assets.folderId, folderId));
+  }
+
+  async getAssetsByType(assetType: string): Promise<Asset[]> {
+    return await db.select().from(assets).where(eq(assets.assetType, assetType));
+  }
+
+  async searchAssets(query: string): Promise<Asset[]> {
+    return await db.select().from(assets).where(
+      or(
+        ilike(assets.name, `%${query}%`),
+        ilike(assets.filename, `%${query}%`)
+      )
+    );
+  }
+
+  async createAsset(insertAsset: InsertAsset): Promise<Asset> {
+    const [asset] = await db.insert(assets).values(insertAsset).returning();
+    return asset;
+  }
+
+  async updateAsset(id: number, updateAsset: Partial<InsertAsset>): Promise<Asset | undefined> {
+    const [asset] = await db.update(assets).set(updateAsset).where(eq(assets.id, id)).returning();
+    return asset || undefined;
+  }
+
+  async deleteAsset(id: number): Promise<void> {
+    await db.delete(assets).where(eq(assets.id, id));
+  }
+
+  // Legacy model methods (for backward compatibility)
   async getModel(id: number): Promise<Model | undefined> {
-    const [model] = await db.select().from(models).where(eq(models.id, id));
-    return model || undefined;
+    return this.getAsset(id);
   }
 
   async getModelByGoogleId(googleFileId: string): Promise<Model | undefined> {
-    const [model] = await db.select().from(models).where(eq(models.googleFileId, googleFileId));
-    return model || undefined;
+    return this.getAssetByGoogleId(googleFileId);
   }
 
   async getModelByFilename(filename: string, folderId: number | null): Promise<Model | undefined> {
-    const [model] = await db.select().from(models).where(
-      and(
-        eq(models.filename, filename),
-        eq(models.folderId, folderId)
-      )
-    );
-    return model || undefined;
+    return this.getAssetByFilename(filename, folderId);
   }
 
   async getModelsByFolder(folderId: number | null): Promise<Model[]> {
-    if (folderId === null) {
-      return await db.select().from(models).where(isNull(models.folderId));
-    } else {
-      return await db.select().from(models).where(eq(models.folderId, folderId));
-    }
+    return this.getAssetsByFolder(folderId);
   }
 
   async searchModels(query: string): Promise<Model[]> {
-    return await db.select().from(models).where(
-      or(
-        ilike(models.name, `%${query}%`),
-        ilike(models.filename, `%${query}%`)
-      )
-    );
+    return this.searchAssets(query);
   }
 
   async createModel(insertModel: InsertModel): Promise<Model> {
-    const [model] = await db.insert(models).values(insertModel).returning();
-    return model;
+    return this.createAsset({ ...insertModel, assetType: '3d_model' });
   }
 
   async updateModel(id: number, updateModel: Partial<InsertModel>): Promise<Model | undefined> {
-    const [model] = await db.update(models).set(updateModel).where(eq(models.id, id)).returning();
-    return model || undefined;
+    return this.updateAsset(id, updateModel);
   }
 
   async deleteModel(id: number): Promise<void> {
-    await db.delete(models).where(eq(models.id, id));
+    return this.deleteAsset(id);
   }
 
   // Session methods
