@@ -68,8 +68,43 @@ export class GoogleDriveService {
     return response.data;
   }
 
-  async uploadFile(fileBuffer: Buffer, filename: string, mimeType: string, parentId?: string) {
+  async ensureTagFolder(tagName: string, parentId: string): Promise<string> {
+    // Create category folder name with capitalization
+    const categoryFolderName = `${tagName.charAt(0).toUpperCase() + tagName.slice(1)}_Models`;
+    
+    try {
+      // Check if category folder exists
+      const existingFolders = await this.drive.files.list({
+        q: `'${parentId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${categoryFolderName}'`,
+        fields: 'files(id, name)'
+      });
+      
+      if (existingFolders.data.files.length > 0) {
+        return existingFolders.data.files[0].id;
+      } else {
+        // Create category folder
+        const newFolder = await this.createFolder(categoryFolderName, parentId);
+        console.log(`Created tag-based folder: ${categoryFolderName} with ID: ${newFolder.id}`);
+        return newFolder.id;
+      }
+    } catch (error) {
+      console.error(`Failed to create tag folder for ${tagName}:`, error);
+      return parentId; // Fallback to parent
+    }
+  }
+
+  async uploadFile(fileBuffer: Buffer, filename: string, mimeType: string, parentId?: string, tags?: string[]) {
     const rootFolderId = await this.ensureRootFolder();
+    
+    // Create tag-based folder structure first, then model-specific folder
+    let targetParentId = parentId || rootFolderId;
+    
+    // If tags are provided, create/use tag-based folder structure
+    if (tags && tags.length > 0) {
+      // Use the first tag as the primary category folder
+      const primaryTag = tags[0];
+      targetParentId = await this.ensureTagFolder(primaryTag, rootFolderId);
+    }
     
     // Create model-specific folder structure: modelName/model.fbx and modelName/thumbnails/thumb.png
     const modelName = filename.replace(/\.[^/.]+$/, ""); // Remove extension
@@ -78,17 +113,17 @@ export class GoogleDriveService {
     let modelFolderId: string;
     
     try {
-      // Check if model folder exists
+      // Check if model folder exists within the target parent (tag folder or root)
       const existingFolders = await this.drive.files.list({
-        q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${modelFolderName}'`,
+        q: `'${targetParentId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${modelFolderName}'`,
         fields: 'files(id, name)'
       });
       
       if (existingFolders.data.files.length > 0) {
         modelFolderId = existingFolders.data.files[0].id;
       } else {
-        // Create model folder
-        const newFolder = await this.createFolder(modelFolderName, rootFolderId);
+        // Create model folder in the tag folder
+        const newFolder = await this.createFolder(modelFolderName, targetParentId);
         modelFolderId = newFolder.id;
         console.log(`Created model folder: ${modelFolderName} with ID: ${newFolder.id}`);
       }
@@ -115,7 +150,7 @@ export class GoogleDriveService {
       modelFolderId = rootFolderId;
     }
     
-    const targetParent = parentId || modelFolderId;
+    const targetParent = modelFolderId;
     
     // Convert buffer to readable stream for Google Drive API
     const stream = new Readable();

@@ -667,7 +667,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         req.file.buffer,
         finalFilename,
         req.file.mimetype,
-        parentFolderId
+        parentFolderId,
+        parsedTags
       );
       
       console.log('Google Drive upload successful:', googleFile);

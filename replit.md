@@ -201,4 +201,13 @@ The application uses PostgreSQL with four main tables:
 - **Smart UI**: Category filter only shows when models with tags exist in the library
 - **Professional Integration**: Seamlessly integrated into existing dashboard header layout
 
+### July 25, 2025 - Tag-Based Google Drive Organization - COMPLETED
+- **Automatic Folder Structure**: Files now upload to tag-based folders in Google Drive (e.g., "Vehicle_Models", "Machine_Models")
+- **Hierarchical Organization**: Structure is RootFolder → TagFolder → ModelFolder → model.fbx + thumbnails/
+- **Smart Folder Creation**: System automatically creates category folders based on the first tag selected
+- **Backwards Compatible**: Existing upload functionality preserved for files without tags
+- **Google Drive Integration**: All tag folders are created within the shared Virt_assets folder
+- **Example Structure**: Virt_assets/Vehicle_Models/crane_22/crane_22.fbx + thumbnails/
+- **Efficient Organization**: Makes finding models by category much easier in Google Drive
+
 The application follows a modern full-stack architecture with clear separation of concerns, type safety throughout, and integration with Google's ecosystem for authentication and file storage.
