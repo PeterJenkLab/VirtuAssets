@@ -161,7 +161,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       },
       troubleshooting: {
         error: "Access blocked: test can only be used within its organisation",
-        solution: "App is in Testing mode - either publish to production or add users as test users"
+        solution: "App is in Testing mode or has incorrect user type setting",
+        fixSteps: [
+          "Go to OAuth consent screen",
+          "Check 'Publishing status' - should be 'In production'", 
+          "Check 'User Type' - should be 'External' not 'Internal'",
+          "If Internal, change to External and republish",
+          "Add your redirect URI to Authorized redirect URIs",
+          "Wait 10-15 minutes for changes to take effect"
+        ]
       }
     });
   });
