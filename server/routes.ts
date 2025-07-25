@@ -779,19 +779,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Model not found" });
       }
       
-      // Delete from Google Drive
+      // Delete the model's entire folder from Google Drive
       const driveService = new GoogleDriveService(req.session.accessToken);
       try {
-        await driveService.deleteFile(model.googleFileId);
+        const modelName = model.filename.replace(/\.[^/.]+$/, ""); // Remove extension
+        const rootFolderId = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2'; // Virt_assets folder
+        
+        // Find and delete the model folder (contains both FBX file and thumbnails folder)
+        const modelFolders = await driveService.drive.files.list({
+          q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${modelName}'`,
+          fields: 'files(id, name)'
+        });
+        
+        if (modelFolders.data.files.length > 0) {
+          const modelFolderId = modelFolders.data.files[0].id;
+          await driveService.drive.files.delete({ fileId: modelFolderId });
+          console.log(`Deleted entire model folder: ${modelName} (ID: ${modelFolderId})`);
+        } else {
+          // Fallback: delete just the file if folder structure doesn't exist
+          await driveService.deleteFile(model.googleFileId);
+          console.log(`Deleted model file: ${model.filename} (ID: ${model.googleFileId})`);
+        }
       } catch (driveError) {
-        console.warn('Warning: Failed to delete file from Google Drive:', driveError);
+        console.warn('Warning: Failed to delete from Google Drive:', driveError);
         // Continue with database deletion even if Drive deletion fails
       }
       
       // Delete from database
       await storage.deleteModel(id);
       
-      res.json({ success: true, message: "Model deleted successfully" });
+      res.json({ success: true, message: "Model and folder deleted successfully" });
     } catch (error) {
       console.error('Delete model error:', error);
       res.status(500).json({ error: "Failed to delete model" });

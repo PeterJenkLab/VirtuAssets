@@ -110,7 +110,7 @@ export class SimplePngThumbnailGenerator {
         },
         media: {
           mimeType: 'image/png',
-          body: require('stream').Readable.from(thumbnailBuffer)
+          body: thumbnailBuffer
         },
         fields: 'id, name'
       });
