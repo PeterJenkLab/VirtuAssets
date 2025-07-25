@@ -80,7 +80,7 @@ export default function Dashboard() {
     >
       <div className="h-full flex flex-col">
         {/* Breadcrumb & Actions */}
-        <div className="bg-surface border-b border-border px-6 py-4">
+        <div className="bg-surface dark:bg-surface border-b border-border px-6 py-4">
           <div className="flex items-center justify-between">
             <Breadcrumb>
               <BreadcrumbList>

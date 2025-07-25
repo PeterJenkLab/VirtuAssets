@@ -516,7 +516,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
 
   return (
     <>
-      <div className="px-6 py-4 bg-surface border-b border-border/50">
+      <div className="px-6 py-4 bg-surface dark:bg-surface border-b border-border/50">
         <div 
           className={`upload-zone rounded-lg p-8 text-center cursor-pointer ${
             isDragOver ? 'dragover' : ''

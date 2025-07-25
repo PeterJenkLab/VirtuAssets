@@ -245,14 +245,14 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
   }
 
   return (
-    <div className="model-card bg-white rounded-lg shadow-sm border border-gray-300 cursor-pointer hover:shadow-md transition-shadow relative"
+    <div className="model-card bg-card dark:bg-card rounded-lg shadow-sm border border-border cursor-pointer hover:shadow-md transition-shadow relative"
          onClick={onClick}>
       <div className="model-thumbnail rounded-t-lg overflow-hidden" style={{ height: '200px' }}>
         {getThumbnail()}
       </div>
       <div className="p-4">
-        <h3 className="font-medium text-gray-900 truncate mb-1">{model.name}</h3>
-        <p className="text-sm text-gray-500 mb-2">
+        <h3 className="font-medium text-card-foreground truncate mb-1">{model.name}</h3>
+        <p className="text-sm text-muted-foreground mb-2">
           {formatFileSize(model.size)} • {model.createdAt && new Date(model.createdAt).toLocaleDateString()}
         </p>
         

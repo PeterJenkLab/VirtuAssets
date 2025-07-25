@@ -50,7 +50,7 @@ export function ModelGrid({
         {folders.map((folder) => (
           <div 
             key={folder.id}
-            className="model-card bg-surface rounded-lg shadow-sm border border-border cursor-pointer"
+            className="model-card bg-card dark:bg-card rounded-lg shadow-sm border border-border cursor-pointer"
             onClick={() => onFolderClick(folder.id)}
           >
             <div className="model-thumbnail rounded-t-lg bg-yellow-100 flex items-center justify-center">
