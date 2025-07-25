@@ -365,7 +365,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Reorganize Google Drive structure
-  app.post("/api/debug/reorganize-drive", requireAuth, async (req: any, res) => {
+  app.post("/api/reorganize-drive", requireAuth, async (req: any, res) => {
     try {
       const driveService = new GoogleDriveService(req.session.accessToken);
       const rootFolderId = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2';

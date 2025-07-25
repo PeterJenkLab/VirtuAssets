@@ -127,7 +127,7 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
 
   const reorganizeDriveMutation = useMutation({
-    mutationFn: () => apiRequest('/api/debug/reorganize-drive', {
+    mutationFn: () => apiRequest('/api/reorganize-drive', {
       method: 'POST'
     }),
     onSuccess: (data) => {
