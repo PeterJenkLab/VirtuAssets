@@ -31,10 +31,21 @@ export function useThumbnailCapture() {
   const captureFromCanvas = useCallback((modelId: number, canvas: HTMLCanvasElement) => {
     if (!canvas || !modelId) return;
     
-    // Add a small delay to ensure rendering is complete
-    setTimeout(() => {
-      captureMutation.mutate({ modelId, canvas });
-    }, 1000);
+    // Reduce canvas size for smaller payload
+    const thumbnailCanvas = document.createElement('canvas');
+    thumbnailCanvas.width = 300;
+    thumbnailCanvas.height = 300;
+    const ctx = thumbnailCanvas.getContext('2d');
+    
+    if (ctx) {
+      // Draw the original canvas onto smaller thumbnail canvas
+      ctx.drawImage(canvas, 0, 0, 300, 300);
+      
+      // Add a small delay to ensure rendering is complete
+      setTimeout(() => {
+        captureMutation.mutate({ modelId, canvas: thumbnailCanvas });
+      }, 1000);
+    }
   }, [captureMutation]);
 
   return {
