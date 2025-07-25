@@ -68,6 +68,48 @@ export class GoogleDriveService {
     return response.data;
   }
 
+  async ensureMainAssetFolder(assetType: string): Promise<string> {
+    const rootFolderId = await this.ensureRootFolder();
+    
+    // Map asset types to main folder names
+    const mainFolderNames = {
+      '3d_model': '3D_Models',
+      'design_asset': 'Design_Assets', 
+      'maya_project': 'Maya_Projects',
+      'unreal_project': 'Unreal_Projects'
+    };
+    
+    const folderName = mainFolderNames[assetType as keyof typeof mainFolderNames] || '3D_Models';
+    
+    try {
+      // Check if main folder exists
+      const existingFolders = await this.drive.files.list({
+        q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${folderName}' and trashed=false`,
+        fields: 'files(id, name)'
+      });
+      
+      if (existingFolders.data.files.length > 0) {
+        console.log(`Using existing main folder: ${folderName} (${existingFolders.data.files[0].id})`);
+        return existingFolders.data.files[0].id;
+      } else {
+        // Create main folder
+        const newFolder = await this.drive.files.create({
+          resource: {
+            name: folderName,
+            mimeType: 'application/vnd.google-apps.folder',
+            parents: [rootFolderId]
+          },
+          fields: 'id, name'
+        });
+        console.log(`Created main asset folder: ${folderName} (${newFolder.data.id})`);
+        return newFolder.data.id;
+      }
+    } catch (error) {
+      console.error(`Failed to create main folder for ${assetType}:`, error);
+      return rootFolderId; // Fallback to root
+    }
+  }
+
   async ensureTagFolder(tagName: string, parentId: string): Promise<string> {
     // Create category folder name with capitalization
     const categoryFolderName = `${tagName.charAt(0).toUpperCase() + tagName.slice(1)}_Models`;
@@ -93,46 +135,42 @@ export class GoogleDriveService {
     }
   }
 
-  async uploadFile(fileBuffer: Buffer, filename: string, mimeType: string, parentId?: string, tags?: string[]) {
+  async uploadFile(fileBuffer: Buffer, filename: string, mimeType: string, parentId?: string, tags?: string[], assetType?: string) {
     const rootFolderId = await this.ensureRootFolder();
-    console.log(`Upload to root folder: ${rootFolderId}, tags: ${JSON.stringify(tags)}`);
+    console.log(`Upload to root folder: ${rootFolderId}, tags: ${JSON.stringify(tags)}, assetType: ${assetType}`);
     
-    // Create tag-based folder organization: Virt_assets → MainTag_Models → ModelName → files
+    // Create organized folder structure: Virt_assets → MainAssetTypeFolder → TagFolder → ModelName → files
     let targetParentId = rootFolderId;
     
-    // If tags are provided, create category folder structure with first tag
+    // First, ensure main asset type folder exists
+    if (assetType) {
+      targetParentId = await this.ensureMainAssetFolder(assetType);
+    }
+    
+    // Then, if tags are provided, create category folder structure with first tag
     if (tags && tags.length > 0) {
       const mainTag = tags[0]; // First tag is the main category
-      const categoryFolderName = `${mainTag.charAt(0).toUpperCase() + mainTag.slice(1)}_Models`;
+      const assetTypeSuffix = assetType === 'design_asset' ? 'Assets' : 
+                            assetType === 'maya_project' || assetType === 'unreal_project' ? 'Projects' : 'Models';
+      const categoryFolderName = `${mainTag.charAt(0).toUpperCase() + mainTag.slice(1)}_${assetTypeSuffix}`;
       
       try {
-        // Check if category folder exists and is accessible
+        // Check if category folder exists within the main asset type folder
         const existingFolders = await this.drive.files.list({
-          q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${categoryFolderName}' and trashed=false`,
+          q: `'${targetParentId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${categoryFolderName}' and trashed=false`,
           fields: 'files(id, name)'
         });
         
         if (existingFolders.data.files.length > 0) {
-          // Verify the folder is actually accessible
-          try {
-            await this.drive.files.get({
-              fileId: existingFolders.data.files[0].id,
-              fields: 'id, name, trashed'
-            });
-            targetParentId = existingFolders.data.files[0].id;
-            console.log(`Using existing category folder: ${categoryFolderName} (${targetParentId})`);
-          } catch (accessError) {
-            console.log(`Category folder ${categoryFolderName} exists but is not accessible, creating new one`);
-            throw new Error('Folder not accessible');
-          }
+          targetParentId = existingFolders.data.files[0].id;
+          console.log(`Using existing category folder: ${categoryFolderName} (${targetParentId})`);
         } else {
-          // Create new category folder
-          console.log(`Category folder ${categoryFolderName} not found, creating new one`);
+          // Create new category folder within the main asset type folder
           const categoryFolder = await this.drive.files.create({
             resource: {
               name: categoryFolderName,
               mimeType: 'application/vnd.google-apps.folder',
-              parents: [rootFolderId]
+              parents: [targetParentId]
             },
             fields: 'id, name'
           });
@@ -140,23 +178,8 @@ export class GoogleDriveService {
           console.log(`Created new category folder: ${categoryFolderName} (${targetParentId})`);
         }
       } catch (error) {
-        console.error('Failed to access/create category folder, creating new one:', error);
-        try {
-          // Force create new category folder
-          const categoryFolder = await this.drive.files.create({
-            resource: {
-              name: categoryFolderName,
-              mimeType: 'application/vnd.google-apps.folder',
-              parents: [rootFolderId]
-            },
-            fields: 'id, name'
-          });
-          targetParentId = categoryFolder.data.id;
-          console.log(`Force created new category folder: ${categoryFolderName} (${targetParentId})`);
-        } catch (createError) {
-          console.error('Failed to force create category folder, using root:', createError);
-          targetParentId = rootFolderId;
-        }
+        console.error('Failed to create category folder:', error);
+        // Continue with main asset type folder as parent
       }
     }
     
