@@ -68,6 +68,10 @@ export default function Dashboard() {
     setSearchQuery(query);
   };
 
+  const handleUploadToggle = () => {
+    setShowUploadZone(!showUploadZone);
+  };
+
   const breadcrumbs = [
     { name: 'Library', path: null },
     // Add more breadcrumbs based on current folder path
