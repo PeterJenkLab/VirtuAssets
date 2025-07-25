@@ -31,7 +31,7 @@ export default function TestCard() {
               }}
             >
               <img 
-                src="https://via.placeholder.com/150x100/ff6b6b/ffffff?text=Test+Image" 
+                src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTUwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iMTUwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2ZmNmI2YiIvPgogIDx0ZXh0IHg9Ijc1IiB5PSI1NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+R1JJRDwvdGV4dD4KPC9zdmc+" 
                 alt="Test thumbnail"
                 style={{ 
                   maxWidth: '100%',
@@ -82,7 +82,7 @@ export default function TestCard() {
               }}
             >
               <img 
-                src="https://via.placeholder.com/120x80/4ecdc4/ffffff?text=Flexbox" 
+                src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjgwIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgogIDxyZWN0IHdpZHRoPSIxMjAiIGhlaWdodD0iODAiIGZpbGw9IiM0ZWNkYzQiLz4KICA8dGV4dCB4PSI2MCIgeT0iNDUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkZMRVg8L3RleHQ+Cjwvc3ZnPg==" 
                 alt="Test thumbnail"
                 style={{ 
                   maxWidth: '100%',
@@ -131,7 +131,7 @@ export default function TestCard() {
               }}
             >
               <img 
-                src="https://via.placeholder.com/100x120/f39c12/ffffff?text=Absolute" 
+                src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEyMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEyMCIgZmlsbD0iI2YzOWMxMiIvPgogIDx0ZXh0IHg9IjUwIiB5PSI2NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+QUJTT0xVVEU8L3RleHQ+Cjwvc3ZnPg==" 
                 alt="Test thumbnail"
                 style={{ 
                   position: 'absolute',
