@@ -642,16 +642,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Model not found" });
       }
       
-      // Download from Google Drive
+      // Download from Google Drive using the Drive API directly
       const driveService = new GoogleDriveService(req.session.accessToken);
-      const fileStream = await driveService.downloadFile(model.googleFileId);
+      
+      const fileResponse = await driveService.drive.files.get({
+        fileId: model.googleFileId,
+        alt: 'media',
+      }, { responseType: 'stream' });
       
       // Set appropriate headers
       res.setHeader('Content-Disposition', `attachment; filename="${model.filename}"`);
       res.setHeader('Content-Type', model.mimeType || 'application/octet-stream');
       
       // Pipe the file stream to response
-      fileStream.pipe(res);
+      fileResponse.data.pipe(res);
       
     } catch (error) {
       console.error('Download model error:', error);
