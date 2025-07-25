@@ -88,29 +88,7 @@ export default function Dashboard() {
         {/* Breadcrumb & Actions */}
         <div className="bg-surface dark:bg-surface border-b border-border px-6 py-4">
           <div className="flex items-center justify-between">
-            <Breadcrumb>
-              <BreadcrumbList>
-                <BreadcrumbItem>
-                  <BreadcrumbLink 
-                    href="#" 
-                    onClick={() => setCurrentFolderId(null)}
-                    className="text-primary hover:text-primary/80"
-                  >
-                    Library
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                {currentFolderId && (
-                  <>
-                    <BreadcrumbSeparator>
-                      <ChevronRight className="h-4 w-4" />
-                    </BreadcrumbSeparator>
-                    <BreadcrumbItem>
-                      <BreadcrumbPage>Current Folder</BreadcrumbPage>
-                    </BreadcrumbItem>
-                  </>
-                )}
-              </BreadcrumbList>
-            </Breadcrumb>
+            {/* Breadcrumb removed as requested */}
             
             {/* Category Filter */}
             {availableCategories.length > 0 && (
