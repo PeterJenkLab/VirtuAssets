@@ -14,7 +14,6 @@ export class SimplePngThumbnailGenerator {
     // DISABLED: Real 3D thumbnails are now captured from the working 3D viewer
     console.log(`Skipping placeholder thumbnail generation for ${filename} - real 3D thumbnail will be captured from viewer`);
     return ''; // Return empty string instead of generating placeholder
-    try {
       // Ensure thumbnails directory exists
       const thumbnailsDir = path.join(process.cwd(), 'public', 'thumbnails');
       await fs.mkdir(thumbnailsDir, { recursive: true });

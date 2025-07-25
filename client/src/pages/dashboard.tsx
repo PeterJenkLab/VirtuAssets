@@ -78,23 +78,7 @@ export default function Dashboard() {
             <div className="flex items-center space-x-3">
               <SyncButton />
               
-              {/* Manual Thumbnail Generation Button */}
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => {
-                  fetch('/api/models/generate-thumbnails', { method: 'POST' })
-                    .then(res => res.json())
-                    .then(data => {
-                      console.log('Thumbnails generated:', data);
-                      // Refresh the models query to show new thumbnails
-                      window.location.reload();
-                    })
-                    .catch(err => console.error('Failed to generate thumbnails:', err));
-                }}
-              >
-                Generate 3D Previews
-              </Button>
+
               <div className="flex items-center space-x-1 bg-muted rounded-lg p-1">
                 <Button
                   variant={viewMode === 'grid' ? 'default' : 'ghost'}
