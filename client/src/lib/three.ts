@@ -17,7 +17,8 @@ interface ThreeJSCallbacks {
 export async function initializeThreeJS(container: HTMLDivElement, model: Model, callbacks?: ThreeJSCallbacks) {
   // Scene setup
   const scene = new THREE.Scene();
-  scene.background = null; // Transparent background for cleaner thumbnails
+  // Use a lighter background color that works well in both light and dark themes
+  scene.background = new THREE.Color(0xf5f5f5);
 
   // Camera setup
   const camera = new THREE.PerspectiveCamera(
@@ -30,8 +31,8 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   camera.lookAt(0, 0, 0);
 
   // Renderer setup
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setClearColor(0x000000, 0); // Transparent background
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setClearColor(0xf5f5f5, 1); // Light gray background
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
