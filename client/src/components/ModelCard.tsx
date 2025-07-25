@@ -125,7 +125,9 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
               transform: 'translate(-50%, -50%)',
               maxWidth: '90%',
               maxHeight: '90%',
-              objectFit: 'contain'
+              objectFit: 'contain',
+              border: '2px solid red',
+              background: 'rgba(255, 255, 0, 0.3)'
             }}
             onError={(e) => {
               console.error('Thumbnail failed to load via proxy:', proxyUrl);
