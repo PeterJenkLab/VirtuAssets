@@ -65,7 +65,14 @@ export class DriveSync {
         }
       }
 
-      // Remove models that exist in database but not in Drive
+      // DISABLED: Remove models that exist in database but not in Drive
+      // This is disabled to prevent accidental deletion of valid models due to search issues
+      console.log(`Skipping removal of ${dbModelMap.size - driveFileMap.size} models not found in current sync`);
+      console.log('Models in database:', Array.from(dbModelMap.values()).map(m => m.name).join(', '));
+      console.log('FBX files found in Drive:', driveFiles.map(f => f.name).join(', '));
+      
+      // Uncomment the code below only when sync search is working correctly:
+      /*
       for (const [fileId, dbModel] of dbModelMap) {
         if (!driveFileMap.has(fileId)) {
           await storage.deleteModel(dbModel.id);
@@ -73,6 +80,7 @@ export class DriveSync {
           console.log(`Removed model: ${dbModel.name}`);
         }
       }
+      */
 
       // Ensure all models have thumbnails after sync
       await this.ensureAllThumbnails();
@@ -119,7 +127,7 @@ export class DriveSync {
 
       if (response.data.files) {
         for (const file of response.data.files) {
-          console.log(`${indent}Item: ${file.name} (${file.mimeType})`);
+          console.log(`${indent}Item: ${file.name} (${file.mimeType}) [ID: ${file.id}]`);
           
           if (file.mimeType === 'application/vnd.google-apps.folder') {
             // Recursively search in subfolder
@@ -129,8 +137,13 @@ export class DriveSync {
             // Found an FBX file
             console.log(`${indent}Found FBX file: ${file.name} (ID: ${file.id})`);
             files.push(file as GoogleDriveFile);
+          } else {
+            // Log non-FBX files for debugging
+            console.log(`${indent}Non-FBX file: ${file.name} (${file.mimeType})`);
           }
         }
+      } else {
+        console.log(`${indent}No files returned from API for folder ${folderId}`);
       }
 
       pageToken = response.data.nextPageToken;
