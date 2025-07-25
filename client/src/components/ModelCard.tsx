@@ -103,7 +103,8 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
             width: '100%',
             height: '100%',
             objectFit: 'contain',
-            padding: '8px'
+            objectPosition: 'center center',
+            padding: '12px'
           }}
           onError={(e) => {
             console.error('Thumbnail failed to load via proxy:', proxyUrl);
@@ -198,8 +199,10 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
   return (
     <div className="model-card bg-surface rounded-lg shadow-sm border border-border cursor-pointer hover:shadow-md transition-shadow"
          onClick={onClick}>
-      <div className="model-thumbnail rounded-t-lg relative overflow-hidden group" style={{ height: '200px' }}>
-        {getThumbnail()}
+      <div className="model-thumbnail rounded-t-lg relative overflow-hidden group flex items-center justify-center" style={{ height: '200px' }}>
+        <div className="w-full h-full flex items-center justify-center">
+          {getThumbnail()}
+        </div>
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
           <div className="text-white text-3xl opacity-0 group-hover:opacity-100 transition-opacity">
             ▶
