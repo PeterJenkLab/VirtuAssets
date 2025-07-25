@@ -329,6 +329,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Simple diagnostic for folder placement
+  app.get("/api/debug/folder-status", requireAuth, async (req: any, res) => {
+    try {
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      
+      // Check the crane 22 model folder structure
+      const targetFolderId = '1IS2aHTLOlt7VEOiMRkQqmpPyZ0C3t5J8'; // crane 22 folder
+      const thumbnailsFolderId = '1Z4jblqdq4w508M5uHkCoN92zVASAMNS5'; // thumbnails folder
+      
+      // Check if folders exist and list their contents
+      const results = {};
+      
+      try {
+        // Check main model folder
+        const modelFolder = await driveService.drive.files.get({
+          fileId: targetFolderId,
+          fields: 'id, name, parents'
+        });
+        
+        const modelContents = await driveService.drive.files.list({
+          q: `'${targetFolderId}' in parents`,
+          fields: 'files(id, name, mimeType, size)',
+          orderBy: 'name'
+        });
+        
+        results.modelFolder = {
+          exists: true,
+          info: modelFolder.data,
+          contents: modelContents.data.files
+        };
+        
+        // Check thumbnails folder
+        const thumbsFolder = await driveService.drive.files.get({
+          fileId: thumbnailsFolderId,
+          fields: 'id, name, parents'
+        });
+        
+        const thumbsContents = await driveService.drive.files.list({
+          q: `'${thumbnailsFolderId}' in parents`,
+          fields: 'files(id, name, mimeType, size)',
+          orderBy: 'name'
+        });
+        
+        results.thumbnailsFolder = {
+          exists: true,
+          info: thumbsFolder.data,
+          contents: thumbsContents.data.files
+        };
+        
+      } catch (error) {
+        results.error = error.message;
+      }
+      
+      res.json(results);
+      
+    } catch (error) {
+      console.error('Folder status error:', error);
+      res.status(500).json({ error: "Failed to check folder status" });
+    }
+  });
+
   // Check and fix folder structure
   app.post("/api/debug/check-folders", requireAuth, async (req: any, res) => {
     try {
@@ -1043,38 +1104,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const modelName = model.filename.replace(/\.[^/.]+$/, ""); // Remove extension
       const rootFolderId = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2'; // Virt_assets folder
       
-      // Find the model folder anywhere in the drive tree (could be under tag folders)
-      const modelFolders = await driveService.drive.files.list({
-        q: `mimeType='application/vnd.google-apps.folder' and name='${modelName}'`,
-        fields: 'files(id, name, parents)'
-      });
-      
-      // Find the model folder that's within our Virt_assets tree
-      let modelFolderId = null;
-      for (const folder of modelFolders.data.files || []) {
-        const parents = folder.parents || [];
-        for (const parentId of parents) {
-          if (parentId === rootFolderId) {
-            modelFolderId = folder.id;
-            break;
-          } else {
-            // Check if parent is a tag folder under root
-            try {
-              const parentFolder = await driveService.drive.files.get({
-                fileId: parentId,
-                fields: 'parents'
-              });
-              if (parentFolder.data.parents?.includes(rootFolderId)) {
-                modelFolderId = folder.id;
-                break;
-              }
-            } catch (e) {
-              // Continue checking
-            }
-          }
-        }
-        if (modelFolderId) break;
-      }
+      // Use the stored google_folder_id from the model - this is more reliable
+      const modelFolderId = model.googleFolderId;
+      console.log(`Using stored model folder ID: ${modelFolderId} for model: ${modelName}`);
       
       let thumbnailsFolderId;
       if (modelFolderId) {
@@ -1090,10 +1122,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      // Upload thumbnail directly using Google Drive API, not the uploadFile method
-      // that creates its own folder structure
+      // If thumbnails folder doesn't exist, create it
+      if (!thumbnailsFolderId && modelFolderId) {
+        console.log(`Creating thumbnails folder in model folder: ${modelFolderId}`);
+        const thumbnailsFolder = await driveService.drive.files.create({
+          resource: {
+            name: 'thumbnails',
+            parents: [modelFolderId],
+            mimeType: 'application/vnd.google-apps.folder'
+          },
+          fields: 'id, name'
+        });
+        thumbnailsFolderId = thumbnailsFolder.data.id;
+        console.log(`Created thumbnails folder: ${thumbnailsFolderId}`);
+      }
+      
       if (!thumbnailsFolderId) {
-        return res.status(500).json({ error: "Could not find or create thumbnails folder" });
+        return res.status(500).json({ error: "Could not find or create thumbnails folder for model" });
       }
       
       // Convert buffer to readable stream
