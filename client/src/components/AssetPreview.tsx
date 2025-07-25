@@ -147,7 +147,7 @@ export function AssetPreview({ model, onClose }: AssetPreviewProps) {
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl w-full max-h-[90vh] overflow-hidden p-0">
+      <DialogContent className="max-w-6xl w-full max-h-[90vh] p-0">
         <DialogHeader className="p-6 border-b border-border">
           <div className="flex items-center justify-between">
             <div>
@@ -173,7 +173,7 @@ export function AssetPreview({ model, onClose }: AssetPreviewProps) {
         
         <div className="flex">
           {/* Asset Viewport */}
-          <div className="flex-1 bg-muted relative" style={{ height: '60vh' }}>
+          <div className="flex-1 bg-muted relative overflow-visible" style={{ height: '60vh' }}>
             {renderViewer()}
           </div>
           
