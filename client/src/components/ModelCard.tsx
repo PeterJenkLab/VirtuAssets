@@ -76,12 +76,12 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
     
     if (isGeneratingThumbnail) {
       return (
-        <div className="w-full h-full bg-gradient-to-br from-blue-50 to-purple-50 flex flex-col items-center justify-center relative">
+        <div className="w-full h-full bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 flex flex-col items-center justify-center relative">
           <div className="animate-spin w-8 h-8 border-3 border-blue-500 border-t-transparent rounded-full mb-3"></div>
-          <div className="text-sm font-medium text-blue-700 mb-1">Generating Preview</div>
-          <div className="text-xs text-blue-600 text-center px-2">Creating 3D thumbnail...</div>
-          <div className="absolute top-2 right-2 bg-blue-100 rounded px-2 py-1">
-            <div className="text-xs text-blue-600 font-medium">Processing</div>
+          <div className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-1">Generating Preview</div>
+          <div className="text-xs text-blue-600 dark:text-blue-400 text-center px-2">Creating 3D thumbnail...</div>
+          <div className="absolute top-2 right-2 bg-blue-100 dark:bg-blue-900/50 rounded px-2 py-1">
+            <div className="text-xs text-blue-600 dark:text-blue-300 font-medium">Processing</div>
           </div>
         </div>
       );
@@ -114,7 +114,7 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
       
       return (
         <div 
-          className="w-full h-full bg-gray-200 relative"
+          className="w-full h-full bg-gray-200 dark:bg-gray-700 relative"
           style={{ height: '200px' }}
         >
           <img 
@@ -149,11 +149,11 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
     
     // Static preview showing file type and basic info - NO 3D LOADING
     const gradients = [
-      'bg-gradient-to-br from-blue-100 to-purple-100',
-      'bg-gradient-to-br from-green-100 to-blue-100', 
-      'bg-gradient-to-br from-purple-100 to-pink-100',
-      'bg-gradient-to-br from-orange-100 to-red-100',
-      'bg-gradient-to-br from-indigo-100 to-purple-100',
+      'bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30',
+      'bg-gradient-to-br from-green-100 to-blue-100 dark:from-green-900/30 dark:to-blue-900/30', 
+      'bg-gradient-to-br from-purple-100 to-pink-100 dark:from-purple-900/30 dark:to-pink-900/30',
+      'bg-gradient-to-br from-orange-100 to-red-100 dark:from-orange-900/30 dark:to-red-900/30',
+      'bg-gradient-to-br from-indigo-100 to-purple-100 dark:from-indigo-900/30 dark:to-purple-900/30',
     ];
     
     const gradientIndex = model.id % gradients.length;
@@ -162,11 +162,11 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
       <div className={`w-full h-full ${gradients[gradientIndex]} flex items-center justify-center rounded-t-lg relative`}>
         <div className="text-center">
           <div className="text-4xl mb-2">🎯</div>
-          <div className="text-lg font-semibold text-gray-700 mb-1">FBX</div>
-          <div className="text-xs text-gray-500 px-2">{model.filename}</div>
+          <div className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-1">FBX</div>
+          <div className="text-xs text-gray-500 dark:text-gray-400 px-2">{model.filename}</div>
         </div>
-        <div className="absolute top-2 right-2 bg-white/80 rounded px-2 py-1">
-          <div className="text-xs text-gray-600 font-medium">3D</div>
+        <div className="absolute top-2 right-2 bg-white/80 dark:bg-gray-800/80 rounded px-2 py-1">
+          <div className="text-xs text-gray-600 dark:text-gray-300 font-medium">3D</div>
         </div>
       </div>
     );
@@ -283,7 +283,7 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
         <div className="flex items-center gap-2">
           {getStatusBadge()}
           {model.thumbnailUrl && (
-            <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">
+            <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-700">
               3D Preview
             </Badge>
           )}
@@ -294,9 +294,9 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
         <DropdownMenuTrigger asChild>
           <button 
             onClick={(e) => e.stopPropagation()} 
-            className="absolute top-3 right-3 bg-white/90 hover:bg-white shadow-sm rounded-md p-2"
+            className="absolute top-3 right-3 bg-white/90 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800 shadow-sm rounded-md p-2"
           >
-            <MoreVertical className="h-4 w-4" />
+            <MoreVertical className="h-4 w-4 text-gray-700 dark:text-white" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
