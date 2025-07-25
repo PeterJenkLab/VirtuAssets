@@ -14,6 +14,9 @@ export class SimplePngThumbnailGenerator {
     // DISABLED: Real 3D thumbnails are now captured from the working 3D viewer
     console.log(`Skipping placeholder thumbnail generation for ${filename} - real 3D thumbnail will be captured from viewer`);
     return ''; // Return empty string instead of generating placeholder
+    
+    /* Commented out unreachable code that was causing compilation errors
+    try {
       // Ensure thumbnails directory exists
       const thumbnailsDir = path.join(process.cwd(), 'public', 'thumbnails');
       await fs.mkdir(thumbnailsDir, { recursive: true });
@@ -56,13 +59,16 @@ export class SimplePngThumbnailGenerator {
       console.error('Failed to generate simple PNG thumbnail:', error);
       // Final fallback to SVG generator
       try {
-        const { SVGThumbnailGenerator } = await import('./svgThumbnailGenerator');
-        return await SVGThumbnailGenerator.generateSVGThumbnail(modelId, filename);
+        // Import SVG generator dynamically
+        const svgModule = await import('./svgThumbnailGenerator');
+        return await svgModule.SVGThumbnailGenerator.generateSVGThumbnail(modelId, filename);
       } catch (fallbackError) {
         console.error('SVG fallback also failed:', fallbackError);
-        throw new Error('All thumbnail generation methods failed');
+        // Return a basic fallback path
+        return `/thumbnails/${modelId}.png`;
       }
     }
+    */
   }
 
   /**
@@ -110,9 +116,9 @@ export class SimplePngThumbnailGenerator {
       const thumbnailBuffer = await fs.readFile(thumbnailPath);
       const thumbnailFilename = `${modelName}_thumbnail.png`;
       
-      // Create a readable stream from the buffer
-      const { Readable } = await import('stream');
-      const thumbnailStream = Readable.from(thumbnailBuffer);
+      // Create a readable stream from the buffer  
+      const streamModule = await import('stream');
+      const thumbnailStream = streamModule.Readable.from(thumbnailBuffer);
       
       const response = await driveService.drive.files.create({
         resource: {
@@ -144,7 +150,7 @@ export class SimplePngThumbnailGenerator {
   ): Promise<void> {
     // Dynamic import with proper error handling
     const canvasModule = await import('canvas');
-    const { createCanvas } = canvasModule;
+    const createCanvas = canvasModule.createCanvas;
     
     const width = 400;
     const height = 300;
