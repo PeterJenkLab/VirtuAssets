@@ -78,40 +78,55 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
         blobUrl,
         (fbx: any) => {
           URL.revokeObjectURL(blobUrl);
-          console.log('FBX loaded successfully');
+          console.log('FBX loaded successfully:', fbx);
           
-          // Remove any existing model
-          scene.children.forEach(child => {
-            if (child.type !== 'AmbientLight' && child.type !== 'DirectionalLight') {
-              scene.remove(child);
+          // Debug: Check what's in the FBX
+          let meshCount = 0;
+          fbx.traverse((child: any) => {
+            if (child.isMesh) {
+              meshCount++;
+              console.log('Mesh found:', child.name, 'vertices:', child.geometry.attributes.position?.count);
             }
           });
+          console.log('Total meshes in FBX:', meshCount);
+          
+          // Remove any existing models
+          scene.children = scene.children.filter(child => 
+            child.type === 'AmbientLight' || child.type === 'DirectionalLight'
+          );
           
           // Add model to scene
           scene.add(fbx);
           
-          // Get model bounds
+          // Get model bounds and center
           const box = new THREE.Box3().setFromObject(fbx);
           const center = box.getCenter(new THREE.Vector3());
           const size = box.getSize(new THREE.Vector3());
           
-          // Center model
+          console.log('Model bounds:', {
+            center: { x: center.x.toFixed(2), y: center.y.toFixed(2), z: center.z.toFixed(2) },
+            size: { x: size.x.toFixed(2), y: size.y.toFixed(2), z: size.z.toFixed(2) }
+          });
+          
+          // Center model at origin
           fbx.position.set(-center.x, -center.y, -center.z);
           
-          // Scale to fit view
+          // Scale model to be visible
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const scale = 3 / maxDim;
+            const scale = 4 / maxDim; // Increased scale for better visibility
             fbx.scale.setScalar(scale);
+            console.log('Model scaled by factor:', scale.toFixed(3));
           }
           
-          // Position camera
-          camera.position.set(4, 3, 4);
+          // Position camera to view the model
+          camera.position.set(6, 4, 6);
           camera.lookAt(0, 0, 0);
           controls.target.set(0, 0, 0);
           controls.update();
           
-          console.log('Model loaded and positioned');
+          console.log('Camera positioned at:', camera.position, 'looking at origin');
+          console.log('Model should now be visible');
           callbacks?.onLoad?.();
         },
         (progress: any) => {
