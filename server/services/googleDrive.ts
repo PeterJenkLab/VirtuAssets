@@ -352,6 +352,71 @@ export class GoogleDriveService {
     }
   }
 
+  // Verify folder exists and is accessible
+  async verifyFolder(folderId: string): Promise<boolean> {
+    try {
+      const folderInfo = await this.drive.files.get({
+        fileId: folderId,
+        fields: 'id, name, parents, mimeType'
+      });
+      console.log(`Folder verified: ${folderInfo.data.name} (ID: ${folderId})`);
+      return true;
+    } catch (error) {
+      console.log(`Folder not found or not accessible: ${folderId} - ${error.message}`);
+      return false;
+    }
+  }
+
+  // Recreate missing folder structure
+  async recreateFolderStructure() {
+    try {
+      console.log('Checking and recreating folder structure...');
+      
+      // Ensure main asset type folders exist
+      const mainFolders = [
+        { name: '3D_Models', type: '3d_model' },
+        { name: 'Design_Assets', type: 'design_asset' },
+        { name: 'Maya_Projects', type: 'maya_project' },
+        { name: 'Unreal_Projects', type: 'unreal_project' }
+      ];
+
+      const results = [];
+      
+      for (const mainFolder of mainFolders) {
+        // Check if main folder exists
+        const existingFolders = await this.drive.files.list({
+          q: `'${this.ROOT_FOLDER_ID}' in parents and mimeType='application/vnd.google-apps.folder' and name='${mainFolder.name}'`,
+          fields: 'files(id, name)'
+        });
+        
+        let mainFolderId;
+        if (existingFolders.data.files && existingFolders.data.files.length > 0) {
+          mainFolderId = existingFolders.data.files[0].id;
+          console.log(`Found existing main folder: ${mainFolder.name} (${mainFolderId})`);
+        } else {
+          // Create main folder
+          const createdFolder = await this.drive.files.create({
+            requestBody: {
+              name: mainFolder.name,
+              parents: [this.ROOT_FOLDER_ID],
+              mimeType: 'application/vnd.google-apps.folder'
+            },
+            fields: 'id, name'
+          });
+          mainFolderId = createdFolder.data.id;
+          console.log(`Created main folder: ${mainFolder.name} (${mainFolderId})`);
+        }
+        
+        results.push({ folder: mainFolder.name, id: mainFolderId, created: !existingFolders.data.files?.length });
+      }
+      
+      return results;
+    } catch (error) {
+      console.error('Error recreating folder structure:', error);
+      throw error;
+    }
+  }
+
   async getFileMetadata(fileId: string) {
     const response = await this.drive.files.get({
       fileId,

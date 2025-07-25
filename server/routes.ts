@@ -329,6 +329,127 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Check and fix folder structure
+  app.post("/api/debug/check-folders", requireAuth, async (req: any, res) => {
+    try {
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      const rootFolderId = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2';
+      
+      // Check specific folder from recent upload
+      const targetFolderId = '1XbEf9-izcqX2TX0m_g38Hy6zf_dNoOgq';
+      
+      try {
+        // Try to get the folder details
+        const folderInfo = await driveService.drive.files.get({
+          fileId: targetFolderId,
+          fields: 'id, name, parents, mimeType, owners, capabilities'
+        });
+        
+        console.log('Found folder:', folderInfo.data);
+        
+        // Check its contents  
+        const contents = await driveService.drive.files.list({
+          q: `'${targetFolderId}' in parents`,
+          fields: 'files(id, name, mimeType, size)',
+          orderBy: 'name'
+        });
+        
+        console.log('Folder contents:', contents.data.files);
+        
+        res.json({
+          success: true,
+          folder: folderInfo.data,
+          contents: contents.data.files,
+          message: `Folder ${folderInfo.data.name} found with ${contents.data.files?.length || 0} items`
+        });
+        
+      } catch (error) {
+        console.log('Folder not found or not accessible:', error.message);
+        
+        // Check if we need to recreate the folder structure
+        res.json({
+          success: false,
+          error: 'Folder not found or not accessible',
+          folderId: targetFolderId,
+          needsRecreation: true
+        });
+      }
+      
+    } catch (error) {
+      console.error('Check folders error:', error);
+      res.status(500).json({ error: "Failed to check folders" });
+    }
+  });
+
+  // Fix folder structure route
+  app.post("/api/debug/fix-folders", requireAuth, async (req: any, res) => {
+    try {
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      
+      // First verify our uploaded asset folder exists
+      const assetFolderId = '1XbEf9-izcqX2TX0m_g38Hy6zf_dNoOgq';
+      const folderExists = await driveService.verifyFolder(assetFolderId);
+      
+      if (!folderExists) {
+        // Need to recreate the folder structure and move the file
+        console.log('Asset folder missing, need to recreate structure');
+        
+        // Recreate main folder structure
+        await driveService.recreateFolderStructure();
+        
+        // The file should exist (ID: 1wXjS4u6D4-Oej45V17XnWvmuSw5osB2U)
+        // We need to create a new folder for it
+        const fileId = '1wXjS4u6D4-Oej45V17XnWvmuSw5osB2U';
+        const fileExists = await driveService.verifyFolder(fileId); // Check if file exists
+        
+        if (fileExists) {
+          // Get file info
+          const fileInfo = await driveService.drive.files.get({
+            fileId: fileId,
+            fields: 'id, name, parents, mimeType'
+          });
+          
+          console.log('Found orphaned file:', fileInfo.data);
+          
+          // Create proper folder structure for this file
+          const response = await driveService.uploadFile(
+            null, // No buffer needed, file already exists
+            'Modern_1_2025.fbx',
+            'application/octet-stream',
+            null, // Will create proper structure
+            ['vehicle', 'tool'],
+            '3d_model',
+            true, // Move existing file
+            fileId
+          );
+          
+          res.json({
+            success: true,
+            message: 'Fixed folder structure and moved orphaned file',
+            fixedFile: fileInfo.data,
+            newStructure: response
+          });
+        } else {
+          res.json({
+            success: false,
+            message: 'Both folder and file are missing - asset may have been deleted',
+            needsReupload: true
+          });
+        }
+      } else {
+        res.json({
+          success: true,
+          message: 'Folder structure is intact',
+          folderId: assetFolderId
+        });
+      }
+      
+    } catch (error) {
+      console.error('Fix folders error:', error);
+      res.status(500).json({ error: "Failed to fix folders" });
+    }
+  });
+
   // Clean up orphaned folders route
   app.post("/api/debug/cleanup-drive", requireAuth, async (req: any, res) => {
     try {

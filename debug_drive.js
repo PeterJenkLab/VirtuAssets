@@ -1,21 +1,13 @@
-// Debug script to check Google Drive folder structure and permissions
+// Quick script to check Google Drive folder structure
 const { google } = require('googleapis');
 
-const FOLDER_ID = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2';
-
-async function debugDriveAccess() {
-  try {
-    // Use service account or OAuth - we'll need to check the actual setup
-    console.log('Checking Google Drive folder access...');
-    console.log('Target folder ID:', FOLDER_ID);
-    
-    // This is just a template - we need to see the actual auth setup
-    console.log('Run this in the browser console or check network tab:');
-    console.log('gapi.client.drive.files.list({q: "parents in \'' + FOLDER_ID + '\'"})');
-    
-  } catch (error) {
-    console.error('Error:', error);
-  }
+async function checkDriveStructure() {
+  // This would require OAuth setup - for now just log what we need to check
+  console.log('Need to check:');
+  console.log('1. Does folder ID 1XbEf9-izcqX2TX0m_g38Hy6zf_dNoOgq exist?');
+  console.log('2. Is it in the correct parent Vehicle_Models folder?');
+  console.log('3. Does it have correct permissions?');
+  console.log('4. Can we see the uploaded FBX file inside it?');
 }
 
-debugDriveAccess();
+checkDriveStructure();
