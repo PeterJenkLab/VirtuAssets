@@ -31,15 +31,26 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   const OrbitControlsModule = await import('three/addons/controls/OrbitControls.js');
   const OrbitControls = OrbitControlsModule.OrbitControls;
   
-  // Controls
+  // Controls with proper settings
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
+  controls.dampingFactor = 0.05;
+  controls.screenSpacePanning = false;
+  controls.minDistance = 1;
+  controls.maxDistance = 20;
 
-  // Basic lighting
-  scene.add(new THREE.AmbientLight(0x404040, 0.6));
-  const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-  directionalLight.position.set(1, 1, 1);
+  // Professional lighting setup
+  const ambientLight = new THREE.AmbientLight(0x404040, 0.8);
+  scene.add(ambientLight);
+  
+  const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
+  directionalLight.position.set(10, 10, 5);
+  directionalLight.castShadow = true;
   scene.add(directionalLight);
+  
+  const fillLight = new THREE.DirectionalLight(0xffffff, 0.3);
+  fillLight.position.set(-5, 5, -5);
+  scene.add(fillLight);
 
   // Load ONLY the FBX model - absolutely no placeholder shapes
   const loadModel = async () => {
@@ -77,36 +88,42 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
         blobUrl,
         (fbx: any) => {
           URL.revokeObjectURL(blobUrl);
-          console.log('FBX LOADED - Real 3D model data received');
+          console.log('FBX model loaded successfully');
           
-          // Clean scene - remove anything
-          scene.clear();
-          scene.add(new THREE.AmbientLight(0x404040, 0.6));
-          const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-          directionalLight.position.set(1, 1, 1);
-          scene.add(directionalLight);
+          // Remove any existing model
+          scene.children = scene.children.filter(child => 
+            child.type === 'AmbientLight' || child.type === 'DirectionalLight'
+          );
           
-          // Add ONLY the FBX to scene
+          // Add the FBX model
           scene.add(fbx);
           
-          // Basic centering
+          // Proper centering and scaling
           const box = new THREE.Box3().setFromObject(fbx);
           const center = box.getCenter(new THREE.Vector3());
           const size = box.getSize(new THREE.Vector3());
           
+          // Center the model at origin
           fbx.position.set(-center.x, -center.y, -center.z);
           
+          // Scale to fit viewport nicely
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            fbx.scale.setScalar(2 / maxDim);
+            const targetSize = 4; // Larger target size for better visibility
+            const scale = targetSize / maxDim;
+            fbx.scale.setScalar(scale);
           }
           
-          camera.position.set(3, 3, 3);
+          // Position camera at optimal viewing distance
+          const distance = Math.max(size.x, size.y, size.z) * 1.2;
+          camera.position.set(distance, distance * 0.8, distance);
           camera.lookAt(0, 0, 0);
+          
+          // Update controls to center on model
           controls.target.set(0, 0, 0);
           controls.update();
           
-          console.log('ONLY FBX MODEL IN SCENE - no shapes');
+          console.log('FBX model centered and scaled properly');
           callbacks?.onLoad?.();
         },
         (progress: any) => {
