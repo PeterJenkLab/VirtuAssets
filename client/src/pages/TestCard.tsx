@@ -31,8 +31,8 @@ export default function TestCard() {
               }}
             >
               <img 
-                src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQwIiBoZWlnaHQ9IjE2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iMjQwIiBoZWlnaHQ9IjE2MCIgZmlsbD0iI2ZmNmI2YiIvPgogIDx0ZXh0IHg9IjEyMCIgeT0iODUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkdSSUQ8L3RleHQ+Cjwvc3ZnPg==" 
-                alt="Test thumbnail"
+                src="/attached_assets/loader1.fbx_thumbnail_1753447326375.png" 
+                alt="Real thumbnail - Grid"
                 style={{ 
                   maxWidth: '100%',
                   maxHeight: '100%',
@@ -82,8 +82,8 @@ export default function TestCard() {
               }}
             >
               <img 
-                src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQwIiBoZWlnaHQ9IjE2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iMjQwIiBoZWlnaHQ9IjE2MCIgZmlsbD0iIzRlY2RjNCIvPgogIDx0ZXh0IHg9IjEyMCIgeT0iODUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkZMRVg8L3RleHQ+Cjwvc3ZnPg==" 
-                alt="Test thumbnail"
+                src="/attached_assets/loader1.fbx_thumbnail_1753447326375.png" 
+                alt="Real thumbnail - Flex"
                 style={{ 
                   maxWidth: '100%',
                   maxHeight: '100%',
@@ -131,8 +131,8 @@ export default function TestCard() {
               }}
             >
               <img 
-                src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQwIiBoZWlnaHQ9IjE2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iMjQwIiBoZWlnaHQ9IjE2MCIgZmlsbD0iI2YzOWMxMiIvPgogIDx0ZXh0IHg9IjEyMCIgeT0iODUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkFCU09MVVRFPC90ZXh0Pgo8L3N2Zz4=" 
-                alt="Test thumbnail"
+                src="/attached_assets/loader1.fbx_thumbnail_1753447326375.png" 
+                alt="Real thumbnail - Absolute"
                 style={{ 
                   position: 'absolute',
                   top: '50%',
