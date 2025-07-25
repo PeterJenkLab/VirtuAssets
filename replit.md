@@ -264,6 +264,15 @@ The application uses PostgreSQL with four main tables:
 - **Organized Folder Support**: Sync now works correctly with tag-based folder organization system
 - **Comprehensive Search**: All FBX files are now properly detected regardless of folder depth or organization
 
+### July 25, 2025 - Checkpoint "return1" - SAFE STATE SAVED
+- **CHECKPOINT REQUESTED**: User requested save point "return1" for potential rollback
+- **Sync Safety Mode**: Disabled automatic model removal to prevent data loss during debugging
+- **Issue Identified**: Sync finds category folders (Vehicle_Models) but misses model subfolders within them
+- **Working Features**: Upload, thumbnail generation, 3D preview, and all UI components fully functional
+- **Data Protection**: Models remain safe from accidental deletion while sync search logic is being debugged
+- **Upload Structure Confirmed**: Virt_assets → Vehicle_Models → Modern_1_2025 → files + thumbnails/
+- **Next Steps**: Debug why sync shows "Found 0 items" in Vehicle_Models when model folders exist there
+
 ### July 25, 2025 - Dark Theme Polish and 3D Viewer Enhancement - COMPLETED
 - **Fixed Dark Theme Contrast**: Eliminated harsh white backgrounds in dark mode for better visual harmony
 - **Enhanced Model Cards**: Updated all model card backgrounds, thumbnails, and text for proper dark mode display
