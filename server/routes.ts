@@ -655,31 +655,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Asset routes (supports all asset types)
-  app.get("/api/assets", requireAuth, async (req: any, res) => {
-    try {
-      const { folderId, search, assetType } = req.query;
-      
-      let assets;
-      if (search) {
-        assets = await storage.searchAssets(search);
-      } else if (assetType) {
-        assets = await storage.getAssetsByType(assetType);
-      } else {
-        assets = await storage.getAssetsByFolder(folderId ? parseInt(folderId) : null);
-      }
-      
-      res.json(assets);
-    } catch (error) {
-      console.error('Get assets error:', error);
-      res.status(500).json({ error: "Failed to fetch assets" });
-    }
-  });
-
-  // Assets API Routes  
+  // Assets API Routes (supports all asset types)
   app.get("/api/assets", requireAuth, async (req: any, res) => {
     try {
       const { search, folderId, assetType } = req.query;
+      console.log('Assets API called with params:', { search, folderId, assetType });
+      
       let assets;
 
       if (search) {
@@ -692,6 +673,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         assets = await storage.getAllAssets();
       }
 
+      console.log(`Returning ${assets.length} assets`);
+      
+      // Add cache-busting headers
+      res.set({
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
+      
       res.json(assets);
     } catch (error) {
       console.error("Error fetching assets:", error);
@@ -703,6 +693,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/models", requireAuth, async (req: any, res) => {
     try {
       const { folderId, search } = req.query;
+      console.log('Models API called with params:', { folderId, search });
       
       let models;
       if (search) {
@@ -710,6 +701,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         models = await storage.getModelsByFolder(folderId ? parseInt(folderId) : null);
       }
+      
+      console.log(`Returning ${models.length} models`);
+      
+      // Add cache-busting headers
+      res.set({
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
       
       res.json(models);
     } catch (error) {
