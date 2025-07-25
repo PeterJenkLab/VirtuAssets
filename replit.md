@@ -192,4 +192,13 @@ The application uses PostgreSQL with four main tables:
 - **Database Storage**: Tags stored as array field in models table for efficient querying
 - **User Workflow**: Upload → Select Tags → Continue Upload → Tags visible on cards
 
+### July 25, 2025 - Category Filtering System - COMPLETED
+- **Dynamic Category Filter**: Added category dropdown that automatically populates with all available tags from uploaded models
+- **Real-time Filtering**: Models filter instantly when category is selected, showing only models with matching tags
+- **Visual Feedback**: Filter stats display showing "X of Y models" with current category selection
+- **Clear Filter Options**: X button to clear filter and "All Categories" option for easy reset
+- **Active Filter Badge**: Visual indicator showing currently selected category with click-to-remove functionality
+- **Smart UI**: Category filter only shows when models with tags exist in the library
+- **Professional Integration**: Seamlessly integrated into existing dashboard header layout
+
 The application follows a modern full-stack architecture with clear separation of concerns, type safety throughout, and integration with Google's ecosystem for authentication and file storage.

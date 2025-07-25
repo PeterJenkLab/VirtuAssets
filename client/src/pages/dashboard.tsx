@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Layout } from "@/components/Layout";
 import { ModelGrid } from "@/components/ModelGrid";
 import { UploadZone } from "@/components/UploadZone";
@@ -7,8 +7,9 @@ import { SyncButton } from "@/components/SyncButton";
 import { useQuery } from "@tanstack/react-query";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Grid, List, ChevronRight } from "lucide-react";
+import { Grid, List, ChevronRight, Filter, X } from "lucide-react";
 import type { Model, Folder } from "@shared/schema";
 
 export default function Dashboard() {
@@ -17,6 +18,7 @@ export default function Dashboard() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = useState('name');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
   const { data: folders = [], isLoading: foldersLoading } = useQuery<Folder[]>({
     queryKey: ['/api/folders', currentFolderId],
@@ -27,6 +29,27 @@ export default function Dashboard() {
     queryKey: ['/api/models', currentFolderId, searchQuery],
     enabled: true,
   });
+
+  // Get all unique tags from models for category filtering
+  const availableCategories = useMemo(() => {
+    const tags = new Set<string>();
+    models.forEach(model => {
+      if (model.tags) {
+        model.tags.forEach(tag => tags.add(tag));
+      }
+    });
+    return Array.from(tags).sort();
+  }, [models]);
+
+  // Filter models by selected category
+  const filteredModels = useMemo(() => {
+    if (selectedCategory === 'all') {
+      return models;
+    }
+    return models.filter(model => 
+      model.tags && model.tags.includes(selectedCategory)
+    );
+  }, [models, selectedCategory]);
 
   const handleFolderClick = (folderId: number) => {
     setCurrentFolderId(folderId);
@@ -75,6 +98,51 @@ export default function Dashboard() {
               </BreadcrumbList>
             </Breadcrumb>
             
+            {/* Category Filter */}
+            {availableCategories.length > 0 && (
+              <div className="flex items-center space-x-2">
+                <Filter className="h-4 w-4 text-muted-foreground" />
+                <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                  <SelectTrigger className="w-48">
+                    <SelectValue placeholder="Filter by category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Categories</SelectItem>
+                    {availableCategories.map(category => (
+                      <SelectItem key={category} value={category}>
+                        {category.charAt(0).toUpperCase() + category.slice(1)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {selectedCategory !== 'all' && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectedCategory('all')}
+                    className="h-8 px-2"
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {/* Active Filter Badge */}
+            {selectedCategory !== 'all' && (
+              <Badge variant="secondary" className="flex items-center gap-1">
+                {selectedCategory}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-4 w-4 p-0 hover:bg-destructive/10"
+                  onClick={() => setSelectedCategory('all')}
+                >
+                  <X className="h-3 w-3" />
+                </Button>
+              </Badge>
+            )}
+            
             <div className="flex items-center space-x-3">
               <SyncButton />
               
@@ -114,11 +182,23 @@ export default function Dashboard() {
         {/* Upload Zone */}
         <UploadZone currentFolderId={currentFolderId} />
 
+        {/* Filter Stats */}
+        {selectedCategory !== 'all' && (
+          <div className="px-6 py-2 bg-muted/30 border-b">
+            <p className="text-sm text-muted-foreground">
+              Showing {filteredModels.length} of {models.length} models with category "{selectedCategory}"
+              {filteredModels.length === 0 && (
+                <span className="ml-2">- No models found with this category</span>
+              )}
+            </p>
+          </div>
+        )}
+
         {/* Model Grid */}
         <div className="flex-1 overflow-y-auto">
           <ModelGrid 
             folders={folders}
-            models={models}
+            models={filteredModels}
             viewMode={viewMode}
             isLoading={foldersLoading || modelsLoading}
             onFolderClick={handleFolderClick}
