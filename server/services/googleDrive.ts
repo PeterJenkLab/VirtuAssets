@@ -38,6 +38,13 @@ export class GoogleDriveService {
   async uploadFile(fileBuffer: Buffer, filename: string, mimeType: string, parentId?: string) {
     // Upload files to the specified folder or subfolder within it
     const parent = parentId || this.ROOT_FOLDER_ID;
+    
+    // Convert buffer to readable stream for Google Drive API
+    const { Readable } = require('stream');
+    const stream = new Readable();
+    stream.push(fileBuffer);
+    stream.push(null); // End of stream
+    
     const response = await this.drive.files.create({
       resource: {
         name: filename,
@@ -45,7 +52,7 @@ export class GoogleDriveService {
       },
       media: {
         mimeType,
-        body: fileBuffer
+        body: stream
       },
       fields: 'id, name, size, mimeType, createdTime'
     });

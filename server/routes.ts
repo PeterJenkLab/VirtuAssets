@@ -417,6 +417,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         parentFolderId
       );
       
+      console.log('Google Drive upload successful:', googleFile);
+      
       // Save model to storage
       const model = await storage.createModel({
         name: req.file.originalname.replace(/\.[^/.]+$/, ""),
