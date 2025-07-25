@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ScanSearch, Search, Bell, ChevronDown, LogOut } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 interface HeaderProps {
   onSearch: (query: string) => void;
@@ -51,6 +52,7 @@ export function Header({ onSearch }: HeaderProps) {
           
           {/* User Menu */}
           <div className="flex items-center space-x-4">
+            <ThemeToggle />
             <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-primary">
               <Bell className="h-5 w-5" />
             </Button>
