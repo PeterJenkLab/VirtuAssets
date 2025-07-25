@@ -193,6 +193,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showTagDialog, setShowTagDialog] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [mainTag, setMainTag] = useState<string>("");
   const [newTag, setNewTag] = useState("");
   const [duplicateInfo, setDuplicateInfo] = useState<DuplicateInfo | null>(null);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
@@ -230,9 +231,13 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
         formData.append('overwrite', 'true');
       }
       
-      // Add tags if selected
-      if (selectedTags.length > 0) {
-        formData.append('tags', JSON.stringify(selectedTags));
+      // Add tags if selected - main tag first, then additional tags
+      const allTags = [];
+      if (mainTag) allTags.push(mainTag);
+      allTags.push(...selectedTags);
+      
+      if (allTags.length > 0) {
+        formData.append('tags', JSON.stringify(allTags));
       }
 
       const response = await apiRequest('POST', '/api/models/upload', formData);
@@ -612,10 +617,45 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
           </DialogHeader>
           
           <div className="space-y-4">
-            {/* Selected Tags */}
+            {/* Main Tag Selection */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Main Category (Creates Folder):</Label>
+              {mainTag ? (
+                <div className="flex items-center gap-2">
+                  <Badge variant="default" className="flex items-center gap-1 bg-primary">
+                    📁 {mainTag}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-4 w-4 p-0 hover:bg-destructive/10"
+                      onClick={() => setMainTag("")}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </Badge>
+                  <span className="text-xs text-muted-foreground">→ {mainTag.charAt(0).toUpperCase() + mainTag.slice(1)}_Models</span>
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 gap-2">
+                  {COMMON_TAGS.slice(0, 6).map(tag => (
+                    <Button
+                      key={tag}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setMainTagAndUpdate(tag)}
+                      className="text-xs"
+                    >
+                      📁 {tag}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Additional Tags */}
             {selectedTags.length > 0 && (
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Selected Tags:</Label>
+                <Label className="text-sm font-medium">Additional Tags:</Label>
                 <div className="flex flex-wrap gap-2">
                   {selectedTags.map(tag => (
                     <Badge key={tag} variant="secondary" className="flex items-center gap-1">
@@ -634,11 +674,11 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
               </div>
             )}
 
-            {/* Common Tags */}
+            {/* Common Additional Tags */}
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Common Tags:</Label>
+              <Label className="text-sm font-medium">Common Additional Tags:</Label>
               <div className="flex flex-wrap gap-2">
-                {COMMON_TAGS.map(tag => (
+                {COMMON_TAGS.filter(tag => tag !== mainTag).map(tag => (
                   <Button
                     key={tag}
                     variant={selectedTags.includes(tag) ? "default" : "outline"}
@@ -676,13 +716,17 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
                 onClick={() => {
                   setShowTagDialog(false);
                   setSelectedTags([]);
+                  setMainTag("");
                   setPendingFiles([]);
                 }}
               >
                 Cancel
               </Button>
-              <Button onClick={handleTagsConfirmed}>
-                Continue Upload
+              <Button 
+                onClick={handleTagsConfirmed}
+                disabled={!mainTag}
+              >
+                Continue Upload {mainTag && `→ ${mainTag.charAt(0).toUpperCase() + mainTag.slice(1)}_Models`}
               </Button>
             </div>
           </div>
