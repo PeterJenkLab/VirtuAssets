@@ -97,18 +97,9 @@ export class GoogleDriveService {
     const rootFolderId = await this.ensureRootFolder();
     console.log(`Upload to root folder: ${rootFolderId}, tags: ${JSON.stringify(tags)}`);
     
-    // Create tag-based folder structure first, then model-specific folder
-    let targetParentId = parentId || rootFolderId;
-    
-    // If tags are provided, create/use tag-based folder structure
-    if (tags && tags.length > 0) {
-      // Use the first tag as the primary category folder
-      const primaryTag = tags[0];
-      targetParentId = await this.ensureTagFolder(primaryTag, rootFolderId);
-      console.log(`Using tag folder for '${primaryTag}': ${targetParentId}`);
-    } else {
-      console.log(`No tags provided, using root folder: ${targetParentId}`);
-    }
+    // TEMPORARY: Upload directly to root folder to test visibility issue
+    let targetParentId = rootFolderId; // Force upload to root folder for testing
+    console.log(`TESTING: Forcing upload directly to root folder: ${targetParentId}`);
     
     // Create model-specific folder structure: modelName/model.fbx and modelName/thumbnails/thumb.png
     const modelName = filename.replace(/\.[^/.]+$/, ""); // Remove extension
