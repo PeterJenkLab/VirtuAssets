@@ -115,12 +115,9 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
         <img 
           src={proxyUrl} 
           alt={model.name}
-          className="w-full h-full object-cover"
+          className="w-full h-full"
           style={{ 
-            display: 'block',
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
+            objectFit: 'contain',
             objectPosition: 'center'
           }}
           onError={(e) => {

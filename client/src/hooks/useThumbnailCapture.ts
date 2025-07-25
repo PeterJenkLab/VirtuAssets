@@ -31,26 +31,15 @@ export function useThumbnailCapture() {
   const captureFromCanvas = useCallback((modelId: number, canvas: HTMLCanvasElement) => {
     if (!canvas || !modelId) return;
     
-    // Create a larger canvas for better quality and crop tightly
+    // Keep it simple - use the canvas as-is
     const thumbnailCanvas = document.createElement('canvas');
-    thumbnailCanvas.width = 400;
-    thumbnailCanvas.height = 400;
+    thumbnailCanvas.width = 300;
+    thumbnailCanvas.height = 300;
     const ctx = thumbnailCanvas.getContext('2d');
     
     if (ctx) {
-      // Fill with transparent background
-      ctx.clearRect(0, 0, 400, 400);
-      
-      // Draw the original canvas, cropping from center to remove empty space
-      const sourceSize = Math.min(canvas.width, canvas.height);
-      const sourceX = (canvas.width - sourceSize) / 2;
-      const sourceY = (canvas.height - sourceSize) / 2;
-      
-      ctx.drawImage(
-        canvas, 
-        sourceX, sourceY, sourceSize, sourceSize,  // Source: center crop from original
-        0, 0, 400, 400                             // Destination: fill entire thumbnail
-      );
+      // Draw the original canvas onto smaller thumbnail canvas
+      ctx.drawImage(canvas, 0, 0, 300, 300);
       
       // Add a small delay to ensure rendering is complete
       setTimeout(() => {
