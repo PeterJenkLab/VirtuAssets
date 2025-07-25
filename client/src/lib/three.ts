@@ -103,38 +103,49 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           
           loadedModel = fbx;
           
-          // Center and scale the model to fill viewport
+          // Get model bounds for centering
           const box = new THREE.Box3().setFromObject(fbx);
           const center = box.getCenter(new THREE.Vector3());
           const size = box.getSize(new THREE.Vector3());
           
           console.log('Model bounds:', { center, size });
           
-          // Center the model at origin
-          fbx.position.copy(center).negate();
+          // Create a group to properly center the model
+          const modelGroup = new THREE.Group();
           
-          // Scale to fill viewport nicely
+          // Move the model so its center is at the group's origin
+          fbx.position.set(-center.x, -center.y, -center.z);
+          
+          // Add model to the centering group
+          modelGroup.add(fbx);
+          
+          // Position the group at world origin (0,0,0)
+          modelGroup.position.set(0, 0, 0);
+          
+          // Scale the entire group to fit viewport
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const targetSize = 4; // Target size in world units
+            const targetSize = 3; // Target size in world units
             const scale = targetSize / maxDim;
-            fbx.scale.setScalar(scale);
+            modelGroup.scale.setScalar(scale);
             console.log('Applied scale:', scale);
           }
           
-          // Position camera for good view of centered model
-          camera.position.set(3, 3, 3);
+          // Add the centered group to scene instead of the raw fbx
+          scene.add(modelGroup);
+          loadedModel = modelGroup;
+          
+          // Position camera for optimal viewing
+          camera.position.set(4, 3, 4);
           camera.lookAt(0, 0, 0);
           
-          // Update controls
+          // Update controls to target center
           controls.target.set(0, 0, 0);
-          controls.minDistance = 1;
-          controls.maxDistance = 20;
           controls.update();
           
-          console.log('Model loaded and positioned:', fbx.position, fbx.scale);
+          console.log('Model centered at origin:', modelGroup.position);
           
-          // Enable shadows
+          // Enable shadows on the model
           fbx.traverse((child: any) => {
             if (child.isMesh) {
               child.castShadow = true;
@@ -142,8 +153,8 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
             }
           });
           
-          scene.add(fbx);
-          console.log('FBX model loaded successfully:', model.filename);
+          // Model was already added to scene in the centering logic above
+          console.log('FBX model loaded and centered successfully:', model.filename);
           callbacks?.onLoad?.();
         },
         (progress: any) => {
