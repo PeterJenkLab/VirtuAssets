@@ -68,6 +68,7 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
   };
 
   const getThumbnail = () => {
+    console.log('Model data:', model);
     if (model.thumbnailUrl) {
       console.log('Model thumbnail URL:', model.thumbnailUrl);
       return (
@@ -77,6 +78,7 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
           className="w-full h-full object-cover rounded-t-lg"
           onError={(e) => {
             console.error('Thumbnail failed to load:', model.thumbnailUrl);
+            console.error('Error event:', e);
             e.currentTarget.style.display = 'none';
           }}
           onLoad={() => {
@@ -85,6 +87,8 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
         />
       );
     }
+    
+    console.log('No thumbnailUrl found, showing fallback');
     
     // Static preview showing file type and basic info - NO 3D LOADING
     const gradients = [
