@@ -2,12 +2,21 @@ import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
-import { CloudUpload, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { CloudUpload, X, Tag, Plus } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { DuplicateDialog } from "./DuplicateDialog";
 import type { Model } from "@shared/schema";
+
+// Common tags for easy selection
+const COMMON_TAGS = [
+  "machine", "vehicle", "building", "character", "weapon", "furniture", 
+  "environment", "tool", "equipment", "architecture", "industrial", "construction"
+];
 
 interface UploadZoneProps {
   currentFolderId: number | null;
@@ -182,6 +191,9 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress[]>([]);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [showTagDialog, setShowTagDialog] = useState(false);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [newTag, setNewTag] = useState("");
   const [duplicateInfo, setDuplicateInfo] = useState<DuplicateInfo | null>(null);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -216,6 +228,11 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
       }
       if (overwrite) {
         formData.append('overwrite', 'true');
+      }
+      
+      // Add tags if selected
+      if (selectedTags.length > 0) {
+        formData.append('tags', JSON.stringify(selectedTags));
       }
 
       const response = await apiRequest('POST', '/api/models/upload', formData);
@@ -329,12 +346,17 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
       });
     }
 
-    // Check for duplicates
+    // Set pending files and show tag dialog
     setPendingFiles(fbxFiles);
+    setShowTagDialog(true);
+  };
+
+  const handleTagsConfirmed = async () => {
+    setShowTagDialog(false);
     
     // Check first file for duplicates
-    if (fbxFiles.length > 0) {
-      await checkForDuplicates(fbxFiles[0], fbxFiles);
+    if (pendingFiles.length > 0) {
+      await checkForDuplicates(pendingFiles[0], pendingFiles);
     }
   };
 
@@ -377,6 +399,24 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     filesToUpload.forEach((file, index) => {
       uploadFile(file, index);
     });
+  };
+
+  // Tag management functions
+  const addTag = (tag: string) => {
+    if (tag && !selectedTags.includes(tag)) {
+      setSelectedTags([...selectedTags, tag]);
+    }
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    setSelectedTags(selectedTags.filter(tag => tag !== tagToRemove));
+  };
+
+  const handleAddNewTag = () => {
+    if (newTag.trim()) {
+      addTag(newTag.trim());
+      setNewTag("");
+    }
   };
 
   const uploadFile = async (file: File, index: number, customFilename?: string, overwrite?: boolean) => {
@@ -548,6 +588,94 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
             <Button>
               Upload in Background
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Tag Selection Dialog */}
+      <Dialog open={showTagDialog} onOpenChange={setShowTagDialog}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <Tag className="h-5 w-5 mr-2" />
+              Add Tags to Your Models
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            {/* Selected Tags */}
+            {selectedTags.length > 0 && (
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Selected Tags:</Label>
+                <div className="flex flex-wrap gap-2">
+                  {selectedTags.map(tag => (
+                    <Badge key={tag} variant="secondary" className="flex items-center gap-1">
+                      {tag}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-4 w-4 p-0 hover:bg-destructive/10"
+                        onClick={() => removeTag(tag)}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Common Tags */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Common Tags:</Label>
+              <div className="flex flex-wrap gap-2">
+                {COMMON_TAGS.map(tag => (
+                  <Button
+                    key={tag}
+                    variant={selectedTags.includes(tag) ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => selectedTags.includes(tag) ? removeTag(tag) : addTag(tag)}
+                    className="text-xs"
+                  >
+                    {tag}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            {/* Add Custom Tag */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Add Custom Tag:</Label>
+              <div className="flex gap-2">
+                <Input
+                  value={newTag}
+                  onChange={(e) => setNewTag(e.target.value)}
+                  placeholder="Enter custom tag..."
+                  onKeyDown={(e) => e.key === 'Enter' && handleAddNewTag()}
+                  className="flex-1"
+                />
+                <Button onClick={handleAddNewTag} size="sm">
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex justify-end gap-2 pt-4">
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setShowTagDialog(false);
+                  setSelectedTags([]);
+                  setPendingFiles([]);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button onClick={handleTagsConfirmed}>
+                Continue Upload
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

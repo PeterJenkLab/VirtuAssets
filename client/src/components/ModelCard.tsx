@@ -228,9 +228,26 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
       </div>
       <div className="p-4">
         <h3 className="font-medium text-gray-900 truncate mb-1">{model.name}</h3>
-        <p className="text-sm text-gray-500 mb-3">
+        <p className="text-sm text-gray-500 mb-2">
           {formatFileSize(model.size)} • {model.createdAt && new Date(model.createdAt).toLocaleDateString()}
         </p>
+        
+        {/* Tags */}
+        {model.tags && model.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1 mb-3">
+            {model.tags.slice(0, 3).map(tag => (
+              <Badge key={tag} variant="outline" className="text-xs py-0 px-1">
+                {tag}
+              </Badge>
+            ))}
+            {model.tags.length > 3 && (
+              <Badge variant="outline" className="text-xs py-0 px-1">
+                +{model.tags.length - 3}
+              </Badge>
+            )}
+          </div>
+        )}
+        
         <div className="flex items-center gap-2">
           {getStatusBadge()}
           {model.thumbnailUrl && (

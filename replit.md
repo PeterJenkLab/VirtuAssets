@@ -182,4 +182,14 @@ The application uses PostgreSQL with four main tables:
 - **Enhanced Brightness**: Increased default lighting values by 50% for clearer model visibility
 - **User Experience**: Addresses user request for brighter previews with full customization control
 
+### July 25, 2025 - Tag Selection System - COMPLETED
+- **Pre-Upload Tag Selection**: Added comprehensive tag selection dialog that appears before upload
+- **Common Tags**: Predefined tags for quick selection (machine, vehicle, building, character, etc.)
+- **Custom Tags**: Users can add custom tags with input field and Plus button
+- **Tag Management**: Selected tags displayed as removable badges with X buttons
+- **Visual Tag Display**: Tags shown on model cards with badge styling, max 3 visible + count
+- **Backend Integration**: Server properly handles and stores tags with uploaded models
+- **Database Storage**: Tags stored as array field in models table for efficient querying
+- **User Workflow**: Upload → Select Tags → Continue Upload → Tags visible on cards
+
 The application follows a modern full-stack architecture with clear separation of concerns, type safety throughout, and integration with Google's ecosystem for authentication and file storage.

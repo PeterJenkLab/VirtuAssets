@@ -617,7 +617,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      const { folderId, customFilename, overwrite } = req.body;
+      const { folderId, customFilename, overwrite, tags } = req.body;
+      
+      // Parse tags if provided
+      const parsedTags = tags ? JSON.parse(tags) : [];
       
       // Use custom filename if provided (for versioning or overwrite)
       const finalFilename = customFilename || req.file.originalname;
@@ -678,7 +681,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         size: req.file.size,
         mimeType: req.file.mimetype,
         uploadedBy: req.user.id,
-        tags: [],
+        tags: parsedTags,
         polygons: null,
         vertices: null,
         textureCount: null,
