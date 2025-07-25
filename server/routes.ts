@@ -636,18 +636,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         thumbnailUrl: null
       });
       
-      // Generate thumbnail immediately after upload
+      // Generate thumbnail immediately after upload and upload to Google Drive
       try {
         const { SimplePngThumbnailGenerator } = await import('./services/simplePngThumbnailGenerator');
         const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
           model.id,
-          finalFilename
+          finalFilename,
+          req.session.accessToken
         );
         
         // Update model with thumbnail URL
         await storage.updateModel(model.id, { thumbnailUrl });
         model.thumbnailUrl = thumbnailUrl; // Update the response object
-        console.log(`Auto-generated thumbnail for uploaded file: ${finalFilename}`);
+        console.log(`Auto-generated thumbnail for uploaded file: ${finalFilename} - uploaded to Google Drive`);
       } catch (thumbnailError) {
         console.error('Failed to auto-generate thumbnail for uploaded file:', thumbnailError);
       }

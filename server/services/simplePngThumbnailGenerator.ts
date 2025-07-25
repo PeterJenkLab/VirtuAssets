@@ -1,13 +1,15 @@
 import fs from 'fs/promises';
 import path from 'path';
+import { GoogleDriveService } from './googleDrive';
 
 export class SimplePngThumbnailGenerator {
   /**
-   * Generate a realistic 3D PNG thumbnail without external dependencies
+   * Generate a realistic 3D PNG thumbnail and upload to Google Drive
    */
   static async generateSimplePngThumbnail(
     modelId: number, 
-    filename: string
+    filename: string,
+    accessToken?: string
   ): Promise<string> {
     try {
       // Ensure thumbnails directory exists
@@ -28,11 +30,23 @@ export class SimplePngThumbnailGenerator {
       // Try Canvas with proper error handling
       try {
         await this.createCanvasThumbnail(fullThumbnailPath, filename, modelId);
+        
+        // Upload thumbnail to Google Drive if access token provided
+        if (accessToken) {
+          await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken);
+        }
+        
         return thumbnailPath;
       } catch (canvasError) {
         console.warn('Canvas failed, creating enhanced SVG:', canvasError);
         // Create enhanced SVG with PNG extension for consistency
         await this.createEnhancedSVGThumbnail(fullThumbnailPath, filename, modelId);
+        
+        // Upload thumbnail to Google Drive if access token provided
+        if (accessToken) {
+          await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken);
+        }
+        
         return thumbnailPath;
       }
       
@@ -41,6 +55,71 @@ export class SimplePngThumbnailGenerator {
       // Final fallback to SVG generator
       const { SVGThumbnailGenerator } = await import('./svgThumbnailGenerator');
       return await SVGThumbnailGenerator.generateSVGThumbnail(modelId, filename);
+    }
+  }
+
+  /**
+   * Upload thumbnail to Google Drive in model's thumbnails folder
+   */
+  private static async uploadThumbnailToDrive(
+    thumbnailPath: string,
+    modelFilename: string,
+    accessToken: string
+  ): Promise<void> {
+    try {
+      const driveService = new GoogleDriveService(accessToken);
+      const modelName = modelFilename.replace(/\.[^/.]+$/, ""); // Remove extension
+      
+      // Find the model's thumbnails folder
+      const rootFolderId = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2'; // Virt_assets folder
+      
+      // Find model folder
+      const modelFolders = await driveService.drive.files.list({
+        q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${modelName}'`,
+        fields: 'files(id, name)'
+      });
+      
+      if (modelFolders.data.files.length === 0) {
+        console.log(`Model folder ${modelName} not found, skipping thumbnail upload`);
+        return;
+      }
+      
+      const modelFolderId = modelFolders.data.files[0].id;
+      
+      // Find thumbnails folder within model folder
+      const thumbnailFolders = await driveService.drive.files.list({
+        q: `'${modelFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='thumbnails'`,
+        fields: 'files(id, name)'
+      });
+      
+      if (thumbnailFolders.data.files.length === 0) {
+        console.log(`Thumbnails folder not found for ${modelName}, skipping upload`);
+        return;
+      }
+      
+      const thumbnailsFolderId = thumbnailFolders.data.files[0].id;
+      
+      // Upload thumbnail file
+      const thumbnailBuffer = await fs.readFile(thumbnailPath);
+      const thumbnailFilename = `${modelName}_thumbnail.png`;
+      
+      const response = await driveService.drive.files.create({
+        resource: {
+          name: thumbnailFilename,
+          parents: [thumbnailsFolderId]
+        },
+        media: {
+          mimeType: 'image/png',
+          body: require('stream').Readable.from(thumbnailBuffer)
+        },
+        fields: 'id, name'
+      });
+      
+      console.log(`Uploaded thumbnail to Google Drive: ${thumbnailFilename} (ID: ${response.data.id})`);
+      
+    } catch (error) {
+      console.error('Failed to upload thumbnail to Google Drive:', error);
+      // Don't throw error - thumbnail upload is optional
     }
   }
   
