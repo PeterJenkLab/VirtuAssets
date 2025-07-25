@@ -4,45 +4,30 @@ import { Readable } from 'stream';
 
 export class GoogleDriveService {
   public drive: any; // Made public for debugging
-  private readonly ROOT_FOLDER_ID = '17qBHYr1niLB3Eou5zVmi4LG78tFGNStS'; // User's specified Drive folder
-  private rootFolderId: string; // Dynamic root folder
+  private readonly ROOT_FOLDER_ID = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2'; // User's new Virt_assets folder
 
   constructor(accessToken: string) {
     oauth2Client.setCredentials({ access_token: accessToken });
     this.drive = google.drive({ version: 'v3', auth: oauth2Client });
-    this.rootFolderId = this.ROOT_FOLDER_ID;
   }
 
-  // Method to ensure root folder exists and is accessible
+  // Method to verify folder access - only use the specified folder
   async ensureRootFolder(): Promise<string> {
     try {
-      // Try to access the specified folder
+      // Verify access to the specified folder
       const folderCheck = await this.drive.files.get({
         fileId: this.ROOT_FOLDER_ID,
         fields: 'id, name, mimeType'
       });
-      console.log('Using existing folder:', folderCheck.data.name);
+      console.log('Using folder:', folderCheck.data.name, 'ID:', this.ROOT_FOLDER_ID);
       return this.ROOT_FOLDER_ID;
     } catch (error: any) {
-      console.log('Cannot access specified folder, creating new "Virt_assets" folder in user Drive...');
-      
-      // Create a new folder in user's Drive
-      const newFolder = await this.drive.files.create({
-        resource: {
-          name: 'Virt_assets',
-          mimeType: 'application/vnd.google-apps.folder'
-        },
-        fields: 'id, name'
-      });
-      
-      this.rootFolderId = newFolder.data.id;
-      console.log('Created new folder:', newFolder.data.name, 'ID:', newFolder.data.id);
-      return newFolder.data.id;
+      throw new Error(`Cannot access Google Drive folder ${this.ROOT_FOLDER_ID}. Please ensure the folder is accessible to the authenticated user.`);
     }
   }
 
   async listFiles(folderId?: string) {
-    // Ensure we have an accessible root folder
+    // Use only the specified folder
     const rootFolderId = await this.ensureRootFolder();
     const parentId = folderId || rootFolderId;
     
@@ -55,7 +40,7 @@ export class GoogleDriveService {
   }
 
   async createFolder(name: string, parentId?: string) {
-    // Ensure we have an accessible root folder
+    // Use only the specified folder
     const rootFolderId = await this.ensureRootFolder();
     const parent = parentId || rootFolderId;
     
@@ -71,7 +56,7 @@ export class GoogleDriveService {
   }
 
   async uploadFile(fileBuffer: Buffer, filename: string, mimeType: string, parentId?: string) {
-    // Ensure we have an accessible root folder
+    // Use only the specified folder - no fallbacks
     const rootFolderId = await this.ensureRootFolder();
     const targetParent = parentId || rootFolderId;
     
