@@ -62,14 +62,7 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
               <CloudUpload className="mr-3 h-5 w-5" />
               Upload Models
             </Button>
-            <Button 
-              className="w-full justify-start bg-white/10 hover:bg-white/20 text-white dark:text-gray-100 border-0"
-              size="lg"
-              variant="ghost"
-            >
-              <FolderPlus className="mr-3 h-5 w-5" />
-              New Folder
-            </Button>
+
           </div>
           
           {/* Navigation */}
