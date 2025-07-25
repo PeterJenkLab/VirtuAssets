@@ -598,57 +598,20 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
           <DialogHeader>
             <DialogTitle className="flex items-center">
               <Tag className="h-5 w-5 mr-2" />
-              Organize Your Models
+              Add Tags to Your Models
             </DialogTitle>
             <p className="text-sm text-muted-foreground">
-              Select a main category for folder organization, then add additional tags for searching.
+              Select tags to help organize and search your models.
             </p>
           </DialogHeader>
           
           <div className="space-y-4">
-            {/* Main Category - Used for folder organization */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Main Category (for folder organization):</Label>
-              <div className="flex flex-wrap gap-2">
-                {COMMON_TAGS.map(tag => (
-                  <Button
-                    key={tag}
-                    variant={selectedTags[0] === tag ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => {
-                      // Replace the first tag (main category) or add it if none selected
-                      const newTags = [tag, ...selectedTags.slice(1)];
-                      setSelectedTags(newTags);
-                    }}
-                    className="text-xs"
-                  >
-                    {tag}
-                  </Button>
-                ))}
-              </div>
-              {selectedTags.length > 0 && (
-                <div className="flex items-center gap-2">
-                  <Badge variant="default" className="flex items-center gap-1">
-                    📁 {selectedTags[0]} (Main)
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-4 w-4 p-0 hover:bg-destructive/10"
-                      onClick={() => setSelectedTags(selectedTags.slice(1))}
-                    >
-                      <X className="h-3 w-3" />
-                    </Button>
-                  </Badge>
-                </div>
-              )}
-            </div>
-
-            {/* Additional Tags */}
-            {selectedTags.length > 1 && (
+            {/* Selected Tags */}
+            {selectedTags.length > 0 && (
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Additional Tags:</Label>
+                <Label className="text-sm font-medium">Selected Tags:</Label>
                 <div className="flex flex-wrap gap-2">
-                  {selectedTags.slice(1).map(tag => (
+                  {selectedTags.map(tag => (
                     <Badge key={tag} variant="secondary" className="flex items-center gap-1">
                       {tag}
                       <Button
@@ -665,19 +628,19 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
               </div>
             )}
 
-            {/* Add More Tags */}
+            {/* Common Tags */}
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Add More Tags:</Label>
+              <Label className="text-sm font-medium">Common Tags:</Label>
               <div className="flex flex-wrap gap-2">
-                {COMMON_TAGS.filter(tag => !selectedTags.includes(tag)).map(tag => (
+                {COMMON_TAGS.map(tag => (
                   <Button
                     key={tag}
-                    variant="outline"
+                    variant={selectedTags.includes(tag) ? "default" : "outline"}
                     size="sm"
-                    onClick={() => addTag(tag)}
+                    onClick={() => selectedTags.includes(tag) ? removeTag(tag) : addTag(tag)}
                     className="text-xs"
                   >
-                    + {tag}
+                    {tag}
                   </Button>
                 ))}
               </div>
