@@ -55,8 +55,13 @@ export class SimplePngThumbnailGenerator {
     } catch (error) {
       console.error('Failed to generate simple PNG thumbnail:', error);
       // Final fallback to SVG generator
-      const { SVGThumbnailGenerator } = await import('./svgThumbnailGenerator');
-      return await SVGThumbnailGenerator.generateSVGThumbnail(modelId, filename);
+      try {
+        const { SVGThumbnailGenerator } = await import('./svgThumbnailGenerator');
+        return await SVGThumbnailGenerator.generateSVGThumbnail(modelId, filename);
+      } catch (fallbackError) {
+        console.error('SVG fallback also failed:', fallbackError);
+        throw new Error('All thumbnail generation methods failed');
+      }
     }
   }
 
