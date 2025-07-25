@@ -108,6 +108,8 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
             console.error('Thumbnail failed to load via proxy:', proxyUrl);
             console.error('Original URL:', model.thumbnailUrl);
             console.error('Error event:', e);
+            // Show fallback on error
+            e.currentTarget.style.display = 'none';
           }}
           onLoad={() => {
             console.log('Thumbnail loaded successfully via proxy:', proxyUrl);

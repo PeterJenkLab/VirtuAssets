@@ -696,12 +696,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const base64Data = thumbnailData.replace(/^data:image\/png;base64,/, '');
       const buffer = Buffer.from(base64Data, 'base64');
       
-      // Upload thumbnail to Google Drive
+      // Upload thumbnail to Google Drive - specifically to the model's thumbnails folder
       const driveService = new GoogleDriveService(session.accessToken);
+      
+      // Get the model's thumbnails folder ID
+      const modelName = model.filename.replace(/\.[^/.]+$/, ""); // Remove extension
+      const rootFolderId = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2'; // Virt_assets folder
+      
+      // Find the model folder
+      const modelFolders = await driveService.drive.files.list({
+        q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${modelName}'`,
+        fields: 'files(id, name)'
+      });
+      
+      let thumbnailsFolderId;
+      if (modelFolders.data.files.length > 0) {
+        const modelFolderId = modelFolders.data.files[0].id;
+        
+        // Find the thumbnails folder within the model folder
+        const thumbnailFolders = await driveService.drive.files.list({
+          q: `'${modelFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='thumbnails'`,
+          fields: 'files(id, name)'
+        });
+        
+        if (thumbnailFolders.data.files.length > 0) {
+          thumbnailsFolderId = thumbnailFolders.data.files[0].id;
+        }
+      }
+      
+      // Upload thumbnail to the correct thumbnails folder
       const thumbnailFile = await driveService.uploadFile(
         buffer,
         `${model.filename}_thumbnail.png`,
-        'image/png'
+        'image/png',
+        thumbnailsFolderId // Upload to the thumbnails folder
       );
       
       // Create Google Drive direct link with proper format for images
@@ -1014,8 +1042,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.setHeader('Content-Type', 'image/png');
       res.setHeader('Cache-Control', 'public, max-age=3600'); // Cache for 1 hour
       
-      // Pipe the image stream to response
-      imageStream.data.pipe(res);
+      // Handle the image stream response properly
+      if (imageStream.data && typeof imageStream.data.pipe === 'function') {
+        imageStream.data.pipe(res);
+      } else {
+        // Handle different response format
+        res.send(imageStream.data);
+      }
       
     } catch (error) {
       console.error("Error serving thumbnail:", error);
