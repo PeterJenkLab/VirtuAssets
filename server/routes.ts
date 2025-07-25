@@ -317,8 +317,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         rootFolder: 'Virt_assets',
         rootId: rootFolderId,
+        totalItems: contents.length,
         contents: contents,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
+        message: contents.length === 0 ? 'Folder appears empty' : `Found ${contents.length} items`
       });
     } catch (error) {
       console.error('Drive debug error:', error);

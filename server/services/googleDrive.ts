@@ -101,6 +101,18 @@ export class GoogleDriveService {
     let targetParentId = rootFolderId;
     console.log(`Uploading directly to root folder: ${targetParentId}`);
     
+    // VERIFY ROOT FOLDER ACCESS
+    try {
+      const rootCheck = await this.drive.files.get({
+        fileId: rootFolderId,
+        fields: 'id, name, owners'
+      });
+      console.log(`Root folder verified: ${rootCheck.data.name} (${rootCheck.data.id})`);
+    } catch (error) {
+      console.error('ROOT FOLDER ACCESS ERROR:', error);
+      throw new Error(`Cannot access root folder ${rootFolderId}`);
+    }
+    
     // Create model-specific folder structure: modelName/model.fbx and modelName/thumbnails/thumb.png
     const modelName = filename.replace(/\.[^/.]+$/, ""); // Remove extension
     const modelFolderName = modelName;
@@ -165,6 +177,35 @@ export class GoogleDriveService {
     });
     
     console.log('File uploaded to folder:', targetParent, 'File ID:', response.data.id);
+    
+    // VERIFICATION: Check if file is actually visible in Google Drive
+    try {
+      const verifyFile = await this.drive.files.get({
+        fileId: response.data.id,
+        fields: 'id, name, parents, webViewLink'
+      });
+      console.log(`VERIFICATION - File ${response.data.name}:`);
+      console.log(`  - File ID: ${verifyFile.data.id}`);
+      console.log(`  - Parents: ${JSON.stringify(verifyFile.data.parents)}`);
+      console.log(`  - Direct Link: ${verifyFile.data.webViewLink}`);
+      
+      // Check parent folder hierarchy
+      if (verifyFile.data.parents && verifyFile.data.parents.length > 0) {
+        const parentFolderId = verifyFile.data.parents[0];
+        const parentFolder = await this.drive.files.get({
+          fileId: parentFolderId,
+          fields: 'id, name, parents, webViewLink'
+        });
+        console.log(`VERIFICATION - Parent folder:`);
+        console.log(`  - Folder Name: ${parentFolder.data.name}`);
+        console.log(`  - Folder ID: ${parentFolder.data.id}`);
+        console.log(`  - Folder Parents: ${JSON.stringify(parentFolder.data.parents)}`);
+        console.log(`  - Folder Link: ${parentFolder.data.webViewLink}`);
+      }
+    } catch (verifyError) {
+      console.error('Verification failed:', verifyError);
+    }
+    
     return response.data;
   }
 
