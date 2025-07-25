@@ -69,11 +69,19 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
 
   const getThumbnail = () => {
     if (model.thumbnailUrl) {
+      console.log('Model thumbnail URL:', model.thumbnailUrl);
       return (
         <img 
           src={model.thumbnailUrl} 
           alt={model.name}
           className="w-full h-full object-cover rounded-t-lg"
+          onError={(e) => {
+            console.error('Thumbnail failed to load:', model.thumbnailUrl);
+            e.currentTarget.style.display = 'none';
+          }}
+          onLoad={() => {
+            console.log('Thumbnail loaded successfully:', model.thumbnailUrl);
+          }}
         />
       );
     }

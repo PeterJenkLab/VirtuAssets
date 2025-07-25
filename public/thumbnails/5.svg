@@ -1,0 +1,33 @@
+<svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ddd6fe;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#c7d2fe;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="400" height="300" fill="url(#bg-gradient)" />
+  
+  <!-- 3D Box Icon -->
+  <g transform="translate(200, 120)">
+    <!-- Back face -->
+    <polygon points="-30,-20 30,-20 40,-30 -20,-30" fill="#6b7280" opacity="0.8"/>
+    <polygon points="30,-20 30,20 40,10 40,-30" fill="#4b5563" opacity="0.9"/>
+    
+    <!-- Front face -->
+    <polygon points="-30,-20 30,-20 30,20 -30,20" fill="#9ca3af" stroke="#374151" stroke-width="2"/>
+    
+    <!-- Top face -->
+    <polygon points="-30,-20 -20,-30 40,-30 30,-20" fill="#d1d5db" opacity="0.7"/>
+  </g>
+  
+  <!-- File type -->
+  <text x="200" y="180" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#374151">FBX</text>
+  
+  <!-- Filename -->
+  <text x="200" y="220" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#6b7280">loader1.fbx</text>
+  
+  <!-- Model ID -->
+  <text x="200" y="280" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#9ca3af">ID: 5</text>
+</svg>
