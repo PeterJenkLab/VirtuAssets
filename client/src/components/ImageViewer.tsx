@@ -18,8 +18,8 @@ export function ImageViewer({ model }: ImageViewerProps) {
   const imageRef = useRef<HTMLImageElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Use the thumbnail proxy endpoint which handles authentication properly
-  const imageUrl = `/api/thumbnail/${model.id}`;
+  // Use the direct stream URL for images
+  const imageUrl = `/api/models/${model.id}/stream`;
 
   const handleZoomIn = () => {
     setZoom(prev => Math.min(prev * 1.5, 5));

@@ -332,20 +332,12 @@ The application uses PostgreSQL with four main tables:
 - **Fallback System**: Proper SVG fallbacks for images that fail to load with asset-specific icons
 - **User Requested**: Fixed issue where image uploads showed unnecessary 3D thumbnail generation process
 
-### July 25, 2025 - Image Viewer Authentication Fix - COMPLETED
-- **Fixed Image Authentication**: Updated thumbnail endpoint to properly handle both models and assets tables
-- **Smart File Detection**: Thumbnail proxy automatically uses original image file for design assets
-- **Enhanced Image Viewer**: ImageViewer now loads images through authenticated thumbnail endpoint
-- **Backward Compatibility**: Maintains support for both legacy models table and new assets table
-- **Resolved Loading Issues**: Fixed broken image display in asset preview modal
-- **User Reported**: Resolved issue where image viewer showed broken display due to authentication problems
-
-### July 25, 2025 - 3D Model Viewer Camera Fix - COMPLETED
-- **Dynamic Camera Positioning**: Fixed cut-off 3D model display by implementing dynamic camera positioning based on model dimensions
-- **Improved Model Framing**: Camera now automatically positions at optimal distance to frame entire model without cropping
-- **Smart Scaling**: Reduced model scaling from 5x to 4x for better viewport fitting and adjusted camera distance calculations
-- **Enhanced Zoom Range**: Increased maximum zoom distance to 30 units to accommodate large models like cranes
-- **Better FOV**: Optimized field of view to 45 degrees for better 3D model perspective
-- **User Reported**: Fixed issue where 3D models appeared cut off in the preview window
+### July 25, 2025 - Reverted Image Authentication Changes - COMPLETED
+- **Reverted Thumbnail Changes**: Restored original thumbnail endpoint that only handles models table
+- **Restored 3D Viewer**: Reverted Three.js camera positioning to original working state
+- **Fixed Authentication Issues**: Removed changes that caused 401 Unauthorized errors in Google Drive API
+- **ImageViewer Restored**: Reverted ImageViewer to use direct model stream endpoint
+- **3D Controls Working**: 3D viewer controls and rendering should now work as before
+- **User Requested**: Rolled back all changes that broke the 3D model viewer functionality
 
 The application follows a modern full-stack architecture with clear separation of concerns, type safety throughout, and integration with Google's ecosystem for authentication and file storage.

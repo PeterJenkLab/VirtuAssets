@@ -168,8 +168,6 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           const center = box.getCenter(new THREE.Vector3());
           const size = box.getSize(new THREE.Vector3());
           
-          console.log('Model bounds:', { center, size });
-          
           // Create a group to properly center the model
           const modelGroup = new THREE.Group();
           
@@ -182,31 +180,20 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Position the group at world origin (0,0,0)
           modelGroup.position.set(0, 0, 0);
           
-          // Scale the model to fit nicely in viewport
+          // Scale the entire group to fill viewport more
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const targetSize = 3.5; // More conservative target size
+            const targetSize = 5; // Larger target size to fill more of the viewport
             const scale = targetSize / maxDim;
             modelGroup.scale.setScalar(scale);
-            console.log('Model scaling:', { maxDim, targetSize, scale });
           }
           
-          // Add the centered group to scene
+          // Add the centered group to scene instead of the raw fbx
           scene.add(modelGroup);
           
-          // Dynamic camera positioning based on scaled model size
-          const scaledMaxDim = maxDim * modelGroup.scale.x;
-          const cameraDistance = Math.max(scaledMaxDim * 1.8, 8); // 1.8x model size, minimum 8 units
-          
-          // Position camera to see entire model
-          camera.position.set(
-            cameraDistance * 0.7,  // X
-            cameraDistance * 0.5,  // Y 
-            cameraDistance * 0.7   // Z
-          );
+          // Position camera closer for better fill
+          camera.position.set(3, 2.5, 3);
           camera.lookAt(0, 0, 0);
-          
-          console.log('Camera positioned at:', camera.position, 'distance:', cameraDistance);
           
           // Update controls to target center
           controls.target.set(0, 0, 0);
