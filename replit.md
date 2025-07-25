@@ -315,4 +315,13 @@ The application uses PostgreSQL with four main tables:
 - **User Feedback**: Updated deletion confirmation message to clearly indicate folder deletion
 - **Legacy Support**: Maintained backward compatibility with existing model deletion routes
 
+### July 25, 2025 - Smart Asset Preview System - COMPLETED
+- **Asset Type Detection**: System now automatically detects asset types (3D models, design assets, project files) and shows appropriate viewers
+- **Professional Image Viewer**: Created dedicated ImageViewer component with zoom controls, pan functionality, and fullscreen mode
+- **Enhanced User Experience**: Image assets now open with proper zoom options (150%, 200%, 500%) and pan-and-drag functionality
+- **Multi-Format Support**: Image viewer supports PNG, JPG, PSD, AI and other design asset formats with proper preview
+- **Smart Preview Selection**: 3D models use Three.js viewer, images use zoom viewer, projects show download option
+- **Unified AssetPreview**: Single preview modal that adapts interface based on asset type with appropriate controls and metadata
+- **User Requested**: Fixed issue where image assets were incorrectly trying to display in 3D model viewer
+
 The application follows a modern full-stack architecture with clear separation of concerns, type safety throughout, and integration with Google's ecosystem for authentication and file storage.
