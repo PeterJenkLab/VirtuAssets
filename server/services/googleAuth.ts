@@ -2,7 +2,7 @@ import { google } from 'googleapis';
 
 const CLIENT_ID = process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || '';
 const CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || process.env.VITE_GOOGLE_CLIENT_SECRET || '';
-const REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI || process.env.VITE_GOOGLE_REDIRECT_URI || `https://${process.env.REPLIT_DOMAINS}/auth/google/callback`;
+const REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI || process.env.VITE_GOOGLE_REDIRECT_URI || `https://${process.env.REPLIT_DEV_DOMAIN || 'localhost:5000'}/api/auth/google/callback`;
 
 export const oauth2Client = new google.auth.OAuth2(
   CLIENT_ID,
@@ -25,7 +25,7 @@ export function getAuthUrl() {
 }
 
 export async function getTokens(code: string) {
-  const { tokens } = await oauth2Client.getTokens(code);
+  const { tokens } = await oauth2Client.getToken(code);
   return tokens;
 }
 

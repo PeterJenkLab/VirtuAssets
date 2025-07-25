@@ -91,7 +91,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const tokens = await getTokens(code as string);
-      const userInfo = await getUserInfo(tokens.access_token!);
+      if (!tokens.access_token) {
+        throw new Error('No access token received');
+      }
+      const userInfo = await getUserInfo(tokens.access_token);
 
       let user = await storage.getUserByGoogleId(userInfo.id!);
       if (!user) {
