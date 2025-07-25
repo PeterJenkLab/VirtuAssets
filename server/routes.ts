@@ -477,6 +477,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Debug endpoint to list Google Drive folder contents
+  app.get("/api/debug/drive-contents", requireAuth, async (req: any, res) => {
+    try {
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      
+      // List contents of the main Virt_assets folder
+      const contents = await driveService.drive.files.list({
+        q: `'1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2' in parents`,
+        fields: 'files(id, name, mimeType, createdTime, size)',
+        orderBy: 'createdTime desc'
+      });
+      
+      res.json({
+        folderId: '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2',
+        folderName: 'Virt_assets',
+        contents: contents.data.files
+      });
+    } catch (error) {
+      console.error("Error listing drive contents:", error);
+      res.status(500).json({ error: "Failed to list drive contents" });
+    }
+  });
+
   // Model routes
   app.get("/api/models", requireAuth, async (req: any, res) => {
     try {
@@ -961,6 +984,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Update model error:', error);
       res.status(500).json({ error: "Failed to update model" });
+    }
+  });
+
+  // Image proxy for Google Drive thumbnails
+  app.get("/api/thumbnail/:modelId", requireAuth, async (req: any, res) => {
+    try {
+      const modelId = parseInt(req.params.modelId);
+      const model = await storage.getModel(modelId);
+      
+      if (!model || !model.thumbnailUrl) {
+        return res.status(404).json({ error: "Thumbnail not found" });
+      }
+      
+      // Extract Google Drive file ID from thumbnail URL
+      const fileId = model.thumbnailUrl.match(/id=([^&]+)/)?.[1];
+      if (!fileId) {
+        return res.status(400).json({ error: "Invalid thumbnail URL" });
+      }
+      
+      // Stream the image from Google Drive
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      const imageStream = await driveService.drive.files.get({
+        fileId: fileId,
+        alt: 'media'
+      });
+      
+      // Set proper headers for image display
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', 'public, max-age=3600'); // Cache for 1 hour
+      
+      // Pipe the image stream to response
+      imageStream.data.pipe(res);
+      
+    } catch (error) {
+      console.error("Error serving thumbnail:", error);
+      res.status(500).json({ error: "Failed to serve thumbnail" });
     }
   });
 

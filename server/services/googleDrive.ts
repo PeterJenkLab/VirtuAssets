@@ -90,7 +90,7 @@ export class GoogleDriveService {
         // Create model folder
         const newFolder = await this.createFolder(modelFolderName, rootFolderId);
         modelFolderId = newFolder.id;
-        console.log(`Created model folder: ${modelFolderName}`);
+        console.log(`Created model folder: ${modelFolderName} with ID: ${newFolder.id}`);
       }
       
       // Create thumbnails subfolder within model folder
@@ -107,7 +107,7 @@ export class GoogleDriveService {
       } else {
         const thumbnailFolder = await this.createFolder(thumbnailsFolderName, modelFolderId);
         thumbnailsFolderId = thumbnailFolder.id;
-        console.log(`Created thumbnails folder for: ${modelFolderName}`);
+        console.log(`Created thumbnails folder for: ${modelFolderName} with ID: ${thumbnailFolder.id}`);
       }
       
     } catch (error) {

@@ -90,9 +90,12 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
       
       console.log('Processed thumbnail URL:', imageUrl);
       
+      // Use our image proxy endpoint instead of direct Google Drive URLs
+      const proxyUrl = `/api/thumbnail/${model.id}`;
+      
       return (
         <img 
-          src={imageUrl} 
+          src={proxyUrl} 
           alt={model.name}
           className="w-full h-full object-cover bg-gray-50"
           style={{ 
@@ -102,12 +105,12 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
             objectFit: 'cover'
           }}
           onError={(e) => {
-            console.error('Thumbnail failed to load:', model.thumbnailUrl);
-            console.error('Processed URL:', imageUrl);
+            console.error('Thumbnail failed to load via proxy:', proxyUrl);
+            console.error('Original URL:', model.thumbnailUrl);
             console.error('Error event:', e);
           }}
           onLoad={() => {
-            console.log('Thumbnail loaded successfully:', imageUrl);
+            console.log('Thumbnail loaded successfully via proxy:', proxyUrl);
           }}
         />
       );
