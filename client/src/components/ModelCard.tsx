@@ -70,23 +70,37 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
   const getThumbnail = () => {
     // Use the real 3D thumbnail from Google Drive
     if (model.thumbnailUrl) {
+      // Convert Google Drive URLs to direct image URLs if needed
+      let imageUrl = model.thumbnailUrl;
+      if (imageUrl.includes('drive.google.com/uc?id=')) {
+        // URL is already in the correct format
+        imageUrl = imageUrl.replace('&export=view', '');
+      } else if (imageUrl.includes('drive.google.com/file/d/')) {
+        // Convert regular Drive URL to direct image URL
+        const fileId = imageUrl.match(/\/file\/d\/([^\/]+)/)?.[1];
+        if (fileId) {
+          imageUrl = `https://drive.google.com/uc?id=${fileId}`;
+        }
+      }
+      
       return (
         <img 
-          src={model.thumbnailUrl} 
+          src={imageUrl} 
           alt={model.name}
-          className="w-full h-full object-contain bg-gray-50"
+          className="w-full h-full object-cover bg-gray-50"
           style={{ 
             display: 'block', 
             width: '100%',
             height: '100%',
-            objectFit: 'contain'
+            objectFit: 'cover'
           }}
           onError={(e) => {
             console.error('Thumbnail failed to load:', model.thumbnailUrl);
+            console.error('Processed URL:', imageUrl);
             console.error('Error event:', e);
           }}
           onLoad={() => {
-            console.log('Thumbnail loaded successfully:', model.thumbnailUrl);
+            console.log('Thumbnail loaded successfully:', imageUrl);
           }}
         />
       );

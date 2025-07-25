@@ -639,7 +639,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Skip automatic thumbnail generation - will be captured from 3D viewer
       console.log(`File uploaded successfully: ${finalFilename} - real 3D thumbnail will be captured when viewed`);
       
-      res.json(model);
+      // Return model with a flag to trigger automatic thumbnail capture
+      res.json({
+        ...model,
+        needsThumbnailCapture: true
+      });
     } catch (error: any) {
       console.error('Upload model error:', error);
       res.status(500).json({ 

@@ -25,6 +25,113 @@ interface DuplicateInfo {
   suggestedName: string;
 }
 
+// Function to automatically capture thumbnails for uploaded models
+const triggerAutomaticThumbnailCapture = async (model: any) => {
+  try {
+    console.log(`Creating hidden 3D viewer for automatic thumbnail capture: ${model.filename}`);
+    
+    // Create a hidden canvas and 3D viewer
+    const canvas = document.createElement('canvas');
+    canvas.width = 300;
+    canvas.height = 300;
+    canvas.style.position = 'absolute';
+    canvas.style.left = '-9999px';
+    canvas.style.visibility = 'hidden';
+    document.body.appendChild(canvas);
+    
+    // Import Three.js and create a basic scene
+    const THREE = await import('three');
+    const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader.js');
+    
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf0f0f0);
+    
+    const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
+    camera.position.set(3, 2.5, 3);
+    
+    const renderer = new THREE.WebGLRenderer({ canvas, preserveDrawingBuffer: true });
+    renderer.setSize(300, 300);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    
+    // Add lighting
+    const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+    scene.add(ambientLight);
+    
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    directionalLight.position.set(10, 10, 5);
+    directionalLight.castShadow = true;
+    scene.add(directionalLight);
+    
+    // Load the model
+    const loader = new FBXLoader();
+    const modelUrl = `/api/models/${model.id}/stream`;
+    
+    loader.load(modelUrl, (fbx) => {
+      console.log('Model loaded for thumbnail capture:', model.filename);
+      
+      // Add the model to scene
+      scene.add(fbx);
+      
+      // Scale and center the model
+      const box = new THREE.Box3().setFromObject(fbx);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z);
+      const scale = 5 / maxDim;
+      
+      fbx.scale.setScalar(scale);
+      fbx.position.sub(center.multiplyScalar(scale));
+      
+      // Look at the model
+      camera.lookAt(0, 0, 0);
+      
+      // Render the scene
+      renderer.render(scene, camera);
+      
+      // Capture the thumbnail
+      setTimeout(() => {
+        const dataURL = canvas.toDataURL('image/png');
+        
+        // Send thumbnail to server
+        fetch(`/api/models/${model.id}/thumbnail`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            thumbnailData: dataURL
+          })
+        })
+        .then(response => response.json())
+        .then(result => {
+          console.log(`Automatic thumbnail captured for ${model.filename}:`, result.thumbnailUrl);
+          
+          // Clean up
+          document.body.removeChild(canvas);
+          renderer.dispose();
+          
+          // Refresh the models to show the new thumbnail
+          window.location.reload();
+        })
+        .catch(error => {
+          console.error('Failed to save automatic thumbnail:', error);
+          document.body.removeChild(canvas);
+          renderer.dispose();
+        });
+      }, 1000);
+      
+    }, undefined, (error) => {
+      console.error('Failed to load model for thumbnail capture:', error);
+      document.body.removeChild(canvas);
+      renderer.dispose();
+    });
+    
+  } catch (error) {
+    console.error('Failed to create automatic thumbnail:', error);
+  }
+};
+
 export function UploadZone({ currentFolderId }: UploadZoneProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress[]>([]);
@@ -68,11 +175,22 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
       const response = await apiRequest('POST', '/api/models/upload', formData);
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: async (uploadedModel) => {
       queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+      
+      // If model needs thumbnail capture, trigger automatic capture
+      if (uploadedModel?.needsThumbnailCapture) {
+        console.log(`Starting automatic thumbnail capture for model ${uploadedModel.id}: ${uploadedModel.filename}`);
+        
+        // Trigger thumbnail capture by creating a hidden 3D viewer
+        setTimeout(async () => {
+          await triggerAutomaticThumbnailCapture(uploadedModel);
+        }, 2000); // Wait 2 seconds for model to be fully saved
+      }
+      
       toast({
         title: "Upload successful",
-        description: "Your 3D model has been uploaded successfully.",
+        description: "Your 3D model has been uploaded successfully. Thumbnail will be generated automatically.",
       });
     },
     onError: (error: any) => {
