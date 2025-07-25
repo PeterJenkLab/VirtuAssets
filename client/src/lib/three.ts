@@ -60,7 +60,7 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   renderer.toneMappingExposure = 1.2;
   
   // Enable physically based rendering (updated for newer Three.js)
-  renderer.useLegacyLights = false;
+  // Note: useLegacyLights was removed in newer Three.js versions
   
   container.appendChild(renderer.domElement);
 
@@ -241,7 +241,7 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
                       metalness: 0.1
                     });
                     child.material = Array.isArray(child.material) 
-                      ? child.material.map(m => m === mat ? newMat : m)
+                      ? child.material.map((m: any) => m === mat ? newMat : m)
                       : newMat;
                   }
                   
