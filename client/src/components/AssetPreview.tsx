@@ -3,7 +3,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { FileViewer } from "./FileViewer";
-import { ImageViewer } from "./ImageViewer";
 import { Download, Star, Share, X, FileText, Image, Box } from "lucide-react";
 import type { Model } from "@shared/schema";
 
@@ -78,28 +77,7 @@ export function AssetPreview({ model, onClose }: AssetPreviewProps) {
   const TypeIcon = typeDisplay.icon;
 
   const renderViewer = () => {
-    switch (assetType) {
-      case 'design_asset':
-        return <ImageViewer model={model} />;
-      case '3d_model':
-        return <FileViewer model={model} />;
-      default:
-        return (
-          <div className="w-full h-full flex items-center justify-center bg-muted">
-            <div className="text-center">
-              <TypeIcon className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-              <p className="text-muted-foreground">Preview not available for this file type</p>
-              <p className="text-sm text-muted-foreground/75 mt-2">
-                {model.filename}
-              </p>
-              <Button onClick={handleDownload} className="mt-4">
-                <Download className="mr-2 h-4 w-4" />
-                Download File
-              </Button>
-            </div>
-          </div>
-        );
-    }
+    return <FileViewer model={model} />;
   };
 
   const getSpecificDetails = () => {
@@ -169,7 +147,7 @@ export function AssetPreview({ model, onClose }: AssetPreviewProps) {
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl w-full max-h-[95vh] overflow-hidden p-0">
+      <DialogContent className="max-w-6xl w-full max-h-[90vh] overflow-hidden p-0">
         <DialogHeader className="p-6 border-b border-border">
           <div className="flex items-center justify-between">
             <div>
@@ -195,7 +173,7 @@ export function AssetPreview({ model, onClose }: AssetPreviewProps) {
         
         <div className="flex">
           {/* Asset Viewport */}
-          <div className="flex-1 bg-muted relative" style={{ height: '75vh' }}>
+          <div className="flex-1 bg-muted relative" style={{ height: '60vh' }}>
             {renderViewer()}
           </div>
           
