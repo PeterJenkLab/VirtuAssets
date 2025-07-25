@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { initializeThreeJS } from "@/lib/three";
 import type { Model } from "@shared/schema";
 
@@ -8,30 +8,66 @@ interface FileViewerProps {
 
 export function FileViewer({ model }: FileViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const sceneRef = useRef<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!containerRef.current) return;
 
-    const cleanup = initializeThreeJS(containerRef.current, model);
-    
-    return () => {
-      if (cleanup) cleanup();
-    };
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const cleanup = initializeThreeJS(containerRef.current, model, {
+        onLoad: () => {
+          setIsLoading(false);
+          console.log('3D model loaded successfully');
+        },
+        onError: (err: string) => {
+          setError(err);
+          setIsLoading(false);
+          console.error('3D model loading failed:', err);
+        }
+      });
+      
+      return () => {
+        if (cleanup) cleanup();
+      };
+    } catch (err) {
+      setError('Failed to initialize 3D viewer');
+      setIsLoading(false);
+      console.error('3D viewer initialization failed:', err);
+    }
   }, [model]);
 
   return (
-    <div ref={containerRef} className="w-full h-full">
-      {/* Fallback content while Three.js loads */}
-      <div className="absolute inset-0 flex items-center justify-center bg-muted">
-        <div className="text-center">
-          <div className="text-6xl mb-4">⟲</div>
-          <p className="text-muted-foreground">3D Model Viewer</p>
-          <p className="text-sm text-muted-foreground/75 mt-2">
-            Interactive preview with orbit controls
-          </p>
+    <div ref={containerRef} className="w-full h-full relative">
+      {/* Loading overlay */}
+      {isLoading && (
+        <div className="absolute inset-0 flex items-center justify-center bg-muted z-10">
+          <div className="text-center">
+            <div className="animate-spin text-4xl mb-4">⟲</div>
+            <p className="text-muted-foreground">Loading 3D Model...</p>
+            <p className="text-sm text-muted-foreground/75 mt-2">
+              {model.filename}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
+      
+      {/* Error state */}
+      {error && (
+        <div className="absolute inset-0 flex items-center justify-center bg-muted z-10">
+          <div className="text-center">
+            <div className="text-4xl mb-4 text-red-500">⚠️</div>
+            <p className="text-red-600 font-medium">Failed to load 3D model</p>
+            <p className="text-sm text-muted-foreground mt-2">{error}</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              File: {model.filename}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

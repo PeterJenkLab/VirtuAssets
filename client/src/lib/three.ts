@@ -3,7 +3,12 @@ import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
 import type { Model } from '@shared/schema';
 
-export function initializeThreeJS(container: HTMLDivElement, model: Model) {
+interface ThreeJSCallbacks {
+  onLoad?: () => void;
+  onError?: (error: string) => void;
+}
+
+export function initializeThreeJS(container: HTMLDivElement, model: Model, callbacks?: ThreeJSCallbacks) {
   // Scene setup
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xf5f5f5);
@@ -66,7 +71,7 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model) {
       
       loader.load(
         modelUrl,
-        (fbx) => {
+        (fbx: any) => {
           // Remove any existing model
           if (loadedModel) {
             scene.remove(loadedModel);
@@ -81,14 +86,15 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model) {
           
           // Scale to fit in view
           const maxDim = Math.max(size.x, size.y, size.z);
-          const scale = 3 / maxDim;
-          
-          fbx.scale.setScalar(scale);
-          fbx.position.copy(center).multiplyScalar(-scale);
+          if (maxDim > 0) {
+            const scale = 3 / maxDim;
+            fbx.scale.setScalar(scale);
+            fbx.position.copy(center).multiplyScalar(-scale);
+          }
           
           // Enable shadows
-          fbx.traverse((child) => {
-            if (child instanceof THREE.Mesh) {
+          fbx.traverse((child: any) => {
+            if (child.isMesh) {
               child.castShadow = true;
               child.receiveShadow = true;
             }
@@ -96,12 +102,17 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model) {
           
           scene.add(fbx);
           console.log('FBX model loaded successfully:', model.filename);
+          callbacks?.onLoad?.();
         },
-        (progress) => {
-          console.log('Loading progress:', (progress.loaded / progress.total * 100) + '%');
+        (progress: any) => {
+          if (progress.total > 0) {
+            const percent = (progress.loaded / progress.total * 100).toFixed(1);
+            console.log('Loading progress:', percent + '%');
+          }
         },
-        (error) => {
+        (error: any) => {
           console.error('Error loading FBX model:', error);
+          callbacks?.onError?.(`Failed to load FBX file: ${error.message || 'Unknown error'}`);
           
           // Fall back to placeholder cube
           const geometry = new THREE.BoxGeometry(2, 2, 2);
@@ -114,10 +125,14 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model) {
           cube.receiveShadow = true;
           scene.add(cube);
           loadedModel = cube;
+          
+          // Still call onLoad for the fallback cube
+          callbacks?.onLoad?.();
         }
       );
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to load model:', error);
+      callbacks?.onError?.(`Failed to initialize model loader: ${error.message}`);
     }
   };
 
