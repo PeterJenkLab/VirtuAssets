@@ -436,9 +436,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       res.json(model);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Upload model error:', error);
-      res.status(500).json({ error: "Failed to upload model" });
+      res.status(500).json({ 
+        error: error.message || "Failed to upload model",
+        details: error.message?.includes('not accessible') ? 'Please check folder permissions' : undefined
+      });
     }
   });
 

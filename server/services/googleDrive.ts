@@ -62,39 +62,31 @@ export class GoogleDriveService {
   }
 
   async uploadFile(fileBuffer: Buffer, filename: string, mimeType: string, parentId?: string) {
-    // First, verify if the root folder exists and is accessible
+    // Check if we can access the root folder, and try to get permissions
+    let targetParent = parentId || this.ROOT_FOLDER_ID;
+    
     try {
-      await this.drive.files.get({
+      // Try to access the folder
+      const folderInfo = await this.drive.files.get({
         fileId: this.ROOT_FOLDER_ID,
-        fields: 'id, name, mimeType'
+        fields: 'id, name, mimeType, permissions'
       });
-      console.log('Root folder verified:', this.ROOT_FOLDER_ID);
-    } catch (error) {
-      console.error('Root folder not accessible:', this.ROOT_FOLDER_ID, error);
-      // If root folder is not accessible, upload to user's Drive root
-      const parent = parentId || undefined;
+      console.log('Root folder found:', folderInfo.data);
+      targetParent = parentId || this.ROOT_FOLDER_ID;
+    } catch (error: any) {
+      console.error('Root folder access error:', error.message);
       
-      // Convert buffer to readable stream for Google Drive API
-      const stream = new Readable();
-      stream.push(fileBuffer);
-      stream.push(null); // End of stream
-      
-      const response = await this.drive.files.create({
-        resource: {
-          name: filename,
-          parents: parent ? [parent] : undefined
-        },
-        media: {
-          mimeType,
-          body: stream
-        },
-        fields: 'id, name, size, mimeType, createdTime'
-      });
-      return response.data;
+      // Check if it's a permissions issue and try to request access
+      if (error.code === 404) {
+        throw new Error(`The specified Google Drive folder (${this.ROOT_FOLDER_ID}) is not accessible. Please ensure:
+1. The folder exists and is shared
+2. The authenticated user (${process.env.GOOGLE_CLIENT_ID}) has access to this folder
+3. The folder link is correct: https://drive.google.com/drive/folders/${this.ROOT_FOLDER_ID}`);
+      }
+      throw error;
     }
     
     // Upload files to the specified folder or subfolder within it
-    const parent = parentId || this.ROOT_FOLDER_ID;
     
     // Convert buffer to readable stream for Google Drive API
     const stream = new Readable();
@@ -104,7 +96,7 @@ export class GoogleDriveService {
     const response = await this.drive.files.create({
       resource: {
         name: filename,
-        parents: [parent]
+        parents: [targetParent]
       },
       media: {
         mimeType,
