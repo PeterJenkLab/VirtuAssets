@@ -112,7 +112,7 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
       const proxyUrl = `/api/thumbnail/${model.id}`;
       
       return (
-        <div className="w-full h-48 bg-gray-100 rounded-t-lg flex items-center justify-center p-4">
+        <div className="w-full h-full bg-gray-200 flex items-center justify-center p-3">
           <img 
             src={proxyUrl} 
             alt={model.name}
@@ -209,63 +209,59 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
   }
 
   return (
-    <div className="model-card bg-surface rounded-lg shadow-sm border border-border cursor-pointer hover:shadow-md transition-shadow"
+    <div className="model-card bg-white rounded-lg shadow-sm border border-gray-200 cursor-pointer hover:shadow-md transition-shadow relative"
          onClick={onClick}>
-      <div className="model-thumbnail rounded-t-lg relative overflow-hidden group" style={{ height: '180px' }}>
+      <div className="model-thumbnail rounded-t-lg overflow-hidden" style={{ height: '200px' }}>
         {getThumbnail()}
-        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
-          <div className="text-white text-3xl opacity-0 group-hover:opacity-100 transition-opacity">
-            ▶
-          </div>
-        </div>
       </div>
-      <div className="p-3">
-        <h3 className="font-medium text-foreground truncate mb-1">{model.name}</h3>
-        <p className="text-sm text-muted-foreground mb-2">
+      <div className="p-4">
+        <h3 className="font-medium text-gray-900 truncate mb-1">{model.name}</h3>
+        <p className="text-sm text-gray-500 mb-3">
           {formatFileSize(model.size)} • {model.createdAt && new Date(model.createdAt).toLocaleDateString()}
         </p>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            {getStatusBadge()}
-            {model.thumbnailUrl && (
-              <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">
-                3D Preview
-              </Badge>
-            )}
-          </div>
+        <div className="flex items-center gap-2">
+          {getStatusBadge()}
+          {model.thumbnailUrl && (
+            <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">
+              3D Preview
+            </Badge>
+          )}
         </div>
       </div>
-      <div className="absolute top-2 right-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" onClick={(e) => e.stopPropagation()} className="bg-white/80 hover:bg-white/90">
-              <MoreVertical className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={handleDownload}>
-              <Download className="mr-2 h-4 w-4" />
-              Download
-            </DropdownMenuItem>
-            <DropdownMenuItem>
-              <Star className="mr-2 h-4 w-4" />
-              Add to Favorites
-            </DropdownMenuItem>
-            <DropdownMenuItem>
-              <Share className="mr-2 h-4 w-4" />
-              Share
-            </DropdownMenuItem>
-            <DropdownMenuItem 
-              className="text-destructive" 
-              onClick={handleDelete}
-              disabled={deleteMutation.isPending}
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={(e) => e.stopPropagation()} 
+            className="absolute top-3 right-3 bg-white/90 hover:bg-white shadow-sm"
+          >
+            <MoreVertical className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={handleDownload}>
+            <Download className="mr-2 h-4 w-4" />
+            Download
+          </DropdownMenuItem>
+          <DropdownMenuItem>
+            <Star className="mr-2 h-4 w-4" />
+            Add to Favorites
+          </DropdownMenuItem>
+          <DropdownMenuItem>
+            <Share className="mr-2 h-4 w-4" />
+            Share
+          </DropdownMenuItem>
+          <DropdownMenuItem 
+            className="text-destructive" 
+            onClick={handleDelete}
+            disabled={deleteMutation.isPending}
+          >
+            <Trash2 className="mr-2 h-4 w-4" />
+            {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }
