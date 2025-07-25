@@ -112,30 +112,28 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
       const proxyUrl = `/api/thumbnail/${model.id}`;
       
       return (
-        <div className="w-full h-full bg-white flex items-center justify-center">
-          <img 
-            src={proxyUrl} 
-            alt={model.name}
-            className="w-full h-full object-cover"
-            style={{ 
-              display: 'block',
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              objectPosition: 'center'
-              }}
-            onError={(e) => {
-              console.error('Thumbnail failed to load via proxy:', proxyUrl);
-              console.error('Original URL:', model.thumbnailUrl);
-              console.error('Error event:', e);
-              // Show fallback on error
-              e.currentTarget.style.display = 'none';
-            }}
-            onLoad={() => {
-              console.log('Thumbnail loaded successfully via proxy:', proxyUrl);
-            }}
-          />
-        </div>
+        <img 
+          src={proxyUrl} 
+          alt={model.name}
+          className="w-full h-full object-cover"
+          style={{ 
+            display: 'block',
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            objectPosition: 'center'
+          }}
+          onError={(e) => {
+            console.error('Thumbnail failed to load via proxy:', proxyUrl);
+            console.error('Original URL:', model.thumbnailUrl);
+            console.error('Error event:', e);
+            // Show fallback on error
+            e.currentTarget.style.display = 'none';
+          }}
+          onLoad={() => {
+            console.log('Thumbnail loaded successfully via proxy:', proxyUrl);
+          }}
+        />
       );
     }
     
