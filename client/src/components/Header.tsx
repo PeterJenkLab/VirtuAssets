@@ -31,7 +31,7 @@ export function Header({ onSearch }: HeaderProps) {
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center space-x-4">
             <div className="flex items-center space-x-2">
-              <img src="/assets/logo1_1753431391342.png" alt="VirtuLab" className="h-8 w-auto" />
+              <img src="/assets/logo1_1753431391342.png" alt="VirtuLab" className="h-8 w-auto dark:brightness-0 dark:invert" />
               <h1 className="text-xl font-medium text-foreground">Asset Library</h1>
             </div>
           </div>

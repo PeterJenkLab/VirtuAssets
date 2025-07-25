@@ -54,14 +54,14 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all' }: SidebarP
           {/* Quick Actions */}
           <div className="space-y-2">
             <Button 
-              className="w-full justify-start bg-white/20 hover:bg-white/30 text-white border-0"
+              className="w-full justify-start bg-white/20 hover:bg-white/30 text-white dark:text-gray-100 border-0"
               size="lg"
             >
               <CloudUpload className="mr-3 h-5 w-5" />
               Upload Models
             </Button>
             <Button 
-              className="w-full justify-start bg-white/10 hover:bg-white/20 text-white border-0"
+              className="w-full justify-start bg-white/10 hover:bg-white/20 text-white dark:text-gray-100 border-0"
               size="lg"
               variant="ghost"
             >
@@ -72,7 +72,7 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all' }: SidebarP
           
           {/* Navigation */}
           <div className="pt-6">
-            <h3 className="text-sm font-medium text-white/70 uppercase tracking-wide mb-3">
+            <h3 className="text-sm font-medium text-white/70 dark:text-gray-300 uppercase tracking-wide mb-3">
               Library
             </h3>
             <nav className="space-y-1">
@@ -97,7 +97,7 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all' }: SidebarP
           {/* Categories */}
           {categories.length > 0 && (
             <div className="pt-6">
-              <h3 className="text-sm font-medium text-white/70 uppercase tracking-wide mb-3">
+              <h3 className="text-sm font-medium text-white/70 dark:text-gray-300 uppercase tracking-wide mb-3">
                 Categories
               </h3>
               <div className="space-y-1">
