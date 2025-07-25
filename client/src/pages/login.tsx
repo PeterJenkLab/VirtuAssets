@@ -32,11 +32,11 @@ export default function Login() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex items-center justify-center mb-4">
-            <ScanSearch className="h-12 w-12 text-primary" />
+            <img src="/assets/logo1_1753431391342.png" alt="VirtuLab" className="h-16 w-auto" />
           </div>
-          <CardTitle className="text-2xl font-bold">3D Model Library</CardTitle>
+          <CardTitle className="text-2xl font-bold">Asset Library</CardTitle>
           <CardDescription>
-            Manage your 3D models and integrate with Maya 2024/2025
+            Manage your assets and integrate with Maya 2024/2025
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -46,7 +46,7 @@ export default function Login() {
             size="lg"
           >
             <ScanSearch className="mr-2 h-4 w-4" />
-            Enter 3D Model Library
+            Enter Asset Library
           </Button>
           
           <div className="relative">

@@ -30,8 +30,8 @@ export function Header({ onSearch }: HeaderProps) {
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center space-x-4">
             <div className="flex items-center space-x-2">
-              <ScanSearch className="h-6 w-6 text-primary" />
-              <h1 className="text-xl font-medium text-foreground">3D Model Library</h1>
+              <img src="/assets/logo1_1753431391342.png" alt="VirtuLab" className="h-8 w-auto" />
+              <h1 className="text-xl font-medium text-foreground">Asset Library</h1>
             </div>
           </div>
           

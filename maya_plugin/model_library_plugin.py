@@ -1,6 +1,6 @@
 """
-3D Model Library Plugin for Maya 2024/2025
-Integrates with the 3D Model Library web application for seamless model management
+Asset Library Plugin for Maya 2024/2025
+Integrates with the Asset Library web application for seamless asset management
 """
 
 import maya.cmds as cmds
@@ -25,9 +25,9 @@ except ImportError:
     from shiboken6 import wrapInstance
 
 # Plugin Information
-PLUGIN_NAME = "ModelLibraryPlugin"
+PLUGIN_NAME = "AssetLibraryPlugin"
 PLUGIN_VERSION = "1.0.0"
-PLUGIN_AUTHOR = "3D Model Library Team"
+PLUGIN_AUTHOR = "Asset Library Team"
 
 # Default server configuration - can be updated via settings
 DEFAULT_SERVER_URL = "https://your-replit-app.replit.app"
@@ -167,7 +167,7 @@ class ModelLibraryWidget(QWidget):
         
         # Header
         header_layout = QHBoxLayout()
-        header_layout.addWidget(QLabel("3D Model Library"))
+        header_layout.addWidget(QLabel("Asset Library"))
         
         # Settings button
         settings_btn = QPushButton("Settings")
@@ -520,43 +520,43 @@ def uninitializePlugin(plugin):
 def add_menu_item():
     """Add menu item to Maya's menu bar"""
     # Check if menu already exists
-    if cmds.menu("ModelLibraryMenu", exists=True):
-        cmds.deleteUI("ModelLibraryMenu")
+    if cmds.menu("AssetLibraryMenu", exists=True):
+        cmds.deleteUI("AssetLibraryMenu")
     
     # Create menu
-    main_menu = cmds.menu("ModelLibraryMenu", label="Model Library", parent="MayaWindow")
+    main_menu = cmds.menu("AssetLibraryMenu", label="Asset Library", parent="MayaWindow")
     
     # Add menu items
-    cmds.menuItem(label="Open Model Library", command=lambda *args: show_model_library(), parent=main_menu)
+    cmds.menuItem(label="Open Asset Library", command=lambda *args: show_model_library(), parent=main_menu)
     cmds.menuItem(divider=True, parent=main_menu)
     cmds.menuItem(label="About", command=lambda *args: show_about(), parent=main_menu)
 
 def remove_menu_item():
     """Remove menu item from Maya's menu bar"""
-    if cmds.menu("ModelLibraryMenu", exists=True):
-        cmds.deleteUI("ModelLibraryMenu")
+    if cmds.menu("AssetLibraryMenu", exists=True):
+        cmds.deleteUI("AssetLibraryMenu")
 
 def show_about():
     """Show about dialog"""
     about_text = f"""
-3D Model Library Plugin for Maya
+Asset Library Plugin for Maya
 
 Version: {PLUGIN_VERSION}
 Author: {PLUGIN_AUTHOR}
 
 This plugin provides seamless integration between Maya and 
-the 3D Model Library web application, allowing you to:
+the Asset Library web application, allowing you to:
 
-• Browse and search your model library
-• Import models directly into Maya
+• Browse and search your asset library
+• Import assets directly into Maya
 • Upload Maya scenes to the library
-• Organize models in folders
+• Organize assets in folders
 
-For support, please visit the Model Library application.
+For support, please visit the Asset Library application.
 """
     
     cmds.confirmDialog(
-        title="About Model Library Plugin",
+        title="About Asset Library Plugin",
         message=about_text,
         button=["OK"],
         defaultButton="OK"

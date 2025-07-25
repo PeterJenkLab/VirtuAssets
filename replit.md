@@ -1,8 +1,8 @@
-# 3D Model Library Application
+# Asset Library Application
 
 ## Overview
 
-This is a full-stack web application for managing and viewing 3D models integrated with Google Drive. The application provides a library-style interface for organizing, searching, and previewing 3D models with Google authentication and cloud storage capabilities.
+This is a full-stack web application for managing and viewing digital assets integrated with Google Drive. The application provides a library-style interface for organizing, searching, and previewing assets with Google authentication and cloud storage capabilities.
 
 ## User Preferences
 
@@ -17,7 +17,7 @@ Preferred communication style: Simple, everyday language.
 - **Styling**: Tailwind CSS with custom design system
 - **State Management**: TanStack Query for server state management
 - **Routing**: Wouter for lightweight client-side routing
-- **3D Rendering**: Three.js for 3D model visualization
+- **3D Rendering**: Three.js for 3D asset visualization
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server
@@ -31,7 +31,7 @@ Preferred communication style: Simple, everyday language.
 The application uses PostgreSQL with four main tables:
 - **Users**: Stores user profiles linked to Google accounts
 - **Folders**: Hierarchical folder structure mirroring Google Drive
-- **Models**: 3D model metadata including file information and rendering details
+- **Models**: Asset metadata including file information and rendering details
 - **Sessions**: User authentication sessions with Google tokens
 
 ## Key Components
@@ -48,18 +48,18 @@ The application uses PostgreSQL with four main tables:
 - **Single shared drive policy**: Users can create subfolders within the shared Virt_assets folder, but cannot create separate drives
 - Hierarchical folder structure with breadcrumb navigation
 - File upload with progress tracking and validation
-- Metadata extraction for 3D models (polygons, vertices, textures)
+- Metadata extraction for 3D assets (polygons, vertices, textures)
 - All uploads and folders are created within the designated shared Google Drive folder
 - **Domain restricted access**: Only @thevirtulab.com users can authenticate and upload
 
-### 3D Model Viewer
+### 3D Asset Viewer
 - Three.js-based interactive 3D preview
-- Orbit controls for model manipulation
+- Orbit controls for asset manipulation
 - Lighting and material rendering
 - Fallback display for unsupported formats
 
 ### Search and Organization
-- Full-text search across models and folders
+- Full-text search across assets and folders
 - Tag-based categorization system
 - Folder-based organization
 - Grid and list view modes
@@ -73,15 +73,15 @@ The application uses PostgreSQL with four main tables:
    - Frontend receives authenticated user state
 
 2. **File Upload Flow**:
-   - User selects 3D model files
+   - User selects asset files
    - Files uploaded to Google Drive via API
    - Metadata extracted and stored in database
-   - UI updated with new model entries
+   - UI updated with new asset entries
 
-3. **Model Viewing Flow**:
-   - User selects model from library
-   - Model data fetched from Google Drive
-   - Three.js renderer loads and displays model
+3. **Asset Viewing Flow**:
+   - User selects asset from library
+   - Asset data fetched from Google Drive
+   - Three.js renderer loads and displays asset
    - Interactive controls enabled for manipulation
 
 ## External Dependencies

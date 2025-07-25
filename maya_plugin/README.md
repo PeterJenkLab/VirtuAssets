@@ -1,11 +1,11 @@
-# 3D Model Library Plugin for Maya 2024/2025
+# Asset Library Plugin for Maya 2024/2025
 
-This plugin integrates Maya with the 3D Model Library web application, providing seamless access to your model collection directly within Maya.
+This plugin integrates Maya with the Asset Library web application, providing seamless access to your asset collection directly within Maya.
 
 ## Features
 
-- **Browse & Search**: Access your entire model library from within Maya
-- **Import Models**: Drag and drop or double-click to import models into your scene
+- **Browse & Search**: Access your entire asset library from within Maya
+- **Import Assets**: Drag and drop or double-click to import assets into your scene
 - **Upload Scenes**: Upload your current Maya scene to the library
 - **Folder Organization**: Navigate through your organized folder structure
 - **Multiple Formats**: Support for FBX, OBJ, MA, and MB files
