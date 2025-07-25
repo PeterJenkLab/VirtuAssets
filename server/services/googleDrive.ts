@@ -95,6 +95,7 @@ export class GoogleDriveService {
 
   async uploadFile(fileBuffer: Buffer, filename: string, mimeType: string, parentId?: string, tags?: string[]) {
     const rootFolderId = await this.ensureRootFolder();
+    console.log(`Upload to root folder: ${rootFolderId}, tags: ${JSON.stringify(tags)}`);
     
     // Create tag-based folder structure first, then model-specific folder
     let targetParentId = parentId || rootFolderId;
@@ -104,6 +105,9 @@ export class GoogleDriveService {
       // Use the first tag as the primary category folder
       const primaryTag = tags[0];
       targetParentId = await this.ensureTagFolder(primaryTag, rootFolderId);
+      console.log(`Using tag folder for '${primaryTag}': ${targetParentId}`);
+    } else {
+      console.log(`No tags provided, using root folder: ${targetParentId}`);
     }
     
     // Create model-specific folder structure: modelName/model.fbx and modelName/thumbnails/thumb.png

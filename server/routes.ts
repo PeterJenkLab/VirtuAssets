@@ -360,6 +360,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Failed to cleanup drive" });
     }
   });
+  
+  // Test basic file creation in root folder
+  app.post("/api/debug/test-upload", requireAuth, async (req: any, res) => {
+    try {
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      const rootFolderId = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2';
+      
+      // Create a simple test file directly in the root folder
+      const testContent = `Test file created at ${new Date().toISOString()}`;
+      const buffer = Buffer.from(testContent, 'utf8');
+      
+      const { Readable } = await import('stream');
+      const stream = Readable.from(buffer);
+      
+      const response = await driveService.drive.files.create({
+        resource: {
+          name: `test_file_${Date.now()}.txt`,
+          parents: [rootFolderId]
+        },
+        media: {
+          mimeType: 'text/plain',
+          body: stream
+        },
+        fields: 'id, name, parents, webViewLink'
+      });
+      
+      console.log('Test file created:', response.data);
+      
+      res.json({
+        success: true,
+        message: "Test file created successfully",
+        file: response.data,
+        driveUrl: `https://drive.google.com/drive/folders/${rootFolderId}`
+      });
+    } catch (error) {
+      console.error('Test upload error:', error);
+      res.status(500).json({ 
+        error: "Failed to create test file",
+        details: error.message 
+      });
+    }
+  });
 
   // Folder routes
   app.get("/api/folders", requireAuth, async (req: any, res) => {
