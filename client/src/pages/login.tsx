@@ -61,13 +61,13 @@ export default function Login() {
           </div>
           
           <Button 
-            onClick={handleGoogleLogin}
+            onClick={() => window.open('/api/auth/google-redirect', '_blank')}
             variant="outline"
             className="w-full"
             size="lg"
           >
             <Mail className="mr-2 h-4 w-4" />
-            Continue with Gmail
+            Continue with Gmail (Opens New Tab)
           </Button>
           
           <p className="text-sm text-muted-foreground text-center">

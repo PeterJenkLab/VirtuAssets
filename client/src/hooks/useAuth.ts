@@ -17,12 +17,8 @@ export function useAuth() {
     mutationFn: async () => {
       const response = await apiRequest('GET', '/api/auth/google');
       const data = await response.json();
-      // Use window.top to break out of iframe if needed
-      if (window.top) {
-        window.top.location.href = data.authUrl;
-      } else {
-        window.location.href = data.authUrl;
-      }
+      // Direct navigation to Google OAuth
+      window.location.href = data.authUrl;
     },
   });
 

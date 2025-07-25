@@ -130,6 +130,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ authUrl });
   });
 
+  // Direct redirect endpoint for new tab navigation
+  app.get("/api/auth/google-redirect", (req, res) => {
+    const authUrl = getAuthUrl();
+    res.redirect(authUrl);
+  });
+
   // Debug endpoint to check OAuth configuration
   app.get("/api/auth/debug", (req, res) => {
     const currentDomain = req.get('host');
