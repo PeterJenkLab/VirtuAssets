@@ -1,6 +1,6 @@
 import { google } from 'googleapis';
 import { storage } from '../storage';
-import { AdvancedThumbnailGenerator } from './advancedThumbnailGenerator';
+import { SimplePngThumbnailGenerator } from './simplePngThumbnailGenerator';
 import type { InsertModel } from '@shared/schema';
 import path from 'path';
 import fs from 'fs/promises';
@@ -194,12 +194,10 @@ export class DriveSync {
       // Generate thumbnail
       const thumbnailPath = path.join(process.cwd(), 'public', 'thumbnails', `${model.id}.png`);
       
-      // Generate advanced 3D thumbnail
-      const thumbnailUrl = await AdvancedThumbnailGenerator.generateAdvanced3DThumbnail(
+      // Generate simple PNG thumbnail
+      const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
         model.id,
-        model.googleFileId,
-        model.filename,
-        this.accessToken
+        model.filename
       );
       
       // Update model with thumbnail URL

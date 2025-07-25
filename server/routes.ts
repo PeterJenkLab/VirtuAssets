@@ -718,12 +718,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const model of models) {
         if (!model.thumbnailUrl) {
           try {
-            const { AdvancedThumbnailGenerator } = await import('./services/advancedThumbnailGenerator');
-            const thumbnailUrl = await AdvancedThumbnailGenerator.generateAdvanced3DThumbnail(
+            const { SimplePngThumbnailGenerator } = await import('./services/simplePngThumbnailGenerator');
+            const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
               model.id,
-              model.googleFileId,
-              model.filename,
-              req.session.accessToken
+              model.filename
             );
             
             await storage.updateModel(model.id, { thumbnailUrl });

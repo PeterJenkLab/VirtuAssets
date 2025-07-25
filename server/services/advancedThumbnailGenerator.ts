@@ -48,8 +48,9 @@ export class AdvancedThumbnailGenerator {
     filename: string, 
     modelId: number
   ): Promise<void> {
-    const Canvas = require('canvas');
-    const { createCanvas } = Canvas;
+    // Dynamic import for ES modules
+    const canvas = await import('canvas');
+    const { createCanvas } = canvas;
     
     const width = 400;
     const height = 300;
