@@ -119,6 +119,7 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
             padding: '16px'
           }}
         >
+          {/* TEST: Add a red border to see the actual image bounds */}
           <img 
             src={proxyUrl} 
             alt={model.name}
@@ -131,7 +132,9 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
               maxHeight: 'calc(100% - 32px)',
               width: 'auto',
               height: 'auto',
-              objectFit: 'contain'
+              objectFit: 'contain',
+              border: '2px solid red',
+              background: 'rgba(255,255,0,0.3)'
             }}
             onError={(e) => {
               console.error('Thumbnail failed to load via proxy:', proxyUrl);
