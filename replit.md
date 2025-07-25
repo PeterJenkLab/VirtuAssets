@@ -171,4 +171,15 @@ The application uses PostgreSQL with four main tables:
 - **Cleanup Completed**: Removed all demo components and routes while preserving improved card styling
 - **Final Success**: User confirmed the layout is now perfect - clean white cards with centered thumbnails matching professional design
 
+### July 25, 2025 - Interactive Lighting Controls - ADDED
+- **Real-time Lighting Controls**: Added interactive lighting panel in 3D viewer with sliders for:
+  - Ambient Light (0-3.0 intensity) - overall scene brightness
+  - Main Light (0-3.0 intensity) - primary directional lighting with shadows
+  - Fill Light (0-2.0 intensity) - secondary lighting to reduce harsh shadows
+- **Professional UI**: Floating controls panel with Settings button toggle, glass effect background
+- **Live Updates**: Real-time lighting adjustments with immediate visual feedback
+- **Reset Functionality**: One-click reset to optimized defaults (1.2, 1.5, 0.6)
+- **Enhanced Brightness**: Increased default lighting values by 50% for clearer model visibility
+- **User Experience**: Addresses user request for brighter previews with full customization control
+
 The application follows a modern full-stack architecture with clear separation of concerns, type safety throughout, and integration with Google's ecosystem for authentication and file storage.

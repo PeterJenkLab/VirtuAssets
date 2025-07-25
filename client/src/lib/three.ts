@@ -203,10 +203,25 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   };
   window.addEventListener('resize', handleResize);
 
-  return () => {
-    window.removeEventListener('resize', handleResize);
-    renderer.dispose();
-    controls.dispose();
-    container.removeChild(renderer.domElement);
+  // Return cleanup function and lighting controls
+  const lightingControls = {
+    ambientLight,
+    directionalLight,
+    fillLight,
+    updateLighting: (ambient: number, directional: number, fill: number) => {
+      ambientLight.intensity = ambient;
+      directionalLight.intensity = directional;
+      fillLight.intensity = fill;
+    }
+  };
+
+  return {
+    cleanup: () => {
+      window.removeEventListener('resize', handleResize);
+      renderer.dispose();
+      controls.dispose();
+      container.removeChild(renderer.domElement);
+    },
+    lightingControls
   };
 }
