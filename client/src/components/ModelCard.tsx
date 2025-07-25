@@ -115,9 +115,7 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
         <div 
           className="w-full h-full bg-gray-200" 
           style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center',
+            position: 'relative',
             padding: '16px'
           }}
         >
@@ -125,8 +123,12 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
             src={proxyUrl} 
             alt={model.name}
             style={{ 
-              maxWidth: '100%',
-              maxHeight: '100%',
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              maxWidth: 'calc(100% - 32px)',
+              maxHeight: 'calc(100% - 32px)',
               width: 'auto',
               height: 'auto',
               objectFit: 'contain'
