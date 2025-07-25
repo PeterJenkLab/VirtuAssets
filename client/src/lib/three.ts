@@ -37,7 +37,8 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   container.appendChild(renderer.domElement);
 
   // Import OrbitControls dynamically
-  const { OrbitControls } = await import('three/examples/jsm/controls/OrbitControls');
+  const OrbitControlsModule = await import('three/addons/controls/OrbitControls.js');
+  const OrbitControls = OrbitControlsModule.OrbitControls;
   
   // Controls
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -85,15 +86,34 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   const loadModel = async () => {
     try {
       // Import FBXLoader dynamically
-      const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader');
+      const FBXLoaderModule = await import('three/addons/loaders/FBXLoader.js');
+      const FBXLoader = FBXLoaderModule.FBXLoader;
       const loader = new FBXLoader();
       const modelUrl = `/api/models/${model.id}/stream`;
       
       console.log('Loading FBX from:', modelUrl);
       
+      // Use fetch with credentials to load the model data
+      const response = await fetch(modelUrl, {
+        credentials: 'include', // Include session cookies
+        headers: {
+          'Accept': 'application/octet-stream'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to load model: ${response.status} ${response.statusText}`);
+      }
+      
+      const arrayBuffer = await response.arrayBuffer();
+      const blob = new Blob([arrayBuffer]);
+      const blobUrl = URL.createObjectURL(blob);
+      
       loader.load(
-        modelUrl,
+        blobUrl,
         (fbx: any) => {
+          // Clean up blob URL
+          URL.revokeObjectURL(blobUrl);
           console.log('FBX loaded successfully:', fbx);
           // Remove test cube and any existing model
           scene.remove(testCube);
