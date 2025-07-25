@@ -74,6 +74,9 @@ export class DriveSync {
         }
       }
 
+      // Ensure all models have thumbnails after sync
+      await this.ensureAllThumbnails();
+      
       console.log(`Sync complete: +${added}, -${removed}, ~${updated}`);
       return { added, removed, updated };
 
@@ -135,8 +138,8 @@ export class DriveSync {
 
     const createdModel = await storage.createModel(insertModel);
     
-    // Generate thumbnail for the new model
-    await this.generateThumbnailForModel(createdModel);
+    // Generate thumbnail for the new model only if it doesn't exist
+    await this.generateThumbnailIfNeeded(createdModel);
   }
 
   /**
@@ -152,9 +155,9 @@ export class DriveSync {
 
     const updatedModel = await storage.updateModel(modelId, updateData);
     
-    // Regenerate thumbnail for updated model
+    // Generate thumbnail for updated model only if it doesn't exist
     if (updatedModel) {
-      await this.generateThumbnailForModel(updatedModel);
+      await this.generateThumbnailIfNeeded(updatedModel);
     }
   }
 
@@ -169,11 +172,26 @@ export class DriveSync {
   }
 
   /**
-   * Generate thumbnail for a model
+   * Generate thumbnail for a model only if it doesn't already exist
    */
-  private async generateThumbnailForModel(model: any): Promise<void> {
+  private async generateThumbnailIfNeeded(model: any): Promise<void> {
     try {
-      // Generate simple fallback thumbnail (faster and more reliable)
+      // Check if thumbnail already exists in database
+      if (model.thumbnailUrl) {
+        // Check if the actual file exists
+        const thumbnailPath = path.join(process.cwd(), 'public', model.thumbnailUrl.replace('/', ''));
+        try {
+          const stats = await fs.stat(thumbnailPath);
+          if (stats.isFile()) {
+            console.log(`Thumbnail already exists for model: ${model.filename}`);
+            return; // Thumbnail exists, no need to regenerate
+          }
+        } catch {
+          // File doesn't exist, continue to generate
+        }
+      }
+
+      // Generate thumbnail
       const thumbnailPath = path.join(process.cwd(), 'public', 'thumbnails', `${model.id}.png`);
       
       await SimpleThumbnailGenerator.generateFallbackThumbnail(
@@ -186,10 +204,38 @@ export class DriveSync {
       const thumbnailUrl = `/thumbnails/${model.id}.png`;
       await storage.updateModel(model.id, { thumbnailUrl });
       
-      console.log(`Generated thumbnail for model: ${model.filename}`);
+      console.log(`Generated new thumbnail for model: ${model.filename}`);
       
     } catch (error) {
       console.error(`Failed to generate thumbnail for model ${model.filename}:`, error);
+    }
+  }
+
+  /**
+   * Ensure thumbnails exist for all models in database
+   */
+  async ensureAllThumbnails(): Promise<void> {
+    try {
+      const models = await storage.getModelsByFolder(null);
+      console.log(`Checking thumbnails for ${models.length} models...`);
+      
+      let generated = 0;
+      for (const model of models) {
+        const hadThumbnail = !!model.thumbnailUrl;
+        await this.generateThumbnailIfNeeded(model);
+        if (!hadThumbnail && model.thumbnailUrl) {
+          generated++;
+        }
+      }
+      
+      if (generated > 0) {
+        console.log(`Generated ${generated} missing thumbnails`);
+      } else {
+        console.log(`All thumbnails are up to date`);
+      }
+      
+    } catch (error) {
+      console.error('Failed to ensure thumbnails:', error);
     }
   }
 }
