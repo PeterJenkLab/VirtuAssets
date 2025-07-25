@@ -130,7 +130,7 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Scale the entire group to fill viewport more
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const targetSize = 12; // Much larger to fill even more viewport
+            const targetSize = 20; // Massive scale to fill viewport
             const scale = targetSize / maxDim;
             modelGroup.scale.setScalar(scale);
           }
@@ -138,8 +138,8 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Add the centered group to scene instead of the raw fbx
           scene.add(modelGroup);
           
-          // Position camera much closer for tighter framing
-          camera.position.set(1.8, 1.5, 1.8);
+          // Position camera much closer for maximum model visibility
+          camera.position.set(1.2, 1.0, 1.2);
           camera.lookAt(0, 0, 0);
           
           // Update controls to target center
