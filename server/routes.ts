@@ -138,21 +138,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     res.json({
       currentDomain: fullDomain,
-      expectedRedirectUri: `${fullDomain}/api/auth/google/callback`,
+      expectedRedirectUri: `${fullDomain}/auth/google/callback`,
       replitDomain: process.env.REPLIT_DEV_DOMAIN,
       clientIdExists: !!process.env.GOOGLE_CLIENT_ID,
       clientSecretExists: !!process.env.GOOGLE_CLIENT_SECRET,
       instructions: {
         step1: "Go to Google Cloud Console → APIs & Services → Credentials",
         step2: "Find your OAuth 2.0 Client ID and click to edit",
-        step3: `Add this redirect URI: ${fullDomain}/api/auth/google/callback`,
+        step3: `Add this redirect URI: ${fullDomain}/auth/google/callback`,
         step4: "Enable Google Drive API and People API",
         step5: "Wait 5-15 minutes for changes to propagate"
       }
     });
   });
 
-  app.get("/api/auth/google/callback", async (req, res) => {
+  app.get("/auth/google/callback", async (req, res) => {
     try {
       const { code } = req.query;
       if (!code) {
