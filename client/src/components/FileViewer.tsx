@@ -34,11 +34,9 @@ export function FileViewer({ model }: FileViewerProps) {
             console.error('3D model loading failed:', err);
           },
           onThumbnailReady: (canvas: HTMLCanvasElement) => {
-            // Only capture thumbnail if model doesn't have one yet
-            if (!model.thumbnailUrl) {
-              console.log('Capturing real 3D thumbnail for model:', model.id);
-              captureFromCanvas(model.id, canvas);
-            }
+            // Always capture real 3D thumbnail (will replace any placeholder)
+            console.log('Capturing real 3D thumbnail for model:', model.id);
+            captureFromCanvas(model.id, canvas);
           }
         });
       } catch (err) {
