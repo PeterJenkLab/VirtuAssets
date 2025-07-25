@@ -201,32 +201,56 @@ export class GoogleDriveService {
     
     console.log('File uploaded to folder:', targetParent, 'File ID:', response.data.id);
     
-    // VERIFICATION: Check if file is actually visible in Google Drive
+    // CRITICAL DEBUG: Check what's actually in the root folder visible to user
     try {
-      const verifyFile = await this.drive.files.get({
-        fileId: response.data.id,
-        fields: 'id, name, parents, webViewLink'
-      });
-      console.log(`VERIFICATION - File ${response.data.name}:`);
-      console.log(`  - File ID: ${verifyFile.data.id}`);
-      console.log(`  - Parents: ${JSON.stringify(verifyFile.data.parents)}`);
-      console.log(`  - Direct Link: ${verifyFile.data.webViewLink}`);
+      console.log(`\n=== CRITICAL DEBUG: ROOT FOLDER VISIBILITY CHECK ===`);
+      console.log(`Root folder ID: ${this.ROOT_FOLDER_ID}`);
       
-      // Check parent folder hierarchy
-      if (verifyFile.data.parents && verifyFile.data.parents.length > 0) {
-        const parentFolderId = verifyFile.data.parents[0];
+      // Check what the user can actually see in the root folder
+      const rootContents = await this.drive.files.list({
+        q: `'${this.ROOT_FOLDER_ID}' in parents`,
+        fields: 'files(id, name, mimeType, owners, parents, permissions)',
+        orderBy: 'name'
+      });
+      
+      console.log(`ROOT FOLDER CONTENTS (what user sees): ${rootContents.data.files.length} items`);
+      rootContents.data.files.forEach((file, index) => {
+        console.log(`  ${index + 1}. ${file.name} (${file.mimeType})`);
+        console.log(`     - ID: ${file.id}`);
+        console.log(`     - Owners: ${JSON.stringify(file.owners?.map(o => o.emailAddress))}`);
+      });
+      
+      // Check if our uploaded file's parent folder is visible
+      const parentFolderId = response.data.parents?.[0] || targetParent;
+      console.log(`\nChecking parent folder visibility: ${parentFolderId}`);
+      
+      try {
         const parentFolder = await this.drive.files.get({
           fileId: parentFolderId,
-          fields: 'id, name, parents, webViewLink'
+          fields: 'id, name, parents, owners, permissions, capabilities'
         });
-        console.log(`VERIFICATION - Parent folder:`);
-        console.log(`  - Folder Name: ${parentFolder.data.name}`);
-        console.log(`  - Folder ID: ${parentFolder.data.id}`);
-        console.log(`  - Folder Parents: ${JSON.stringify(parentFolder.data.parents)}`);
-        console.log(`  - Folder Link: ${parentFolder.data.webViewLink}`);
+        console.log(`Parent folder details:`);
+        console.log(`  - Name: ${parentFolder.data.name}`);
+        console.log(`  - Parents: ${JSON.stringify(parentFolder.data.parents)}`);
+        console.log(`  - Owners: ${JSON.stringify(parentFolder.data.owners?.map(o => o.emailAddress))}`);
+        console.log(`  - Can list children: ${parentFolder.data.capabilities?.canListChildren}`);
+        
+        // Check if parent is in root folder
+        const isInRoot = parentFolder.data.parents?.includes(this.ROOT_FOLDER_ID);
+        console.log(`  - Is parent in root folder: ${isInRoot}`);
+        
+        if (!isInRoot) {
+          console.log(`❌ PROBLEM: Parent folder is NOT in the root folder!`);
+          console.log(`   Expected parent: ${this.ROOT_FOLDER_ID}`);
+          console.log(`   Actual parent: ${JSON.stringify(parentFolder.data.parents)}`);
+        }
+        
+      } catch (parentError) {
+        console.error(`❌ CANNOT ACCESS PARENT FOLDER: ${parentError.message}`);
       }
-    } catch (verifyError) {
-      console.error('Verification failed:', verifyError);
+      
+    } catch (debugError) {
+      console.error('Critical debug failed:', debugError);
     }
     
     return response.data;
