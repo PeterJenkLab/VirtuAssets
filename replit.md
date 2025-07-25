@@ -256,6 +256,14 @@ The application uses PostgreSQL with four main tables:
   - Model card processing state (32x32px)
   - Sync button loading (16x16px)
 
+### July 25, 2025 - Fixed Sync Button and Recursive Drive Search - COMPLETED
+- **Fixed Compilation Errors**: Resolved "await can only be used inside async function" errors in thumbnail generator
+- **Enhanced Drive Sync**: Updated sync functionality to search recursively through organized folder structure
+- **Recursive FBX Search**: Sync now finds FBX files in Vehicle_Models, Machine_Models, and other category subfolders
+- **Proper Model Detection**: Fixed issue where sync was removing valid models due to shallow folder search
+- **Organized Folder Support**: Sync now works correctly with tag-based folder organization system
+- **Comprehensive Search**: All FBX files are now properly detected regardless of folder depth or organization
+
 ### July 25, 2025 - Dark Theme Polish and 3D Viewer Enhancement - COMPLETED
 - **Fixed Dark Theme Contrast**: Eliminated harsh white backgrounds in dark mode for better visual harmony
 - **Enhanced Model Cards**: Updated all model card backgrounds, thumbnails, and text for proper dark mode display

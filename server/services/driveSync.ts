@@ -87,32 +87,45 @@ export class DriveSync {
   }
 
   /**
-   * Get all FBX files from the shared Google Drive folder
+   * Get all FBX files from the shared Google Drive folder recursively
    */
   private async getAllFBXFilesFromDrive(): Promise<GoogleDriveFile[]> {
     const files: GoogleDriveFile[] = [];
+    
+    // Search recursively through all subfolders for FBX files
+    await this.searchFBXFilesRecursively(SHARED_FOLDER_ID, files);
+    
+    return files;
+  }
+
+  /**
+   * Recursively search for FBX files in all subfolders
+   */
+  private async searchFBXFilesRecursively(folderId: string, files: GoogleDriveFile[]): Promise<void> {
     let pageToken: string | undefined;
 
     do {
       const response = await this.drive.files.list({
-        q: `'${SHARED_FOLDER_ID}' in parents and trashed=false`,
+        q: `'${folderId}' in parents and trashed=false`,
         fields: 'nextPageToken, files(id, name, size, mimeType, createdTime, parents)',
         pageSize: 100,
         pageToken
       });
 
       if (response.data.files) {
-        // Filter for FBX files
-        const fbxFiles = response.data.files.filter((file: any) => 
-          file.name && file.name.toLowerCase().endsWith('.fbx')
-        );
-        files.push(...fbxFiles);
+        for (const file of response.data.files) {
+          if (file.mimeType === 'application/vnd.google-apps.folder') {
+            // Recursively search in subfolder
+            await this.searchFBXFilesRecursively(file.id, files);
+          } else if (file.name && file.name.toLowerCase().endsWith('.fbx')) {
+            // Found an FBX file
+            files.push(file as GoogleDriveFile);
+          }
+        }
       }
 
       pageToken = response.data.nextPageToken;
     } while (pageToken);
-
-    return files;
   }
 
   /**
