@@ -30,17 +30,21 @@ export default function TestCard() {
                 boxSizing: 'border-box'
               }}
             >
-              <img 
-                src="/test-thumbnail.png" 
-                alt="Real thumbnail - Grid"
+              <div 
                 style={{ 
-                  maxWidth: '100%',
-                  maxHeight: '100%',
-                  width: 'auto',
-                  height: 'auto',
-                  objectFit: 'contain'
+                  width: '120px',
+                  height: '80px',
+                  backgroundColor: '#ff6b6b',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'white',
+                  fontWeight: 'bold',
+                  fontSize: '14px'
                 }}
-              />
+              >
+                GRID
+              </div>
             </div>
             
             <div className="p-4">
@@ -81,17 +85,21 @@ export default function TestCard() {
                 boxSizing: 'border-box'
               }}
             >
-              <img 
-                src="/test-thumbnail.png" 
-                alt="Real thumbnail - Flex"
+              <div 
                 style={{ 
-                  maxWidth: '100%',
-                  maxHeight: '100%',
-                  width: 'auto',
-                  height: 'auto',
-                  objectFit: 'contain'
+                  width: '120px',
+                  height: '80px',
+                  backgroundColor: '#4ecdc4',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'white',
+                  fontWeight: 'bold',
+                  fontSize: '14px'
                 }}
-              />
+              >
+                FLEX
+              </div>
             </div>
             
             <div className="p-4">
@@ -130,21 +138,25 @@ export default function TestCard() {
                 boxSizing: 'border-box'
               }}
             >
-              <img 
-                src="/test-thumbnail.png" 
-                alt="Real thumbnail - Absolute"
+              <div 
                 style={{ 
+                  width: '120px',
+                  height: '80px',
+                  backgroundColor: '#f39c12',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'white',
+                  fontWeight: 'bold',
+                  fontSize: '14px',
                   position: 'absolute',
                   top: '50%',
                   left: '50%',
-                  transform: 'translate(-50%, -50%)',
-                  maxWidth: 'calc(100% - 32px)',
-                  maxHeight: 'calc(100% - 32px)',
-                  width: 'auto',
-                  height: 'auto',
-                  objectFit: 'contain'
+                  transform: 'translate(-50%, -50%)'
                 }}
-              />
+              >
+                ABSOLUTE
+              </div>
             </div>
             
             <div className="p-4">
