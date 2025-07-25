@@ -49,6 +49,10 @@ function generatePluginContent() {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Serve test page for layout checking
+  app.get("/test-cards", (req, res) => {
+    res.sendFile(path.join(process.cwd(), 'test-cards.html'));
+  });
   // Demo authentication mode
   app.get("/api/auth/demo", async (req, res) => {
     try {
