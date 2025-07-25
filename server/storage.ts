@@ -1,4 +1,6 @@
 import { users, folders, models, sessions, type User, type InsertUser, type Folder, type InsertFolder, type Model, type InsertModel, type Session, type InsertSession } from "@shared/schema";
+import { db } from "./db";
+import { eq, and, ilike, or } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -187,4 +189,129 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export class DatabaseStorage implements IStorage {
+  // User methods
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
+  }
+
+  async getUserByGoogleId(googleId: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.googleId, googleId));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
+  async updateUser(id: number, updateUser: Partial<InsertUser>): Promise<User | undefined> {
+    const [user] = await db.update(users).set(updateUser).where(eq(users.id, id)).returning();
+    return user || undefined;
+  }
+
+  // Folder methods
+  async getFolder(id: number): Promise<Folder | undefined> {
+    const [folder] = await db.select().from(folders).where(eq(folders.id, id));
+    return folder || undefined;
+  }
+
+  async getFolderByGoogleId(googleFolderId: string): Promise<Folder | undefined> {
+    const [folder] = await db.select().from(folders).where(eq(folders.googleFolderId, googleFolderId));
+    return folder || undefined;
+  }
+
+  async getFoldersByParent(parentId: number | null): Promise<Folder[]> {
+    return await db.select().from(folders).where(eq(folders.parentId, parentId));
+  }
+
+  async createFolder(insertFolder: InsertFolder): Promise<Folder> {
+    const [folder] = await db.insert(folders).values(insertFolder).returning();
+    return folder;
+  }
+
+  async updateFolder(id: number, updateFolder: Partial<InsertFolder>): Promise<Folder | undefined> {
+    const [folder] = await db.update(folders).set(updateFolder).where(eq(folders.id, id)).returning();
+    return folder || undefined;
+  }
+
+  async deleteFolder(id: number): Promise<void> {
+    await db.delete(folders).where(eq(folders.id, id));
+  }
+
+  // Model methods
+  async getModel(id: number): Promise<Model | undefined> {
+    const [model] = await db.select().from(models).where(eq(models.id, id));
+    return model || undefined;
+  }
+
+  async getModelByGoogleId(googleFileId: string): Promise<Model | undefined> {
+    const [model] = await db.select().from(models).where(eq(models.googleFileId, googleFileId));
+    return model || undefined;
+  }
+
+  async getModelByFilename(filename: string, folderId: number | null): Promise<Model | undefined> {
+    const [model] = await db.select().from(models).where(
+      and(
+        eq(models.filename, filename),
+        eq(models.folderId, folderId)
+      )
+    );
+    return model || undefined;
+  }
+
+  async getModelsByFolder(folderId: number | null): Promise<Model[]> {
+    return await db.select().from(models).where(eq(models.folderId, folderId));
+  }
+
+  async searchModels(query: string): Promise<Model[]> {
+    return await db.select().from(models).where(
+      or(
+        ilike(models.name, `%${query}%`),
+        ilike(models.filename, `%${query}%`)
+      )
+    );
+  }
+
+  async createModel(insertModel: InsertModel): Promise<Model> {
+    const [model] = await db.insert(models).values(insertModel).returning();
+    return model;
+  }
+
+  async updateModel(id: number, updateModel: Partial<InsertModel>): Promise<Model | undefined> {
+    const [model] = await db.update(models).set(updateModel).where(eq(models.id, id)).returning();
+    return model || undefined;
+  }
+
+  async deleteModel(id: number): Promise<void> {
+    await db.delete(models).where(eq(models.id, id));
+  }
+
+  // Session methods
+  async getSession(id: string): Promise<Session | undefined> {
+    const [session] = await db.select().from(sessions).where(eq(sessions.id, id));
+    return session || undefined;
+  }
+
+  async createSession(insertSession: InsertSession): Promise<Session> {
+    const [session] = await db.insert(sessions).values(insertSession).returning();
+    return session;
+  }
+
+  async updateSession(id: string, updateSession: Partial<InsertSession>): Promise<Session | undefined> {
+    const [session] = await db.update(sessions).set(updateSession).where(eq(sessions.id, id)).returning();
+    return session || undefined;
+  }
+
+  async deleteSession(id: string): Promise<void> {
+    await db.delete(sessions).where(eq(sessions.id, id));
+  }
+}
+
+export const storage = new DatabaseStorage();
