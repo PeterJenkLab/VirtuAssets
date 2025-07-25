@@ -228,16 +228,15 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
           )}
         </div>
       </div>
+      {/* Menu Button - exactly matching test page */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button 
-            variant="ghost" 
-            size="icon" 
+          <button 
             onClick={(e) => e.stopPropagation()} 
-            className="absolute top-3 right-3 bg-white/90 hover:bg-white shadow-sm"
+            className="absolute top-3 right-3 bg-white/90 hover:bg-white shadow-sm rounded-md p-2"
           >
             <MoreVertical className="h-4 w-4" />
-          </Button>
+          </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={handleDownload}>
