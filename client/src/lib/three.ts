@@ -90,10 +90,12 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           URL.revokeObjectURL(blobUrl);
           console.log('FBX model loaded successfully');
           
-          // Remove any existing model
-          scene.children = scene.children.filter(child => 
+          // Clear existing models but keep lights
+          const lightsAndCamera = scene.children.filter(child => 
             child.type === 'AmbientLight' || child.type === 'DirectionalLight'
           );
+          scene.clear();
+          lightsAndCamera.forEach(light => scene.add(light));
           
           // Add the FBX model
           scene.add(fbx);
@@ -106,24 +108,36 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Center the model at origin
           fbx.position.set(-center.x, -center.y, -center.z);
           
-          // Scale to fit viewport nicely
+          // Scale to fit viewport - ensure model is visible
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const targetSize = 4; // Larger target size for better visibility
+            const targetSize = 3; // Good size for visibility
             const scale = targetSize / maxDim;
             fbx.scale.setScalar(scale);
+            console.log('Model scaled by:', scale, 'from size:', maxDim, 'to:', targetSize);
           }
           
-          // Position camera at optimal viewing distance
-          const distance = Math.max(size.x, size.y, size.z) * 1.2;
-          camera.position.set(distance, distance * 0.8, distance);
+          // Position camera for optimal viewing - use fixed distance that works
+          camera.position.set(5, 4, 6);
           camera.lookAt(0, 0, 0);
           
           // Update controls to center on model
           controls.target.set(0, 0, 0);
           controls.update();
           
-          console.log('FBX model centered and scaled properly');
+          // Enable shadows and materials
+          fbx.traverse((child: any) => {
+            if (child.isMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+              if (child.material) {
+                child.material.needsUpdate = true;
+              }
+            }
+          });
+          
+          console.log('FBX model loaded, positioned at:', fbx.position, 'scale:', fbx.scale);
+          console.log('Camera at:', camera.position, 'looking at origin');
           callbacks?.onLoad?.();
         },
         (progress: any) => {
