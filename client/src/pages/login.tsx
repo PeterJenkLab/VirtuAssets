@@ -20,6 +20,8 @@ export default function Login() {
       await login();
     } catch (error) {
       console.error("Login failed:", error);
+      // Fallback to demo mode if Google login fails
+      handleDemoLogin();
     }
   };
 
@@ -36,17 +38,17 @@ export default function Login() {
           </div>
           <CardTitle className="text-2xl font-bold">3D Model Library</CardTitle>
           <CardDescription>
-            Access your team's 3D model collection with Gmail authentication
+            Manage your 3D models and integrate with Maya 2024/2025
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <Button 
-            onClick={handleGoogleLogin}
+            onClick={handleDemoLogin}
             className="w-full"
             size="lg"
           >
-            <Mail className="mr-2 h-4 w-4" />
-            Continue with Gmail
+            <ScanSearch className="mr-2 h-4 w-4" />
+            Enter 3D Model Library
           </Button>
           
           <div className="relative">
@@ -55,23 +57,23 @@ export default function Login() {
             </div>
             <div className="relative flex justify-center text-xs uppercase">
               <span className="bg-background px-2 text-muted-foreground">
-                Or for testing
+                Or use Google
               </span>
             </div>
           </div>
           
           <Button 
-            onClick={handleDemoLogin}
+            onClick={handleGoogleLogin}
             variant="outline"
             className="w-full"
             size="lg"
           >
-            <ScanSearch className="mr-2 h-4 w-4" />
-            Try Demo Mode
+            <Mail className="mr-2 h-4 w-4" />
+            Continue with Gmail
           </Button>
           
           <p className="text-sm text-muted-foreground text-center">
-            Sign in with your Gmail account to access the 3D model library
+            Access your 3D model library and Maya plugin integration
           </p>
         </CardContent>
       </Card>

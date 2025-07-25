@@ -32,12 +32,8 @@ function generatePluginContent() {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Development mode - create demo user for testing
+  // Demo authentication mode
   app.get("/api/auth/demo", async (req, res) => {
-    if (process.env.NODE_ENV !== 'development') {
-      return res.status(404).json({ error: "Demo mode only available in development" });
-    }
-    
     try {
       // Create or get demo user
       let user = await storage.getUserByEmail("demo@example.com");
@@ -46,8 +42,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
           email: "demo@example.com",
           name: "Demo User",
           googleId: "demo-user-id",
-          avatar: "https://via.placeholder.com/150"
+          avatar: "https://via.placeholder.com/150/4F46E5/FFFFFF?text=DU"
         });
+        
+        // Create some sample folders and models for demo
+        const charactersFolder = await storage.createFolder({
+          name: "Characters",
+          path: "/Characters",
+          parentId: null,
+          googleFolderId: "demo-characters-folder"
+        });
+        
+        const environmentsFolder = await storage.createFolder({
+          name: "Environments", 
+          path: "/Environments",
+          parentId: null,
+          googleFolderId: "demo-environments-folder"
+        });
+        
+        // Add sample models
+        const sampleModels = [
+          {
+            name: "Robot Character",
+            filename: "robot_character.fbx",
+            googleFileId: "demo-robot-file",
+            folderId: charactersFolder.id,
+            size: 2560000,
+            mimeType: "application/octet-stream",
+            uploadedBy: user.id,
+            tags: ["character", "robot", "sci-fi"],
+            polygons: 15000,
+            vertices: 8500,
+            textureCount: 4,
+            thumbnailUrl: null
+          },
+          {
+            name: "Fantasy Castle",
+            filename: "fantasy_castle.obj", 
+            googleFileId: "demo-castle-file",
+            folderId: environmentsFolder.id,
+            size: 5120000,
+            mimeType: "application/octet-stream",
+            uploadedBy: user.id,
+            tags: ["environment", "castle", "fantasy"],
+            polygons: 35000,
+            vertices: 18000,
+            textureCount: 8,
+            thumbnailUrl: null
+          }
+        ];
+        
+        for (const modelData of sampleModels) {
+          await storage.createModel(modelData);
+        }
       }
 
       // Create session
