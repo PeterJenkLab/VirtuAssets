@@ -12,10 +12,23 @@ export class GoogleDriveService {
   }
 
   async listFiles(folderId?: string) {
-    // Use the specified folder as root, or a subfolder within it
-    const parentId = folderId || this.ROOT_FOLDER_ID;
+    // Try to use the specified folder as root, fallback to user's Drive root
+    let parentId = folderId || this.ROOT_FOLDER_ID;
+    
+    try {
+      // Verify folder exists before listing
+      await this.drive.files.get({
+        fileId: parentId,
+        fields: 'id, name, mimeType'
+      });
+    } catch (error) {
+      console.warn('Folder not accessible, using Drive root:', parentId);
+      parentId = undefined; // Use Drive root instead
+    }
+    
+    const query = parentId ? `'${parentId}' in parents` : undefined;
     const response = await this.drive.files.list({
-      q: `'${parentId}' in parents`,
+      q: query,
       fields: 'files(id, name, mimeType, size, createdTime, thumbnailLink)',
       orderBy: 'name'
     });
@@ -23,13 +36,25 @@ export class GoogleDriveService {
   }
 
   async createFolder(name: string, parentId?: string) {
-    // Create folders within the specified root folder
-    const parent = parentId || this.ROOT_FOLDER_ID;
+    // Try to create within the specified root folder, fallback to Drive root
+    let parent = parentId || this.ROOT_FOLDER_ID;
+    
+    try {
+      // Verify parent folder exists
+      await this.drive.files.get({
+        fileId: parent,
+        fields: 'id, name, mimeType'
+      });
+    } catch (error) {
+      console.warn('Parent folder not accessible, using Drive root:', parent);
+      parent = undefined; // Use Drive root instead
+    }
+    
     const response = await this.drive.files.create({
       resource: {
         name,
         mimeType: 'application/vnd.google-apps.folder',
-        parents: [parent]
+        parents: parent ? [parent] : undefined
       },
       fields: 'id, name'
     });
@@ -37,6 +62,37 @@ export class GoogleDriveService {
   }
 
   async uploadFile(fileBuffer: Buffer, filename: string, mimeType: string, parentId?: string) {
+    // First, verify if the root folder exists and is accessible
+    try {
+      await this.drive.files.get({
+        fileId: this.ROOT_FOLDER_ID,
+        fields: 'id, name, mimeType'
+      });
+      console.log('Root folder verified:', this.ROOT_FOLDER_ID);
+    } catch (error) {
+      console.error('Root folder not accessible:', this.ROOT_FOLDER_ID, error);
+      // If root folder is not accessible, upload to user's Drive root
+      const parent = parentId || undefined;
+      
+      // Convert buffer to readable stream for Google Drive API
+      const stream = new Readable();
+      stream.push(fileBuffer);
+      stream.push(null); // End of stream
+      
+      const response = await this.drive.files.create({
+        resource: {
+          name: filename,
+          parents: parent ? [parent] : undefined
+        },
+        media: {
+          mimeType,
+          body: stream
+        },
+        fields: 'id, name, size, mimeType, createdTime'
+      });
+      return response.data;
+    }
+    
     // Upload files to the specified folder or subfolder within it
     const parent = parentId || this.ROOT_FOLDER_ID;
     
