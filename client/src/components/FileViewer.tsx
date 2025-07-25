@@ -19,10 +19,12 @@ export function FileViewer({ model }: FileViewerProps) {
   const [lightingControls, setLightingControls] = useState<any>(null);
   const { captureFromCanvas } = useThumbnailCapture();
 
-  // Lighting control state
-  const [ambientIntensity, setAmbientIntensity] = useState(1.2);
-  const [directionalIntensity, setDirectionalIntensity] = useState(1.5);
-  const [fillIntensity, setFillIntensity] = useState(0.6);
+  // Enhanced lighting control state for professional 5-point lighting
+  const [ambientIntensity, setAmbientIntensity] = useState(0.4);
+  const [keyLightIntensity, setKeyLightIntensity] = useState(2.5);
+  const [fillIntensity, setFillIntensity] = useState(1.2);
+  const [rimIntensity, setRimIntensity] = useState(0.8);
+  const [hemiIntensity, setHemiIntensity] = useState(0.6);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -67,25 +69,51 @@ export function FileViewer({ model }: FileViewerProps) {
     };
   }, [model]);
 
-  // Handle lighting control changes
-  const handleLightingChange = (type: 'ambient' | 'directional' | 'fill', value: number[]) => {
+  // Enhanced lighting control changes for professional 5-point lighting
+  const handleLightingChange = (type: 'ambient' | 'key' | 'fill' | 'rim' | 'hemi', value: number[]) => {
     const intensity = value[0];
     
     if (lightingControls) {
       switch (type) {
         case 'ambient':
           setAmbientIntensity(intensity);
-          lightingControls.updateLighting(intensity, directionalIntensity, fillIntensity);
+          if (lightingControls.ambientLight) lightingControls.ambientLight.intensity = intensity;
           break;
-        case 'directional':
-          setDirectionalIntensity(intensity);
-          lightingControls.updateLighting(ambientIntensity, intensity, fillIntensity);
+        case 'key':
+          setKeyLightIntensity(intensity);
+          if (lightingControls.directionalLight) lightingControls.directionalLight.intensity = intensity;
           break;
         case 'fill':
           setFillIntensity(intensity);
-          lightingControls.updateLighting(ambientIntensity, directionalIntensity, intensity);
+          if (lightingControls.fillLight) lightingControls.fillLight.intensity = intensity;
+          break;
+        case 'rim':
+          setRimIntensity(intensity);
+          if (lightingControls.rimLight) lightingControls.rimLight.intensity = intensity;
+          break;
+        case 'hemi':
+          setHemiIntensity(intensity);
+          if (lightingControls.hemiLight) lightingControls.hemiLight.intensity = intensity;
           break;
       }
+    }
+  };
+
+  // Reset to professional defaults
+  const resetLighting = () => {
+    const defaults = { ambient: 0.4, key: 2.5, fill: 1.2, rim: 0.8, hemi: 0.6 };
+    setAmbientIntensity(defaults.ambient);
+    setKeyLightIntensity(defaults.key);
+    setFillIntensity(defaults.fill);
+    setRimIntensity(defaults.rim);
+    setHemiIntensity(defaults.hemi);
+    
+    if (lightingControls) {
+      if (lightingControls.ambientLight) lightingControls.ambientLight.intensity = defaults.ambient;
+      if (lightingControls.directionalLight) lightingControls.directionalLight.intensity = defaults.key;
+      if (lightingControls.fillLight) lightingControls.fillLight.intensity = defaults.fill;
+      if (lightingControls.rimLight) lightingControls.rimLight.intensity = defaults.rim;
+      if (lightingControls.hemiLight) lightingControls.hemiLight.intensity = defaults.hemi;
     }
   };
 
@@ -137,42 +165,42 @@ export function FileViewer({ model }: FileViewerProps) {
 
           {/* Lighting Controls */}
           {showLightingControls && (
-            <Card className="absolute top-16 right-4 z-20 p-4 w-64 bg-white/95 backdrop-blur-sm">
+            <Card className="absolute top-16 right-4 z-20 p-4 w-72 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm">
               <div className="space-y-4">
                 <h3 className="font-medium text-sm flex items-center">
                   <Lightbulb className="h-4 w-4 mr-2" />
-                  Lighting Controls
+                  Professional 5-Point Lighting
                 </h3>
                 
                 {/* Ambient Light */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span>Ambient Light</span>
+                    <span>🌫️ Ambient Light</span>
                     <span>{ambientIntensity.toFixed(1)}</span>
                   </div>
                   <Slider
                     value={[ambientIntensity]}
                     onValueChange={(value) => handleLightingChange('ambient', value)}
-                    max={3}
+                    max={1.0}
                     min={0}
                     step={0.1}
                     className="w-full"
                   />
                 </div>
 
-                {/* Directional Light */}
+                {/* Key Light */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center">
                       <Sun className="h-3 w-3 mr-1" />
-                      Main Light
+                      Key Light
                     </span>
-                    <span>{directionalIntensity.toFixed(1)}</span>
+                    <span>{keyLightIntensity.toFixed(1)}</span>
                   </div>
                   <Slider
-                    value={[directionalIntensity]}
-                    onValueChange={(value) => handleLightingChange('directional', value)}
-                    max={3}
+                    value={[keyLightIntensity]}
+                    onValueChange={(value) => handleLightingChange('key', value)}
+                    max={5.0}
                     min={0}
                     step={0.1}
                     className="w-full"
@@ -182,13 +210,45 @@ export function FileViewer({ model }: FileViewerProps) {
                 {/* Fill Light */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span>Fill Light</span>
+                    <span>💡 Fill Light</span>
                     <span>{fillIntensity.toFixed(1)}</span>
                   </div>
                   <Slider
                     value={[fillIntensity]}
                     onValueChange={(value) => handleLightingChange('fill', value)}
-                    max={2}
+                    max={3.0}
+                    min={0}
+                    step={0.1}
+                    className="w-full"
+                  />
+                </div>
+
+                {/* Rim Light */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span>✨ Rim Light</span>
+                    <span>{rimIntensity.toFixed(1)}</span>
+                  </div>
+                  <Slider
+                    value={[rimIntensity]}
+                    onValueChange={(value) => handleLightingChange('rim', value)}
+                    max={2.0}
+                    min={0}
+                    step={0.1}
+                    className="w-full"
+                  />
+                </div>
+
+                {/* Hemisphere Light */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span>🌍 Environment</span>
+                    <span>{hemiIntensity.toFixed(1)}</span>
+                  </div>
+                  <Slider
+                    value={[hemiIntensity]}
+                    onValueChange={(value) => handleLightingChange('hemi', value)}
+                    max={1.5}
                     min={0}
                     step={0.1}
                     className="w-full"
@@ -200,16 +260,9 @@ export function FileViewer({ model }: FileViewerProps) {
                   variant="outline"
                   size="sm"
                   className="w-full text-xs"
-                  onClick={() => {
-                    setAmbientIntensity(1.2);
-                    setDirectionalIntensity(1.5);
-                    setFillIntensity(0.6);
-                    if (lightingControls) {
-                      lightingControls.updateLighting(1.2, 1.5, 0.6);
-                    }
-                  }}
+                  onClick={resetLighting}
                 >
-                  Reset to Defaults
+                  🎨 Reset Professional Lighting
                 </Button>
               </div>
             </Card>
