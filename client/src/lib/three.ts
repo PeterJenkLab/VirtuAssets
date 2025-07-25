@@ -94,7 +94,9 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
       
       if (!response.ok) {
         if (response.status === 401) {
-          throw new Error('Authentication required - please refresh the page and try again');
+          // Redirect to login instead of showing error
+          window.location.href = '/api/auth/google';
+          throw new Error('Redirecting to login...');
         }
         throw new Error(`Failed to load model: ${response.status} ${response.statusText}`);
       }

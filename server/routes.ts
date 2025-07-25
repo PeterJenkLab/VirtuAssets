@@ -693,12 +693,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stream route for 3D model preview (returns file stream for Three.js)
-  app.get("/api/models/:id/stream", async (req: any, res) => {
-    // Check authentication manually for better error handling
-    if (!req.isAuthenticated()) {
-      console.log('Stream request not authenticated');
-      return res.status(401).json({ error: "Authentication required for 3D model streaming" });
-    }
+  app.get("/api/models/:id/stream", requireAuth, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       console.log(`Stream request for model ${id} from user:`, req.user?.id);
