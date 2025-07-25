@@ -57,11 +57,11 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any, o
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     
-    // Add lighting
-    const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+    // Add brighter lighting for clearer thumbnails
+    const ambientLight = new THREE.AmbientLight(0x404040, 1.2);
     scene.add(ambientLight);
     
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.5);
     directionalLight.position.set(10, 10, 5);
     directionalLight.castShadow = true;
     scene.add(directionalLight);
