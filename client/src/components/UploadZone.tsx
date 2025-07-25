@@ -27,11 +27,18 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
 
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {
+      console.log('Starting upload for file:', file.name, 'Size:', file.size);
+      
       const formData = new FormData();
       formData.append('file', file);
       if (currentFolderId) {
         formData.append('folderId', currentFolderId.toString());
       }
+
+      console.log('FormData contents:', {
+        hasFile: formData.has('file'),
+        folderId: formData.get('folderId')
+      });
 
       const response = await apiRequest('POST', '/api/models/upload', formData);
       return response.json();

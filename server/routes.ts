@@ -305,7 +305,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Create folder in Google Drive
       const driveService = new GoogleDriveService(req.session.accessToken);
-      const googleFolder = await driveService.createFolder(folderData.name, folderData.parentId ? undefined : undefined);
+      
+      // If parentId is provided, get the Google folder ID from storage
+      let parentFolderId = undefined;
+      if (folderData.parentId) {
+        const parentFolder = await storage.getFolder(folderData.parentId);
+        parentFolderId = parentFolder?.googleFolderId;
+      }
+      
+      const googleFolder = await driveService.createFolder(folderData.name, parentFolderId);
       
       // Save folder to storage
       const folder = await storage.createFolder({
@@ -380,6 +388,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/models/upload", requireAuth, upload.single('file'), async (req: any, res) => {
     try {
+      console.log('Upload request received:', {
+        file: req.file ? 'File present' : 'No file',
+        body: req.body,
+        headers: req.headers['content-type']
+      });
+      
       if (!req.file) {
         return res.status(400).json({ error: "No file uploaded" });
       }
@@ -388,11 +402,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Upload to Google Drive
       const driveService = new GoogleDriveService(req.session.accessToken);
+      
+      // If folderId is provided, get the Google folder ID from storage
+      let parentFolderId = undefined;
+      if (folderId) {
+        const folder = await storage.getFolder(parseInt(folderId));
+        parentFolderId = folder?.googleFolderId;
+      }
+      
       const googleFile = await driveService.uploadFile(
         req.file.buffer,
         req.file.originalname,
         req.file.mimetype,
-        folderId ? undefined : undefined
+        parentFolderId
       );
       
       // Save model to storage
