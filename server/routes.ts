@@ -234,7 +234,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sameSite: 'lax'
       });
 
-      res.redirect('/dashboard');
+      // Close the popup window and redirect parent to dashboard
+      res.send(`
+        <html>
+          <head>
+            <title>Login Success</title>
+          </head>
+          <body style="font-family: Arial, sans-serif; text-align: center; padding: 50px;">
+            <h2 style="color: #4CAF50;">Login Successful!</h2>
+            <p>Redirecting you to the dashboard...</p>
+            <script>
+              // Close popup and redirect parent window
+              if (window.opener) {
+                window.opener.location.href = '/dashboard';
+                window.close();
+              } else {
+                // Fallback if not in popup
+                window.location.href = '/dashboard';
+              }
+            </script>
+          </body>
+        </html>
+      `);
     } catch (error: any) {
       console.error('Auth callback error:', error);
       
@@ -247,6 +268,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               <p>This application is restricted to users with @thevirtulab.com email addresses.</p>
               <p style="color: #666;">Your email: ${error.userEmail || 'unknown'}</p>
               <p><a href="/" style="color: #1976d2;">Return to login</a></p>
+              <script>
+                // Close popup if opened in one
+                if (window.opener) {
+                  setTimeout(() => window.close(), 3000);
+                }
+              </script>
             </body>
           </html>
         `);

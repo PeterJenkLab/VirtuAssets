@@ -15,11 +15,25 @@ export default function Login() {
     }
   }, [user, navigate]);
 
-  const handleGoogleLogin = async () => {
-    try {
-      await login();
-    } catch (error) {
-      console.error("Login failed:", error);
+  const handleGoogleLogin = () => {
+    const popup = window.open(
+      '/api/auth/google-redirect', 
+      'googleLogin', 
+      'width=500,height=600,scrollbars=yes,resizable=yes'
+    );
+
+    // Poll for popup closure
+    const checkClosed = setInterval(() => {
+      if (popup?.closed) {
+        clearInterval(checkClosed);
+        // Reload the current page to check authentication status
+        window.location.reload();
+      }
+    }, 1000);
+
+    // Handle popup being blocked
+    if (!popup) {
+      alert('Popup blocked. Please allow popups for this site and try again.');
     }
   };
 
@@ -39,7 +53,7 @@ export default function Login() {
         </CardHeader>
         <CardContent className="space-y-4">
           <Button 
-            onClick={() => window.open('/api/auth/google-redirect', '_blank')}
+            onClick={handleGoogleLogin}
             className="w-full"
             size="lg"
           >
