@@ -49,16 +49,11 @@ export function ModelPreview({ model, onClose }: ModelPreviewProps) {
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="max-w-6xl w-full max-h-[90vh] overflow-hidden p-0">
         <DialogHeader className="p-6 border-b border-border">
-          <div className="flex items-center justify-between">
-            <div>
-              <DialogTitle className="text-xl font-semibold">{model.filename}</DialogTitle>
-              <p className="text-muted-foreground">
-                {formatFileSize(model.size)} • Uploaded {model.createdAt && new Date(model.createdAt).toLocaleDateString()}
-              </p>
-            </div>
-            <Button variant="ghost" size="icon" onClick={onClose}>
-              <X className="h-4 w-4" />
-            </Button>
+          <div>
+            <DialogTitle className="text-xl font-semibold">{model.filename}</DialogTitle>
+            <p className="text-muted-foreground">
+              {formatFileSize(model.size)} • Uploaded {model.createdAt && new Date(model.createdAt).toLocaleDateString()}
+            </p>
           </div>
         </DialogHeader>
         
