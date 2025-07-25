@@ -643,15 +643,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const modelName = model.filename.replace(/\.[^/.]+$/, ""); // Remove extension
       const rootFolderId = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2'; // Virt_assets folder
       
-      // Find the model folder
+      // Find the model folder anywhere in the drive tree (could be under tag folders)
       const modelFolders = await driveService.drive.files.list({
-        q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${modelName}'`,
-        fields: 'files(id, name)'
+        q: `mimeType='application/vnd.google-apps.folder' and name='${modelName}'`,
+        fields: 'files(id, name, parents)'
       });
       
+      // Find the model folder that's within our Virt_assets tree
+      let modelFolderId = null;
+      for (const folder of modelFolders.data.files || []) {
+        const parents = folder.parents || [];
+        for (const parentId of parents) {
+          if (parentId === rootFolderId) {
+            modelFolderId = folder.id;
+            break;
+          } else {
+            // Check if parent is a tag folder under root
+            try {
+              const parentFolder = await driveService.drive.files.get({
+                fileId: parentId,
+                fields: 'parents'
+              });
+              if (parentFolder.data.parents?.includes(rootFolderId)) {
+                modelFolderId = folder.id;
+                break;
+              }
+            } catch (e) {
+              // Continue checking
+            }
+          }
+        }
+        if (modelFolderId) break;
+      }
+      
       let thumbnailsFolderId;
-      if (modelFolders.data.files.length > 0) {
-        const modelFolderId = modelFolders.data.files[0].id;
+      if (modelFolderId) {
         
         // Find the thumbnails folder within the model folder
         const thumbnailFolders = await driveService.drive.files.list({
@@ -813,14 +839,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const modelName = model.filename.replace(/\.[^/.]+$/, ""); // Remove extension
         const rootFolderId = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2'; // Virt_assets folder
         
-        // Find and delete the model folder (contains both FBX file and thumbnails folder)
+        // Search for the model folder anywhere in the drive tree (could be under tag folders)
+        // This will find the folder regardless of the parent structure
         const modelFolders = await driveService.drive.files.list({
-          q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${modelName}'`,
-          fields: 'files(id, name)'
+          q: `mimeType='application/vnd.google-apps.folder' and name='${modelName}'`,
+          fields: 'files(id, name, parents)'
         });
         
-        if (modelFolders.data.files.length > 0) {
-          const modelFolderId = modelFolders.data.files[0].id;
+        // Find the model folder that's within our Virt_assets tree
+        let modelFolderId = null;
+        for (const folder of modelFolders.data.files || []) {
+          // Check if this folder is within our Virt_assets structure
+          const parents = folder.parents || [];
+          for (const parentId of parents) {
+            // Check if parent is root folder or a tag folder under root
+            if (parentId === rootFolderId) {
+              modelFolderId = folder.id;
+              break;
+            } else {
+              // Check if parent is a tag folder under root
+              try {
+                const parentFolder = await driveService.drive.files.get({
+                  fileId: parentId,
+                  fields: 'parents'
+                });
+                if (parentFolder.data.parents?.includes(rootFolderId)) {
+                  modelFolderId = folder.id;
+                  break;
+                }
+              } catch (e) {
+                // Continue checking other folders
+              }
+            }
+          }
+          if (modelFolderId) break;
+        }
+        
+        if (modelFolderId) {
           await driveService.drive.files.delete({ fileId: modelFolderId });
           console.log(`Deleted entire model folder: ${modelName} (ID: ${modelFolderId})`);
         } else {
