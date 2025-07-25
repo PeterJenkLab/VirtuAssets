@@ -36,7 +36,9 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any) =
     canvas.height = 300;
     canvas.style.position = 'absolute';
     canvas.style.left = '-9999px';
-    canvas.style.visibility = 'hidden';
+    canvas.style.top = '0px';
+    canvas.style.pointerEvents = 'none';
+    // Don't hide with visibility:hidden as it might affect rendering
     document.body.appendChild(canvas);
     
     // Import Three.js and create a basic scene
@@ -89,9 +91,38 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any) =
       // Render the scene
       renderer.render(scene, camera);
       
-      // Capture the thumbnail
+      // Capture the thumbnail with proper timing
       setTimeout(() => {
+        // Render once more to ensure everything is ready
+        renderer.render(scene, camera);
+        
         const dataURL = canvas.toDataURL('image/png');
+        console.log('Captured thumbnail data URL length:', dataURL.length);
+        console.log('Thumbnail data preview:', dataURL.substring(0, 100));
+        
+        // Verify the canvas has content
+        if (dataURL.length < 1000 || dataURL === 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==') {
+          console.error('Thumbnail data too small or blank, generating fallback');
+          
+          // Create a simple fallback thumbnail
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            // Clear canvas and draw a simple preview
+            ctx.fillStyle = '#4f46e5';
+            ctx.fillRect(0, 0, 300, 300);
+            
+            ctx.fillStyle = 'white';
+            ctx.font = '24px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('3D Model', 150, 130);
+            ctx.fillText(model.name || 'Model', 150, 160);
+            ctx.fillText('📦', 150, 200);
+            
+            // Get the new data URL
+            const fallbackDataURL = canvas.toDataURL('image/png');
+            console.log('Generated fallback thumbnail');
+          }
+        }
         
         // Send thumbnail to server
         fetch(`/api/models/${model.id}/thumbnail`, {
@@ -127,7 +158,7 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any) =
           document.body.removeChild(canvas);
           renderer.dispose();
         });
-      }, 1000);
+      }, 1500); // Give more time for scene setup and rendering
       
     }, undefined, (error) => {
       console.error('Failed to load model for thumbnail capture:', error);
