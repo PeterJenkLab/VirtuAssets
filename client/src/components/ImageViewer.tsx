@@ -18,7 +18,8 @@ export function ImageViewer({ model }: ImageViewerProps) {
   const imageRef = useRef<HTMLImageElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const imageUrl = `/api/models/${model.id}/stream`;
+  // Use the thumbnail proxy endpoint which handles authentication properly
+  const imageUrl = `/api/thumbnail/${model.id}`;
 
   const handleZoomIn = () => {
     setZoom(prev => Math.min(prev * 1.5, 5));
@@ -92,13 +93,13 @@ export function ImageViewer({ model }: ImageViewerProps) {
     >
       {/* Loading overlay */}
       {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-muted z-10">
+        <div className="absolute inset-0 flex items-center justify-center bg-white/90 dark:bg-gray-900/90 z-10">
           <div className="text-center">
             <div className="animate-spin mb-4">
-              <ZoomIn className="w-16 h-16 mx-auto text-primary" />
+              <ZoomIn className="w-12 h-12 mx-auto text-primary" />
             </div>
-            <p className="text-muted-foreground">Loading Image...</p>
-            <p className="text-sm text-muted-foreground/75 mt-2">
+            <p className="text-gray-700 dark:text-gray-300 font-medium">Loading Image...</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
               {model.filename}
             </p>
           </div>
@@ -120,7 +121,7 @@ export function ImageViewer({ model }: ImageViewerProps) {
       )}
 
       {/* Image container */}
-      <div className="w-full h-full flex items-center justify-center overflow-hidden">
+      <div className="w-full h-full flex items-center justify-center overflow-hidden bg-gray-100 dark:bg-gray-800">
         <img
           ref={imageRef}
           src={imageUrl}
@@ -129,11 +130,20 @@ export function ImageViewer({ model }: ImageViewerProps) {
           style={{
             transform: `scale(${zoom}) translate(${position.x / zoom}px, ${position.y / zoom}px)`,
             transition: isDragging ? 'none' : 'transform 0.2s ease-out',
+            maxWidth: zoom === 1 ? '100%' : 'none',
+            maxHeight: zoom === 1 ? '100%' : 'none',
           }}
-          onLoad={() => setIsLoading(false)}
-          onError={() => {
+          onLoad={(e) => {
+            console.log('Image loaded successfully:', imageUrl);
+            console.log('Image dimensions:', e.target.naturalWidth, 'x', e.target.naturalHeight);
             setIsLoading(false);
-            setError('Failed to load image');
+            setError(null);
+          }}
+          onError={(e) => {
+            console.error('Image failed to load:', imageUrl);
+            console.error('Error details:', e);
+            setIsLoading(false);
+            setError(`Image failed to load`);
           }}
           onDoubleClick={handleDoubleClick}
           draggable={false}

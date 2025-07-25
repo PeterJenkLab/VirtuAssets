@@ -1451,20 +1451,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Image proxy for Google Drive thumbnails
+  // Image proxy for Google Drive thumbnails (supports both models and assets)
   app.get("/api/thumbnail/:modelId", requireAuth, async (req: any, res) => {
     try {
       const modelId = parseInt(req.params.modelId);
-      const model = await storage.getModel(modelId);
       
-      if (!model || !model.thumbnailUrl) {
-        return res.status(404).json({ error: "Thumbnail not found" });
+      // Try to get from assets first, then fallback to models for backward compatibility
+      let model = await storage.getAsset(modelId);
+      if (!model) {
+        model = await storage.getModel(modelId);
       }
       
-      // Extract Google Drive file ID from thumbnail URL
-      const fileId = model.thumbnailUrl.match(/id=([^&]+)/)?.[1];
+      if (!model) {
+        return res.status(404).json({ error: "Asset not found" });
+      }
+      
+      // For design assets, use the original file as thumbnail
+      let fileId = null;
+      
+      if (model.thumbnailUrl) {
+        // Extract Google Drive file ID from thumbnail URL
+        fileId = model.thumbnailUrl.match(/id=([^&]+)/)?.[1];
+      }
+      
+      // If no thumbnail URL or failed to extract file ID, use the original file for design assets
       if (!fileId) {
-        return res.status(400).json({ error: "Invalid thumbnail URL" });
+        // Check if this is a design asset (image file)
+        const extension = model.filename.toLowerCase().split('.').pop();
+        const isDesignAsset = ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp', 'svg', 'psd', 'ai'].includes(extension || '');
+        
+        if (isDesignAsset) {
+          fileId = model.googleFileId; // Use the original image file
+          console.log(`Using original image file as thumbnail for ${model.filename}: ${fileId}`);
+        } else {
+          return res.status(404).json({ error: "Thumbnail not available" });
+        }
+      }
+      
+      if (!fileId) {
+        return res.status(400).json({ error: "No valid file ID found" });
       }
       
       // Download the image from Google Drive

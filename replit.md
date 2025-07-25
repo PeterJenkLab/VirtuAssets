@@ -332,4 +332,12 @@ The application uses PostgreSQL with four main tables:
 - **Fallback System**: Proper SVG fallbacks for images that fail to load with asset-specific icons
 - **User Requested**: Fixed issue where image uploads showed unnecessary 3D thumbnail generation process
 
+### July 25, 2025 - Image Viewer Authentication Fix - COMPLETED
+- **Fixed Image Authentication**: Updated thumbnail endpoint to properly handle both models and assets tables
+- **Smart File Detection**: Thumbnail proxy automatically uses original image file for design assets
+- **Enhanced Image Viewer**: ImageViewer now loads images through authenticated thumbnail endpoint
+- **Backward Compatibility**: Maintains support for both legacy models table and new assets table
+- **Resolved Loading Issues**: Fixed broken image display in asset preview modal
+- **User Reported**: Resolved issue where image viewer showed broken display due to authentication problems
+
 The application follows a modern full-stack architecture with clear separation of concerns, type safety throughout, and integration with Google's ecosystem for authentication and file storage.
