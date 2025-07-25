@@ -13,14 +13,14 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xf5f5f5);
 
-  // Camera setup
+  // Camera setup with wider field of view for better model visibility
   const camera = new THREE.PerspectiveCamera(
-    75,
+    60, // Slightly narrower for better focus
     container.clientWidth / container.clientHeight,
-    0.1,
+    0.01, // Much closer near plane
     1000
   );
-  camera.position.set(5, 5, 5);
+  camera.position.set(3, 2, 3); // Initial closer position
   camera.lookAt(0, 0, 0);
 
   // Renderer setup
@@ -35,8 +35,8 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
   controls.screenSpacePanning = false;
-  controls.minDistance = 1;
-  controls.maxDistance = 100;
+  controls.minDistance = 0.5; // Allow getting very close
+  controls.maxDistance = 50; // Don't need to go too far
 
   // Improved lighting for centerpiece viewing
   const ambientLight = new THREE.AmbientLight(0x404040, 0.8);
@@ -75,7 +75,7 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
           
           loadedModel = fbx;
           
-          // Center and scale the model properly
+          // Center and scale the model to fill viewport
           const box = new THREE.Box3().setFromObject(fbx);
           const center = box.getCenter(new THREE.Vector3());
           const size = box.getSize(new THREE.Vector3());
@@ -83,20 +83,23 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
           // Center the model at origin
           fbx.position.sub(center);
           
-          // Scale to fit nicely in view (about 60% of viewport)
+          // Scale to fill most of the viewport (about 80-90%)
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const scale = 4 / maxDim;
+            const scale = 6 / maxDim; // Increased scale for larger model
             fbx.scale.setScalar(scale);
           }
           
-          // Position camera to get good view of centered model
-          const distance = Math.max(size.x, size.y, size.z) * 1.5;
-          camera.position.set(distance, distance * 0.8, distance);
+          // Position camera closer to fill viewport
+          const scaledSize = Math.max(size.x, size.y, size.z) * (6 / maxDim);
+          const distance = scaledSize * 0.8; // Much closer camera
+          camera.position.set(distance, distance * 0.6, distance);
           camera.lookAt(0, 0, 0);
           
-          // Update controls target to center
+          // Update controls for closer viewing
           controls.target.set(0, 0, 0);
+          controls.minDistance = distance * 0.3;
+          controls.maxDistance = distance * 3;
           controls.update();
           
           // Enable shadows
@@ -121,8 +124,8 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
           console.error('Error loading FBX model:', error);
           callbacks?.onError?.(`Failed to load FBX file: ${error.message || 'Unknown error'}`);
           
-          // Fall back to centered placeholder cube
-          const geometry = new THREE.BoxGeometry(2, 2, 2);
+          // Fall back to centered placeholder cube that fills viewport
+          const geometry = new THREE.BoxGeometry(3, 3, 3); // Larger cube
           const material = new THREE.MeshPhongMaterial({ 
             color: 0x4A90E2,
             shininess: 100
@@ -134,10 +137,12 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
           scene.add(cube);
           loadedModel = cube;
           
-          // Set camera for cube view
-          camera.position.set(4, 4, 4);
+          // Set camera closer for cube view
+          camera.position.set(2.5, 2, 2.5);
           camera.lookAt(0, 0, 0);
           controls.target.set(0, 0, 0);
+          controls.minDistance = 1;
+          controls.maxDistance = 10;
           controls.update();
           
           // Still call onLoad for the fallback cube
