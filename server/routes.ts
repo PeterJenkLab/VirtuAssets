@@ -1031,23 +1031,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid thumbnail URL" });
       }
       
-      // Stream the image from Google Drive
+      // Download the image from Google Drive
       const driveService = new GoogleDriveService(req.session.accessToken);
-      const imageStream = await driveService.drive.files.get({
-        fileId: fileId,
-        alt: 'media'
-      });
       
-      // Set proper headers for image display
-      res.setHeader('Content-Type', 'image/png');
-      res.setHeader('Cache-Control', 'public, max-age=3600'); // Cache for 1 hour
-      
-      // Handle the image stream response properly
-      if (imageStream.data && typeof imageStream.data.pipe === 'function') {
-        imageStream.data.pipe(res);
-      } else {
-        // Handle different response format
-        res.send(imageStream.data);
+      try {
+        const imageResponse = await driveService.drive.files.get({
+          fileId: fileId,
+          alt: 'media'
+        }, { responseType: 'stream' });
+        
+        // Set proper headers for image display
+        res.setHeader('Content-Type', 'image/png');
+        res.setHeader('Cache-Control', 'public, max-age=3600'); // Cache for 1 hour
+        
+        // Stream the image data
+        imageResponse.data.pipe(res);
+        
+      } catch (streamError) {
+        console.error('Stream error, trying buffer approach:', streamError);
+        
+        // Fallback: get as buffer
+        const bufferResponse = await driveService.drive.files.get({
+          fileId: fileId,
+          alt: 'media'
+        });
+        
+        res.setHeader('Content-Type', 'image/png');
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        res.send(bufferResponse.data);
       }
       
     } catch (error) {

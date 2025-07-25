@@ -96,7 +96,7 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any) =
         // Render once more to ensure everything is ready
         renderer.render(scene, camera);
         
-        const dataURL = canvas.toDataURL('image/png');
+        let dataURL = canvas.toDataURL('image/png');
         console.log('Captured thumbnail data URL length:', dataURL.length);
         console.log('Thumbnail data preview:', dataURL.substring(0, 100));
         
@@ -118,9 +118,9 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any) =
             ctx.fillText(model.name || 'Model', 150, 160);
             ctx.fillText('📦', 150, 200);
             
-            // Get the new data URL
-            const fallbackDataURL = canvas.toDataURL('image/png');
-            console.log('Generated fallback thumbnail');
+            // Update dataURL to use the fallback
+            dataURL = canvas.toDataURL('image/png');
+            console.log('Generated fallback thumbnail, new length:', dataURL.length);
           }
         }
         
