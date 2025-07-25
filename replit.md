@@ -268,6 +268,15 @@ The application uses PostgreSQL with four main tables:
 - **Database Migration**: Successfully migrated from "models" table to "assets" table with asset type support
 - **Backward Compatibility**: Legacy model routes maintained for existing functionality
 
+### July 25, 2025 - Separate Asset Type Dashboards - COMPLETED
+- **Asset Type Navigation**: Added dedicated sidebar section with buttons for each asset type (3D Models, Design Assets, Maya Projects, Unreal Projects)
+- **Dynamic Asset Counts**: Shows real-time count of assets in each category with visual badges
+- **Filtered Dashboard Views**: Each asset type button filters the main dashboard to show only that type of content
+- **Combined Data Sources**: Seamlessly integrates new assets table with legacy models for backward compatibility
+- **Enhanced Filtering**: Users can filter by both asset type and category tags simultaneously
+- **Professional UI**: Updated sidebar with clear asset type sections and interactive navigation buttons
+- **API Endpoints**: Created new `/api/assets` endpoint with asset type filtering support
+
 ### July 25, 2025 - Checkpoint "return1" - SAFE STATE SAVED
 - **CHECKPOINT REQUESTED**: User requested save point "return1" for potential rollback
 - **Sync Safety Mode**: Disabled automatic model removal to prevent data loss during debugging

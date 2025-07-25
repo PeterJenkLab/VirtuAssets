@@ -262,6 +262,10 @@ export class DatabaseStorage implements IStorage {
     return asset || undefined;
   }
 
+  async getAllAssets(): Promise<Asset[]> {
+    return await db.select().from(assets);
+  }
+
   async getAssetsByType(assetType: string): Promise<Asset[]> {
     return await db.select().from(assets).where(eq(assets.assetType, assetType));
   }
@@ -283,10 +287,6 @@ export class DatabaseStorage implements IStorage {
 
   async getAssetsByFolder(folderId: number | null): Promise<Asset[]> {
     return await db.select().from(assets).where(eq(assets.folderId, folderId));
-  }
-
-  async getAssetsByType(assetType: string): Promise<Asset[]> {
-    return await db.select().from(assets).where(eq(assets.assetType, assetType));
   }
 
   async searchAssets(query: string): Promise<Asset[]> {

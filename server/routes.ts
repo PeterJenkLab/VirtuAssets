@@ -579,6 +579,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Assets API Routes  
+  app.get("/api/assets", requireAuth, async (req: any, res) => {
+    try {
+      const { search, folderId, assetType } = req.query;
+      let assets;
+
+      if (search) {
+        assets = await storage.searchAssets(search as string);
+      } else if (folderId) {
+        assets = await storage.getAssetsByFolder(parseInt(folderId as string));
+      } else if (assetType && assetType !== 'all') {
+        assets = await storage.getAssetsByType(assetType as string);
+      } else {
+        assets = await storage.getAllAssets();
+      }
+
+      res.json(assets);
+    } catch (error) {
+      console.error("Error fetching assets:", error);
+      res.status(500).json({ error: "Failed to fetch assets" });
+    }
+  });
+
   // Legacy model routes (for backward compatibility)
   app.get("/api/models", requireAuth, async (req: any, res) => {
     try {

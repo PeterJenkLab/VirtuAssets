@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Grid, List, ChevronRight, Filter, X } from "lucide-react";
-import type { Model, Folder } from "@shared/schema";
+import type { Model, Folder, Asset } from "@shared/schema";
 
 export default function Dashboard() {
   const [currentFolderId, setCurrentFolderId] = useState<number | null>(null);
@@ -19,6 +19,7 @@ export default function Dashboard() {
   const [sortBy, setSortBy] = useState('name');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedAssetType, setSelectedAssetType] = useState<string>('all');
   const [showUploadZone, setShowUploadZone] = useState(false);
 
   const { data: folders = [], isLoading: foldersLoading } = useQuery<Folder[]>({
@@ -26,6 +27,17 @@ export default function Dashboard() {
     enabled: true,
   });
 
+  // Get assets data
+  const { data: assets = [], isLoading: assetsLoading } = useQuery<Asset[]>({
+    queryKey: searchQuery 
+      ? [`/api/assets?search=${encodeURIComponent(searchQuery)}`]
+      : currentFolderId 
+        ? [`/api/assets?folderId=${currentFolderId}`]
+        : ['/api/assets'],
+    enabled: true,
+  });
+
+  // Get legacy models for backward compatibility
   const { data: models = [], isLoading: modelsLoading } = useQuery<Model[]>({
     queryKey: searchQuery 
       ? [`/api/models?search=${encodeURIComponent(searchQuery)}`]
@@ -35,26 +47,54 @@ export default function Dashboard() {
     enabled: true,
   });
 
-  // Get all unique tags from models for category filtering
+  // Combine assets and models
+  const allItems = useMemo(() => {
+    const assetItems = assets.map(asset => ({
+      ...asset,
+      // Ensure compatibility with ModelCard expectations
+      googleFileId: asset.googleFileId,
+      thumbnailUrl: asset.thumbnailUrl,
+      tags: asset.tags || [],
+      assetType: asset.assetType
+    }));
+    
+    const modelItems = models.map(model => ({
+      ...model,
+      assetType: '3d_model' // Legacy models are 3D models
+    }));
+    
+    return [...assetItems, ...modelItems];
+  }, [assets, models]);
+
+  // Get all unique tags from all items for category filtering
   const availableCategories = useMemo(() => {
     const tags = new Set<string>();
-    models.forEach(model => {
-      if (model.tags) {
-        model.tags.forEach(tag => tags.add(tag));
+    allItems.forEach(item => {
+      if (item.tags) {
+        item.tags.forEach(tag => tags.add(tag));
       }
     });
     return Array.from(tags).sort();
-  }, [models]);
+  }, [allItems]);
 
-  // Filter models by selected category
-  const filteredModels = useMemo(() => {
-    if (selectedCategory === 'all') {
-      return models;
+  // Filter items by selected category and asset type
+  const filteredItems = useMemo(() => {
+    let filtered = allItems;
+    
+    // Filter by asset type
+    if (selectedAssetType !== 'all') {
+      filtered = filtered.filter(item => item.assetType === selectedAssetType);
     }
-    return models.filter(model => 
-      model.tags && model.tags.includes(selectedCategory)
-    );
-  }, [models, selectedCategory]);
+    
+    // Filter by category
+    if (selectedCategory !== 'all') {
+      filtered = filtered.filter(item => 
+        item.tags && item.tags.includes(selectedCategory)
+      );
+    }
+    
+    return filtered;
+  }, [allItems, selectedCategory, selectedAssetType]);
 
   const handleFolderClick = (folderId: number) => {
     setCurrentFolderId(folderId);
@@ -76,6 +116,11 @@ export default function Dashboard() {
     setShowUploadZone(!showUploadZone);
   };
 
+  const handleAssetTypeSelect = (assetType: string) => {
+    setSelectedAssetType(assetType);
+    setSelectedCategory('all'); // Reset category when changing asset type
+  };
+
   const breadcrumbs = [
     { name: 'Library', path: null },
     // Add more breadcrumbs based on current folder path
@@ -87,6 +132,8 @@ export default function Dashboard() {
       onCategorySelect={handleTagClick}
       selectedCategory={selectedCategory}
       onUploadToggle={handleUploadToggle}
+      onAssetTypeSelect={handleAssetTypeSelect}
+      selectedAssetType={selectedAssetType}
     >
       <div className="h-full flex flex-col">
         {/* Breadcrumb & Actions */}
@@ -183,12 +230,14 @@ export default function Dashboard() {
         )}
 
         {/* Filter Stats */}
-        {selectedCategory !== 'all' && (
+        {(selectedCategory !== 'all' || selectedAssetType !== 'all') && (
           <div className="px-6 py-2 bg-muted/30 border-b">
             <p className="text-sm text-muted-foreground">
-              Showing {filteredModels.length} of {models.length} models with category "{selectedCategory}"
-              {filteredModels.length === 0 && (
-                <span className="ml-2">- No models found with this category</span>
+              Showing {filteredItems.length} of {allItems.length} assets
+              {selectedAssetType !== 'all' && ` (${selectedAssetType.replace('_', ' ')})`}
+              {selectedCategory !== 'all' && ` in "${selectedCategory}" category`}
+              {filteredItems.length === 0 && (
+                <span className="ml-2">- No assets found with these filters</span>
               )}
             </p>
           </div>
@@ -198,9 +247,9 @@ export default function Dashboard() {
         <div className="flex-1 overflow-y-auto">
           <ModelGrid 
             folders={folders}
-            models={filteredModels}
+            models={filteredItems}
             viewMode={viewMode}
-            isLoading={foldersLoading || modelsLoading}
+            isLoading={foldersLoading || modelsLoading || assetsLoading}
             onFolderClick={handleFolderClick}
             onModelClick={handleModelClick}
             onTagClick={handleTagClick}
