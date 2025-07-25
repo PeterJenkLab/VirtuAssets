@@ -496,6 +496,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Sync models with Google Drive
+  app.post("/api/models/sync", requireAuth, async (req: any, res) => {
+    try {
+      const session = req.session;
+      if (!session?.accessToken) {
+        return res.status(401).json({ error: "No access token available" });
+      }
+
+      const { syncUserDrive } = await import('./services/driveSync');
+      const result = await syncUserDrive(session.accessToken);
+      
+      res.json({
+        success: true,
+        message: `Sync complete: ${result.added} added, ${result.removed} removed, ${result.updated} updated`,
+        ...result
+      });
+    } catch (error) {
+      console.error("Drive sync error:", error);
+      res.status(500).json({ error: "Failed to sync with Google Drive" });
+    }
+  });
+
   app.get("/api/models/:id", requireAuth, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
