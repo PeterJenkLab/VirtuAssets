@@ -38,28 +38,24 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
   controls.minDistance = 1;
   controls.maxDistance = 100;
 
-  // Lighting
-  const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+  // Improved lighting for centerpiece viewing
+  const ambientLight = new THREE.AmbientLight(0x404040, 0.8);
   scene.add(ambientLight);
 
-  const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+  // Main directional light
+  const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
   directionalLight.position.set(10, 10, 5);
   directionalLight.castShadow = true;
   directionalLight.shadow.mapSize.width = 2048;
   directionalLight.shadow.mapSize.height = 2048;
   scene.add(directionalLight);
 
-  // Ground plane
-  const groundGeometry = new THREE.PlaneGeometry(20, 20);
-  const groundMaterial = new THREE.MeshPhongMaterial({ 
-    color: 0xcccccc,
-    side: THREE.DoubleSide
-  });
-  const ground = new THREE.Mesh(groundGeometry, groundMaterial);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -2;
-  ground.receiveShadow = true;
-  scene.add(ground);
+  // Fill light from opposite side
+  const fillLight = new THREE.DirectionalLight(0xffffff, 0.3);
+  fillLight.position.set(-5, 5, -5);
+  scene.add(fillLight);
+
+  // No ground plane - clean view focused on the 3D model
 
   let loadedModel: THREE.Group | null = null;
 
@@ -79,18 +75,29 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
           
           loadedModel = fbx;
           
-          // Scale and position the model
+          // Center and scale the model properly
           const box = new THREE.Box3().setFromObject(fbx);
           const center = box.getCenter(new THREE.Vector3());
           const size = box.getSize(new THREE.Vector3());
           
-          // Scale to fit in view
+          // Center the model at origin
+          fbx.position.sub(center);
+          
+          // Scale to fit nicely in view (about 60% of viewport)
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const scale = 3 / maxDim;
+            const scale = 4 / maxDim;
             fbx.scale.setScalar(scale);
-            fbx.position.copy(center).multiplyScalar(-scale);
           }
+          
+          // Position camera to get good view of centered model
+          const distance = Math.max(size.x, size.y, size.z) * 1.5;
+          camera.position.set(distance, distance * 0.8, distance);
+          camera.lookAt(0, 0, 0);
+          
+          // Update controls target to center
+          controls.target.set(0, 0, 0);
+          controls.update();
           
           // Enable shadows
           fbx.traverse((child: any) => {
@@ -114,17 +121,24 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
           console.error('Error loading FBX model:', error);
           callbacks?.onError?.(`Failed to load FBX file: ${error.message || 'Unknown error'}`);
           
-          // Fall back to placeholder cube
+          // Fall back to centered placeholder cube
           const geometry = new THREE.BoxGeometry(2, 2, 2);
           const material = new THREE.MeshPhongMaterial({ 
             color: 0x4A90E2,
             shininess: 100
           });
           const cube = new THREE.Mesh(geometry, material);
+          cube.position.set(0, 0, 0); // Center the cube
           cube.castShadow = true;
           cube.receiveShadow = true;
           scene.add(cube);
           loadedModel = cube;
+          
+          // Set camera for cube view
+          camera.position.set(4, 4, 4);
+          camera.lookAt(0, 0, 0);
+          controls.target.set(0, 0, 0);
+          controls.update();
           
           // Still call onLoad for the fallback cube
           callbacks?.onLoad?.();
