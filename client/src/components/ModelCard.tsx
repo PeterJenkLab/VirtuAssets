@@ -113,28 +113,25 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
       
       return (
         <div 
-          className="w-full h-full bg-gray-200" 
           style={{ 
-            position: 'relative',
-            padding: '16px'
+            width: '100%',
+            height: '100%',
+            backgroundColor: '#E5E7EB',
+            display: 'grid',
+            placeItems: 'center',
+            padding: '16px',
+            boxSizing: 'border-box'
           }}
         >
-          {/* TEST: Add a red border to see the actual image bounds */}
           <img 
             src={proxyUrl} 
             alt={model.name}
             style={{ 
-              position: 'absolute',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              maxWidth: 'calc(100% - 32px)',
-              maxHeight: 'calc(100% - 32px)',
+              maxWidth: '100%',
+              maxHeight: '100%',
               width: 'auto',
               height: 'auto',
-              objectFit: 'contain',
-              border: '2px solid red',
-              background: 'rgba(255,255,0,0.3)'
+              objectFit: 'contain'
             }}
             onError={(e) => {
               console.error('Thumbnail failed to load via proxy:', proxyUrl);
