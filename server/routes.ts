@@ -574,6 +574,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const finalFilename = customFilename || req.file.originalname;
       const shouldOverwrite = overwrite === 'true';
       
+      // Check for duplicates if not overwriting
+      if (!shouldOverwrite) {
+        const existingModel = await storage.getModelByFilename(finalFilename, folderId ? parseInt(folderId) : null);
+        if (existingModel) {
+          return res.status(409).json({ 
+            error: "File already exists",
+            exists: true,
+            model: existingModel,
+            message: `A file named "${finalFilename}" already exists in this location. Use a different name or choose to overwrite.`
+          });
+        }
+      }
+      
       // Upload to Google Drive
       const driveService = new GoogleDriveService(req.session.accessToken);
       

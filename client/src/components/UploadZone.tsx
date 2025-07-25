@@ -75,11 +75,33 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
         description: "Your 3D model has been uploaded successfully.",
       });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error('Upload error:', error);
+      
+      // Check if this is a 409 duplicate error
+      if (error.message?.includes('409:') && error.message?.includes('File already exists')) {
+        // Parse the error to extract duplicate info
+        try {
+          const errorParts = error.message.split('409: ');
+          if (errorParts.length > 1) {
+            const errorData = JSON.parse(errorParts[1]);
+            if (errorData.exists && errorData.model) {
+              setDuplicateInfo({
+                file: pendingFiles[0], // Get the current file being uploaded
+                existingModel: errorData.model,
+                suggestedName: errorData.model.filename.replace(/(\.[^.]+)$/, '_v2$1')
+              });
+              return; // Don't show error toast for duplicates
+            }
+          }
+        } catch (parseError) {
+          console.error('Failed to parse duplicate error:', parseError);
+        }
+      }
+      
       toast({
         title: "Upload failed",
-        description: "There was an error uploading your file. Please try again.",
+        description: error.message || "There was an error uploading your file. Please try again.",
         variant: "destructive",
       });
     },
@@ -149,7 +171,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
         });
       } else {
         // No duplicate, proceed with upload
-        await processFiles(allFiles);
+        await processFiles([file]);
       }
     } catch (error) {
       console.error('Duplicate check failed:', error);
