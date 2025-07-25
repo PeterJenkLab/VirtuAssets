@@ -75,11 +75,16 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
         <img 
           src={model.thumbnailUrl} 
           alt={model.name}
-          className="w-full h-full object-cover rounded-t-lg"
+          className="w-full h-full object-contain bg-gray-50"
+          style={{ 
+            display: 'block', 
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain'
+          }}
           onError={(e) => {
             console.error('Thumbnail failed to load:', model.thumbnailUrl);
             console.error('Error event:', e);
-            e.currentTarget.style.display = 'none';
           }}
           onLoad={() => {
             console.log('Thumbnail loaded successfully:', model.thumbnailUrl);
@@ -167,7 +172,7 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
   return (
     <div className="model-card bg-surface rounded-lg shadow-sm border border-border cursor-pointer"
          onClick={onClick}>
-      <div className="model-thumbnail rounded-t-lg relative overflow-hidden group">
+      <div className="model-thumbnail rounded-t-lg relative overflow-hidden group" style={{ height: '200px' }}>
         {getThumbnail()}
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
           <div className="text-white text-3xl opacity-0 group-hover:opacity-100 transition-opacity">
