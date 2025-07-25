@@ -195,7 +195,7 @@ export function AssetPreview({ model, onClose }: AssetPreviewProps) {
         
         <div className="flex">
           {/* Asset Viewport */}
-          <div className="flex-1 bg-muted relative" style={{ height: '60vh' }}>
+          <div className="flex-1 bg-muted relative" style={{ height: '70vh' }}>
             {renderViewer()}
           </div>
           
