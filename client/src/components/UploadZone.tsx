@@ -239,19 +239,12 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
       if (uploadedModel?.needsThumbnailCapture) {
         console.log(`Starting automatic thumbnail capture for model ${uploadedModel.id}: ${uploadedModel.filename}`);
         
-        // Update status to show thumbnail generation
-        setUploadProgress(prev => prev.map(p => 
-          p.file.name === file.name 
-            ? { ...p, status: 'generating-thumbnail' as const, modelId: uploadedModel.id }
-            : p
-        ));
-        
         // Trigger thumbnail capture by creating a hidden 3D viewer
         setTimeout(async () => {
           await triggerAutomaticThumbnailCapture(uploadedModel, queryClient, (success: boolean) => {
             // Update status when thumbnail generation completes
             setUploadProgress(prev => prev.map(p => 
-              p.file.name === file.name 
+              p.file.name === uploadedModel.filename 
                 ? { ...p, status: 'completed' as const }
                 : p
             ));
