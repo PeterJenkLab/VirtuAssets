@@ -17,7 +17,7 @@ interface ThreeJSCallbacks {
 export async function initializeThreeJS(container: HTMLDivElement, model: Model, callbacks?: ThreeJSCallbacks) {
   // Scene setup
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf5f5f5);
+  scene.background = null; // Transparent background for cleaner thumbnails
 
   // Camera setup
   const camera = new THREE.PerspectiveCamera(
@@ -30,7 +30,8 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   camera.lookAt(0, 0, 0);
 
   // Renderer setup
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setClearColor(0x000000, 0); // Transparent background
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -129,7 +130,7 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Scale the entire group to fill viewport more
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const targetSize = 5; // Larger target size to fill more of the viewport
+            const targetSize = 8; // Even larger to fill more viewport
             const scale = targetSize / maxDim;
             modelGroup.scale.setScalar(scale);
           }
@@ -137,8 +138,8 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Add the centered group to scene instead of the raw fbx
           scene.add(modelGroup);
           
-          // Position camera closer for better fill
-          camera.position.set(3, 2.5, 3);
+          // Position camera much closer for tighter framing
+          camera.position.set(1.8, 1.5, 1.8);
           camera.lookAt(0, 0, 0);
           
           // Update controls to target center
