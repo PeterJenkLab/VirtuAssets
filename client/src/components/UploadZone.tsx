@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { DuplicateDialog } from "./DuplicateDialog";
 import type { Model } from "@shared/schema";
+import virtuLabLogo from "@assets/load1-01_1753460145410.png";
 
 // Common tags for easy selection
 const COMMON_TAGS = [
@@ -593,7 +594,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
                   <div className="flex items-center mt-2 text-xs text-muted-foreground">
                     <div className="animate-spin w-4 h-4 mr-2">
                       <img 
-                        src="/attached_assets/load1-01_1753460145410.png" 
+                        src={virtuLabLogo} 
                         alt="VirtuLab Loading" 
                         className="w-full h-full"
                       />

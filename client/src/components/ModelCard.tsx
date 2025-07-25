@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Model } from "@shared/schema";
+import virtuLabLogo from "@assets/load1-01_1753460145410.png";
 
 interface ModelCardProps {
   model: Model;
@@ -79,7 +80,7 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
         <div className="w-full h-full bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 flex flex-col items-center justify-center relative">
           <div className="animate-spin w-8 h-8 mb-3">
             <img 
-              src="/attached_assets/load1-01_1753460145410.png" 
+              src={virtuLabLogo} 
               alt="VirtuLab Loading" 
               className="w-full h-full"
             />

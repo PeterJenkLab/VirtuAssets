@@ -6,6 +6,7 @@ import { Slider } from "@/components/ui/slider";
 import { Card } from "@/components/ui/card";
 import { Settings, Sun, Lightbulb } from "lucide-react";
 import type { Model } from "@shared/schema";
+import virtuLabLogo from "@assets/load1-01_1753460145410.png";
 
 interface FileViewerProps {
   model: Model;
@@ -125,7 +126,7 @@ export function FileViewer({ model }: FileViewerProps) {
           <div className="text-center">
             <div className="animate-spin mb-4">
               <img 
-                src="/attached_assets/load1-01_1753460145410.png" 
+                src={virtuLabLogo} 
                 alt="VirtuLab Loading" 
                 className="w-16 h-16 mx-auto"
               />
