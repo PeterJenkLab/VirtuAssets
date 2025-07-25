@@ -112,7 +112,7 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
       const proxyUrl = `/api/thumbnail/${model.id}`;
       
       return (
-        <div className="w-full h-full bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+        <div className="w-full h-full bg-white flex items-center justify-center">
           <img 
             src={proxyUrl} 
             alt={model.name}
