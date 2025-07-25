@@ -3,7 +3,7 @@ import { oauth2Client } from './googleAuth';
 import { Readable } from 'stream';
 
 export class GoogleDriveService {
-  private drive: any;
+  public drive: any; // Made public for debugging
   private readonly ROOT_FOLDER_ID = '17qBHYr1niLB3Eou5zVmi4LG78tFGNStS'; // User's specified Drive folder
 
   constructor(accessToken: string) {

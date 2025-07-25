@@ -351,6 +351,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Debug route to test Google Drive access
+  app.get("/api/debug/drive-access", requireAuth, async (req: any, res) => {
+    try {
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      
+      // Test different ways to access the folder
+      const results = {
+        directAccess: null,
+        sharedFiles: null,
+        allFiles: null,
+        userInfo: null
+      };
+      
+      // Test 1: Direct access
+      try {
+        const direct = await driveService.drive.files.get({
+          fileId: '17qBHYr1niLB3Eou5zVmi4LG78tFGNStS',
+          fields: 'id, name, mimeType, permissions, owners'
+        });
+        results.directAccess = direct.data;
+      } catch (error: any) {
+        results.directAccess = { error: error.message };
+      }
+      
+      // Test 2: Shared files
+      try {
+        const shared = await driveService.drive.files.list({
+          q: "sharedWithMe=true",
+          fields: 'files(id, name, mimeType, owners)',
+          pageSize: 10
+        });
+        results.sharedFiles = shared.data.files;
+      } catch (error: any) {
+        results.sharedFiles = { error: error.message };
+      }
+      
+      // Test 3: Search all files
+      try {
+        const search = await driveService.drive.files.list({
+          q: "name contains 'Virt_assets'",
+          fields: 'files(id, name, mimeType, parents)',
+          pageSize: 10
+        });
+        results.allFiles = search.data.files;
+      } catch (error: any) {
+        results.allFiles = { error: error.message };
+      }
+      
+      // Test 4: User info
+      try {
+        const userInfo = await driveService.drive.about.get({
+          fields: 'user, storageQuota'
+        });
+        results.userInfo = userInfo.data;
+      } catch (error: any) {
+        results.userInfo = { error: error.message };
+      }
+      
+      res.json(results);
+    } catch (error) {
+      console.error('Debug error:', error);
+      res.status(500).json({ error: 'Debug failed' });
+    }
+  });
+
   // Model routes
   app.get("/api/models", requireAuth, async (req: any, res) => {
     try {
