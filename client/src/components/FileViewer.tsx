@@ -17,27 +17,33 @@ export function FileViewer({ model }: FileViewerProps) {
     setIsLoading(true);
     setError(null);
 
-    try {
-      const cleanup = initializeThreeJS(containerRef.current, model, {
-        onLoad: () => {
-          setIsLoading(false);
-          console.log('3D model loaded successfully');
-        },
-        onError: (err: string) => {
-          setError(err);
-          setIsLoading(false);
-          console.error('3D model loading failed:', err);
-        }
-      });
-      
-      return () => {
-        if (cleanup) cleanup();
-      };
-    } catch (err) {
-      setError('Failed to initialize 3D viewer');
-      setIsLoading(false);
-      console.error('3D viewer initialization failed:', err);
-    }
+    let cleanup: (() => void) | undefined;
+    
+    const init = async () => {
+      try {
+        cleanup = await initializeThreeJS(containerRef.current!, model, {
+          onLoad: () => {
+            setIsLoading(false);
+            console.log('3D model loaded successfully');
+          },
+          onError: (err: string) => {
+            setError(err);
+            setIsLoading(false);
+            console.error('3D model loading failed:', err);
+          }
+        });
+      } catch (err) {
+        setError('Failed to initialize 3D viewer');
+        setIsLoading(false);
+        console.error('3D viewer initialization failed:', err);
+      }
+    };
+    
+    init();
+    
+    return () => {
+      if (cleanup) cleanup();
+    };
   }, [model]);
 
   return (

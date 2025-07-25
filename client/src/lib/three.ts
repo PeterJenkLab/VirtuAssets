@@ -1,27 +1,33 @@
 import * as THREE from 'three';
-import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
 import type { Model } from '@shared/schema';
+
+// We'll load FBX and OrbitControls dynamically to avoid import issues
+declare global {
+  interface Window {
+    THREE: typeof THREE;
+  }
+}
 
 interface ThreeJSCallbacks {
   onLoad?: () => void;
   onError?: (error: string) => void;
 }
 
-export function initializeThreeJS(container: HTMLDivElement, model: Model, callbacks?: ThreeJSCallbacks) {
+export async function initializeThreeJS(container: HTMLDivElement, model: Model, callbacks?: ThreeJSCallbacks) {
   // Scene setup
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xf5f5f5);
 
-  // Camera setup with wider field of view for better model visibility
+  // Camera setup
   const camera = new THREE.PerspectiveCamera(
-    60, // Slightly narrower for better focus
+    75,
     container.clientWidth / container.clientHeight,
-    0.01, // Much closer near plane
+    0.1,
     1000
   );
-  camera.position.set(3, 2, 3); // Initial closer position
+  camera.position.set(5, 5, 5);
   camera.lookAt(0, 0, 0);
+  console.log('Camera initialized at:', camera.position);
 
   // Renderer setup
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -30,13 +36,16 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
+  // Import OrbitControls dynamically
+  const { OrbitControls } = await import('three/examples/jsm/controls/OrbitControls');
+  
   // Controls
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
   controls.screenSpacePanning = false;
-  controls.minDistance = 1; // Reasonable minimum distance
-  controls.maxDistance = 20; // Reasonable maximum distance
+  controls.minDistance = 1;
+  controls.maxDistance = 20;
 
   // Improved lighting for centerpiece viewing
   const ambientLight = new THREE.AmbientLight(0x404040, 0.8);
@@ -57,19 +66,26 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
 
   // No ground plane - clean view focused on the 3D model
 
-  // Add a temporary test cube to ensure scene is working
-  const testGeometry = new THREE.BoxGeometry(1, 1, 1);
-  const testMaterial = new THREE.MeshPhongMaterial({ color: 0x00ff00 });
+  // Add a visible test cube at startup
+  const testGeometry = new THREE.BoxGeometry(2, 2, 2);
+  const testMaterial = new THREE.MeshPhongMaterial({ 
+    color: 0x00ff00,
+    transparent: false,
+    opacity: 1.0
+  });
   const testCube = new THREE.Mesh(testGeometry, testMaterial);
   testCube.position.set(0, 0, 0);
   scene.add(testCube);
-  console.log('Test cube added to scene');
+  console.log('Test cube added to scene at position:', testCube.position);
+  console.log('Scene children count:', scene.children.length);
 
-  let loadedModel: THREE.Group | null = null;
+  let loadedModel: THREE.Object3D | null = null;
 
   // Load the actual FBX model
   const loadModel = async () => {
     try {
+      // Import FBXLoader dynamically
+      const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader');
       const loader = new FBXLoader();
       const modelUrl = `/api/models/${model.id}/stream`;
       
@@ -172,13 +188,21 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model, callb
   // Start loading the model
   loadModel();
 
-  // Animation loop
+  // Animation loop with debug info
+  let frameCount = 0;
   const animate = () => {
     requestAnimationFrame(animate);
     controls.update();
     renderer.render(scene, camera);
+    
+    // Log first few frames for debugging
+    if (frameCount < 3) {
+      console.log(`Frame ${frameCount}: rendering scene with ${scene.children.length} children`);
+      frameCount++;
+    }
   };
   animate();
+  console.log('Animation loop started');
 
   // Handle window resize
   const handleResize = () => {
