@@ -17,12 +17,25 @@ interface ThreeJSCallbacks {
 export async function initializeThreeJS(container: HTMLDivElement, model: Model, callbacks?: ThreeJSCallbacks) {
   // Scene setup
   const scene = new THREE.Scene();
-  // Use a lighter background color that works well in both light and dark themes
-  scene.background = new THREE.Color(0xf5f5f5);
+  
+  // Professional gradient background like Sketchfab
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const context = canvas.getContext('2d')!;
+  const gradient = context.createLinearGradient(0, 0, 0, 512);
+  gradient.addColorStop(0, '#e6f3ff'); // Light blue top
+  gradient.addColorStop(0.5, '#f0f8ff'); // Very light blue middle
+  gradient.addColorStop(1, '#ffffff'); // White bottom
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 512, 512);
+  
+  const bgTexture = new THREE.CanvasTexture(canvas);
+  scene.background = bgTexture;
 
   // Camera setup
   const camera = new THREE.PerspectiveCamera(
-    75,
+    50, // Slightly narrower FOV for better perspective
     container.clientWidth / container.clientHeight,
     0.1,
     1000
@@ -30,12 +43,25 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   camera.position.set(5, 5, 5);
   camera.lookAt(0, 0, 0);
 
-  // Renderer setup
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-  renderer.setClearColor(0xf5f5f5, 1); // Light gray background
+  // Enhanced renderer setup
+  const renderer = new THREE.WebGLRenderer({ 
+    antialias: true, 
+    alpha: false,
+    powerPreference: 'high-performance'
+  });
   renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  
+  // Enhanced shadow and rendering settings
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+  
+  // Enable physically based rendering (updated for newer Three.js)
+  renderer.useLegacyLights = false;
+  
   container.appendChild(renderer.domElement);
 
   // Import OrbitControls
@@ -50,20 +76,45 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   controls.minDistance = 1;
   controls.maxDistance = 20;
 
-  // Lighting setup - brighter lighting for better visibility
-  const ambientLight = new THREE.AmbientLight(0x404040, 1.2);
+  // Professional Sketchfab-style lighting setup
+  
+  // 1. Ambient light for global illumination
+  const ambientLight = new THREE.AmbientLight(0x87ceeb, 0.4); // Soft sky blue ambient
   scene.add(ambientLight);
 
-  const directionalLight = new THREE.DirectionalLight(0xffffff, 1.5);
-  directionalLight.position.set(10, 10, 5);
-  directionalLight.castShadow = true;
-  directionalLight.shadow.mapSize.width = 2048;
-  directionalLight.shadow.mapSize.height = 2048;
-  scene.add(directionalLight);
+  // 2. Key light (main directional light)
+  const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
+  keyLight.position.set(8, 12, 6);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.width = 4096;
+  keyLight.shadow.mapSize.height = 4096;
+  keyLight.shadow.camera.near = 0.1;
+  keyLight.shadow.camera.far = 100;
+  keyLight.shadow.camera.left = -15;
+  keyLight.shadow.camera.right = 15;
+  keyLight.shadow.camera.top = 15;
+  keyLight.shadow.camera.bottom = -15;
+  keyLight.shadow.bias = -0.0001;
+  keyLight.shadow.radius = 4;
+  scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xffffff, 0.6);
-  fillLight.position.set(-5, 5, -5);
+  // 3. Fill light (softer opposite side)
+  const fillLight = new THREE.DirectionalLight(0x87ceeb, 1.2);
+  fillLight.position.set(-6, 4, -8);
   scene.add(fillLight);
+
+  // 4. Rim light (back light for edge definition)
+  const rimLight = new THREE.DirectionalLight(0xffffff, 0.8);
+  rimLight.position.set(-2, 2, -10);
+  scene.add(rimLight);
+
+  // 5. Environment lighting (hemisphere light for realistic sky/ground)
+  const hemiLight = new THREE.HemisphereLight(0x87ceeb, 0xf0e68c, 0.6);
+  hemiLight.position.set(0, 20, 0);
+  scene.add(hemiLight);
+  
+  // For compatibility with existing controls
+  const directionalLight = keyLight;
 
   // Load the FBX model - simple approach
   const loadModel = async () => {
@@ -102,10 +153,11 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
         (fbx: any) => {
           URL.revokeObjectURL(blobUrl);
           
-          // Remove any existing model
+          // Remove any existing model (keep all lights)
           const toRemove: THREE.Object3D[] = [];
           scene.traverse((child) => {
-            if (child !== ambientLight && child !== directionalLight && child !== fillLight) {
+            if (child !== ambientLight && child !== keyLight && child !== fillLight && 
+                child !== rimLight && child !== hemiLight && child !== directionalLight) {
               toRemove.push(child);
             }
           });
@@ -147,11 +199,42 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           controls.target.set(0, 0, 0);
           controls.update();
           
-          // Enable shadows on the model
+          // Enhance materials for professional Sketchfab-like rendering
           fbx.traverse((child: any) => {
             if (child.isMesh) {
               child.castShadow = true;
               child.receiveShadow = true;
+              
+              // Enhanced material properties for better visual quality
+              if (child.material) {
+                const materials = Array.isArray(child.material) ? child.material : [child.material];
+                materials.forEach((mat: any) => {
+                  // Enable double-sided rendering
+                  mat.side = THREE.DoubleSide;
+                  
+                  // Enhanced surface properties
+                  if (mat.isMeshStandardMaterial || mat.isMeshPhysicalMaterial) {
+                    // Improve metallic workflow materials
+                    mat.roughness = mat.roughness || 0.7;
+                    mat.metalness = mat.metalness || 0.1;
+                    mat.envMapIntensity = 1.0;
+                  } else if (mat.isMeshLambertMaterial || mat.isMeshPhongMaterial) {
+                    // Convert legacy materials to standard materials for better lighting
+                    const newMat = new THREE.MeshStandardMaterial({
+                      color: mat.color,
+                      map: mat.map,
+                      normalMap: mat.normalMap,
+                      roughness: 0.7,
+                      metalness: 0.1
+                    });
+                    child.material = Array.isArray(child.material) 
+                      ? child.material.map(m => m === mat ? newMat : m)
+                      : newMat;
+                  }
+                  
+                  mat.needsUpdate = true;
+                });
+              }
             }
           });
           
@@ -204,15 +287,20 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   };
   window.addEventListener('resize', handleResize);
 
-  // Return cleanup function and lighting controls
+  // Return cleanup function and enhanced lighting controls
   const lightingControls = {
     ambientLight,
-    directionalLight,
+    directionalLight: keyLight, // Main key light
     fillLight,
+    rimLight,
+    hemiLight,
     updateLighting: (ambient: number, directional: number, fill: number) => {
       ambientLight.intensity = ambient;
-      directionalLight.intensity = directional;
+      keyLight.intensity = directional; // Control key light intensity
       fillLight.intensity = fill;
+      // Auto-adjust supporting lights proportionally
+      rimLight.intensity = directional * 0.3;
+      hemiLight.intensity = ambient * 1.5;
     }
   };
 

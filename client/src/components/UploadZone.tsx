@@ -66,14 +66,21 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any, o
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     
-    // Add brighter lighting for clearer thumbnails
-    const ambientLight = new THREE.AmbientLight(0x404040, 1.2);
+    // Professional Sketchfab-style lighting for thumbnails
+    const ambientLight = new THREE.AmbientLight(0x87ceeb, 0.4);
     scene.add(ambientLight);
     
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.5);
-    directionalLight.position.set(10, 10, 5);
-    directionalLight.castShadow = true;
-    scene.add(directionalLight);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
+    keyLight.position.set(8, 12, 6);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+    
+    const fillLight = new THREE.DirectionalLight(0x87ceeb, 1.2);
+    fillLight.position.set(-6, 4, -8);
+    scene.add(fillLight);
+    
+    const hemiLight = new THREE.HemisphereLight(0x87ceeb, 0xf0e68c, 0.6);
+    scene.add(hemiLight);
     
     // Load the model
     const loader = new FBXLoader();
