@@ -13,11 +13,46 @@ import { DuplicateDialog } from "./DuplicateDialog";
 import type { Model } from "@shared/schema";
 import virtuLabLogo from "@assets/load1-01_1753460145410.png";
 
-// Common tags for easy selection
-const COMMON_TAGS = [
-  "machine", "vehicle", "building", "character", "weapon", "furniture", 
-  "environment", "tool", "equipment", "architecture", "industrial", "construction"
-];
+// Asset-specific tags organized by category
+const ASSET_TAGS = {
+  "3d_models": [
+    "machine", "vehicle", "building", "character", "weapon", "furniture", 
+    "environment", "tool", "equipment", "architecture", "industrial", "construction"
+  ],
+  "design_assets": [
+    "texture", "ui", "icon", "logo", "concept", "illustration", 
+    "pattern", "material", "background", "mockup", "branding", "graphics"
+  ],
+  "projects": [
+    "maya", "unreal", "scene", "animation", "rigging", "lighting",
+    "environment", "character", "vfx", "game", "architectural", "product"
+  ]
+};
+
+// Get common tags based on detected asset type
+const getCommonTagsForAssetType = (files: File[]) => {
+  if (!files.length) return ASSET_TAGS["3d_models"];
+  
+  const firstFile = files[0];
+  const extension = firstFile.name.toLowerCase().split('.').pop() || '';
+  
+  // 3D Models
+  if (['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend', 'ma', 'mb'].includes(extension)) {
+    return ASSET_TAGS["3d_models"];
+  }
+  
+  // Design Assets
+  if (['png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'tiff', 'tga', 'bmp'].includes(extension)) {
+    return ASSET_TAGS["design_assets"];
+  }
+  
+  // Projects
+  if (extension === 'zip') {
+    return ASSET_TAGS["projects"];
+  }
+  
+  return ASSET_TAGS["3d_models"]; // Default
+};
 
 interface UploadZoneProps {
   currentFolderId: number | null;
@@ -203,6 +238,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [mainTag, setMainTag] = useState<string>("");
   const [newTag, setNewTag] = useState("");
+  const [currentAssetType, setCurrentAssetType] = useState<string>("3d_models");
   const [duplicateInfo, setDuplicateInfo] = useState<DuplicateInfo | null>(null);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -364,8 +400,10 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
       });
     }
 
-    // Set pending files and show tag dialog
+    // Set pending files, detect asset type, and show tag dialog
     setPendingFiles(validFiles);
+    const detectedType = getAssetTypeFromFiles(validFiles);
+    setCurrentAssetType(detectedType);
     setShowTagDialog(true);
   };
 
@@ -420,6 +458,37 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
   };
 
   // Tag management functions
+  const getAssetTypeFromFiles = (files: File[]): string => {
+    if (!files.length) return "3d_models";
+    
+    const extension = files[0].name.toLowerCase().split('.').pop() || '';
+    
+    if (['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend', 'ma', 'mb'].includes(extension)) {
+      return "3d_models";
+    }
+    if (['png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'tiff', 'tga', 'bmp'].includes(extension)) {
+      return "design_assets";
+    }
+    if (extension === 'zip') {
+      return "projects";
+    }
+    
+    return "3d_models";
+  };
+
+  const getAssetFolderName = (tag: string, assetType: string): string => {
+    if (assetType === "3d_models") {
+      return `${tag.charAt(0).toUpperCase() + tag.slice(1)}_Models`;
+    }
+    if (assetType === "design_assets") {
+      return `${tag.charAt(0).toUpperCase() + tag.slice(1)}_Assets`;
+    }
+    if (assetType === "projects") {
+      return `${tag.charAt(0).toUpperCase() + tag.slice(1)}_Projects`;
+    }
+    return `${tag.charAt(0).toUpperCase() + tag.slice(1)}_Assets`;
+  };
+
   const addTag = (tag: string) => {
     if (tag && !selectedTags.includes(tag)) {
       setSelectedTags([...selectedTags, tag]);
@@ -655,21 +724,28 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
                       <X className="h-3 w-3" />
                     </Button>
                   </Badge>
-                  <span className="text-xs text-muted-foreground">→ {mainTag.charAt(0).toUpperCase() + mainTag.slice(1)}_Models</span>
+                  <span className="text-xs text-muted-foreground">→ {getAssetFolderName(mainTag, currentAssetType)}</span>
                 </div>
               ) : (
-                <div className="grid grid-cols-3 gap-2">
-                  {COMMON_TAGS.slice(0, 6).map(tag => (
-                    <Button
-                      key={tag}
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setMainTagAndUpdate(tag)}
-                      className="text-xs"
-                    >
-                      📁 {tag}
-                    </Button>
-                  ))}
+                <div className="space-y-3">
+                  <div className="text-xs text-muted-foreground font-medium">
+                    {currentAssetType === "3d_models" && "3D Asset Categories:"}
+                    {currentAssetType === "design_assets" && "Design Asset Categories:"}
+                    {currentAssetType === "projects" && "Project Categories:"}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {getCommonTagsForAssetType(pendingFiles).slice(0, 6).map(tag => (
+                      <Button
+                        key={tag}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setMainTagAndUpdate(tag)}
+                        className="text-xs"
+                      >
+                        📁 {tag}
+                      </Button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -698,9 +774,13 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
 
             {/* Common Additional Tags */}
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Common Additional Tags:</Label>
+              <Label className="text-sm font-medium">
+                {currentAssetType === "3d_models" && "Additional 3D Asset Tags:"}
+                {currentAssetType === "design_assets" && "Additional Design Tags:"}
+                {currentAssetType === "projects" && "Additional Project Tags:"}
+              </Label>
               <div className="flex flex-wrap gap-2">
-                {COMMON_TAGS.filter(tag => tag !== mainTag).map(tag => (
+                {getCommonTagsForAssetType(pendingFiles).filter(tag => tag !== mainTag).map(tag => (
                   <Button
                     key={tag}
                     variant={selectedTags.includes(tag) ? "default" : "outline"}
@@ -748,7 +828,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
                 onClick={handleTagsConfirmed}
                 disabled={!mainTag}
               >
-                Continue Upload {mainTag && `→ ${mainTag.charAt(0).toUpperCase() + mainTag.slice(1)}_Models`}
+                Continue Upload {mainTag && `→ ${getAssetFolderName(mainTag, currentAssetType)}`}
               </Button>
             </div>
           </div>

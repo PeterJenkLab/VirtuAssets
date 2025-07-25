@@ -262,6 +262,10 @@ export class DatabaseStorage implements IStorage {
     return asset || undefined;
   }
 
+  async getAssetsByType(assetType: string): Promise<Asset[]> {
+    return await db.select().from(assets).where(eq(assets.assetType, assetType));
+  }
+
   async getAssetByGoogleId(googleFileId: string): Promise<Asset | undefined> {
     const [asset] = await db.select().from(assets).where(eq(assets.googleFileId, googleFileId));
     return asset || undefined;

@@ -256,13 +256,17 @@ The application uses PostgreSQL with four main tables:
   - Model card processing state (32x32px)
   - Sync button loading (16x16px)
 
-### July 25, 2025 - Fixed Sync Button and Recursive Drive Search - COMPLETED
-- **Fixed Compilation Errors**: Resolved "await can only be used inside async function" errors in thumbnail generator
-- **Enhanced Drive Sync**: Updated sync functionality to search recursively through organized folder structure
-- **Recursive FBX Search**: Sync now finds FBX files in Vehicle_Models, Machine_Models, and other category subfolders
-- **Proper Model Detection**: Fixed issue where sync was removing valid models due to shallow folder search
-- **Organized Folder Support**: Sync now works correctly with tag-based folder organization system
-- **Comprehensive Search**: All FBX files are now properly detected regardless of folder depth or organization
+### July 25, 2025 - Multi-Asset Type Support with Smart Tag Categories - COMPLETED
+- **Expanded Asset Types**: Extended beyond 3D models to support design assets (PNG, JPG, PSD, AI), Maya projects, and Unreal projects (ZIP files)
+- **Smart Tag System**: Created asset-specific tag categories that adapt based on file type:
+  - **3D Models**: machine, vehicle, building, character, weapon, furniture, environment, tool, equipment, architecture, industrial, construction
+  - **Design Assets**: texture, ui, icon, logo, concept, illustration, pattern, material, background, mockup, branding, graphics  
+  - **Projects**: maya, unreal, scene, animation, rigging, lighting, environment, character, vfx, game, architectural, product
+- **Dynamic Folder Naming**: Folders automatically named based on asset type (Vehicle_Models, Texture_Assets, Maya_Projects, etc.)
+- **Asset Type Detection**: Automatic detection of asset type from file extensions with appropriate thumbnail generation
+- **Enhanced Upload Experience**: Tag dialog shows relevant categories based on selected file types
+- **Database Migration**: Successfully migrated from "models" table to "assets" table with asset type support
+- **Backward Compatibility**: Legacy model routes maintained for existing functionality
 
 ### July 25, 2025 - Checkpoint "return1" - SAFE STATE SAVED
 - **CHECKPOINT REQUESTED**: User requested save point "return1" for potential rollback

@@ -101,7 +101,25 @@ function detectDesignSubCategory(filename: string, extension: string): string {
   return 'general';
 }
 
-export function getAssetCategoryFolder(assetType: string, subCategory?: string): string {
+export function getAssetCategoryFolder(assetType: string, mainTag?: string, subCategory?: string): string {
+  // If main tag is provided, use it to create the folder name
+  if (mainTag) {
+    const capitalizedTag = mainTag.charAt(0).toUpperCase() + mainTag.slice(1);
+    
+    switch (assetType) {
+      case '3d_model':
+        return `${capitalizedTag}_Models`;
+      case 'design_asset':
+        return `${capitalizedTag}_Assets`;
+      case 'maya_project':
+      case 'unreal_project':
+        return `${capitalizedTag}_Projects`;
+      default:
+        return `${capitalizedTag}_Assets`;
+    }
+  }
+  
+  // Fallback to automatic detection based on asset type and subcategory
   switch (assetType) {
     case '3d_model':
       if (subCategory === 'machine') return 'Machine_Models';
@@ -113,7 +131,7 @@ export function getAssetCategoryFolder(assetType: string, subCategory?: string):
     case 'design_asset':
       if (subCategory === 'texture') return 'Texture_Assets';
       if (subCategory === 'ui') return 'UI_Assets';
-      if (subCategory === 'source') return 'Source_Files';
+      if (subCategory === 'source') return 'Source_Assets';
       return 'Design_Assets';
       
     case 'maya_project':
