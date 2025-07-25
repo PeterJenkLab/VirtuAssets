@@ -288,24 +288,9 @@ export class AdvancedThumbnailGenerator {
    * Add professional labels and text
    */
   private static addProfessionalLabels(ctx: any, width: number, height: number, filename: string): void {
-    // File type badge
+    // File type badge (simplified to avoid roundRect issues)
     ctx.fillStyle = 'rgba(59, 130, 246, 0.9)';
-    ctx.roundRect = function(x: number, y: number, w: number, h: number, r: number) {
-      this.beginPath();
-      this.moveTo(x + r, y);
-      this.lineTo(x + w - r, y);
-      this.quadraticCurveTo(x + w, y, x + w, y + r);
-      this.lineTo(x + w, y + h - r);
-      this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-      this.lineTo(x + r, y + h);
-      this.quadraticCurveTo(x, y + h, x, y + h - r);
-      this.lineTo(x, y + r);
-      this.quadraticCurveTo(x, y, x + r, y);
-      this.closePath();
-    };
-    
-    ctx.roundRect(width - 80, 20, 60, 25, 5);
-    ctx.fill();
+    ctx.fillRect(width - 80, 20, 60, 25);
     
     ctx.fillStyle = 'white';
     ctx.font = 'bold 12px Arial';
