@@ -97,21 +97,44 @@ export class GoogleDriveService {
     const rootFolderId = await this.ensureRootFolder();
     console.log(`Upload to root folder: ${rootFolderId}, tags: ${JSON.stringify(tags)}`);
     
-    // Upload directly to root folder (no tag-based subfolders)
+    // Create tag-based folder organization: Virt_assets → MainTag_Models → ModelName → files
     let targetParentId = rootFolderId;
-    console.log(`Uploading directly to root folder: ${targetParentId}`);
     
-    // VERIFY ROOT FOLDER ACCESS
-    try {
-      const rootCheck = await this.drive.files.get({
-        fileId: rootFolderId,
-        fields: 'id, name, owners'
-      });
-      console.log(`Root folder verified: ${rootCheck.data.name} (${rootCheck.data.id})`);
-    } catch (error) {
-      console.error('ROOT FOLDER ACCESS ERROR:', error);
-      throw new Error(`Cannot access root folder ${rootFolderId}`);
+    // If tags are provided, create category folder structure
+    if (tags && tags.length > 0) {
+      const mainTag = tags[0]; // First tag is the main category
+      const categoryFolderName = `${mainTag.charAt(0).toUpperCase() + mainTag.slice(1)}_Models`;
+      
+      try {
+        // Check if category folder exists
+        const existingFolders = await this.drive.files.list({
+          q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${categoryFolderName}'`,
+          fields: 'files(id, name)'
+        });
+        
+        if (existingFolders.data.files.length > 0) {
+          targetParentId = existingFolders.data.files[0].id;
+          console.log(`Using existing category folder: ${categoryFolderName} (${targetParentId})`);
+        } else {
+          // Create new category folder
+          const categoryFolder = await this.drive.files.create({
+            resource: {
+              name: categoryFolderName,
+              mimeType: 'application/vnd.google-apps.folder',
+              parents: [rootFolderId]
+            },
+            fields: 'id, name'
+          });
+          targetParentId = categoryFolder.data.id;
+          console.log(`Created category folder: ${categoryFolderName} (${targetParentId})`);
+        }
+      } catch (error) {
+        console.error('Failed to create category folder, using root:', error);
+        targetParentId = rootFolderId;
+      }
     }
+    
+    console.log(`Target parent for model folder: ${targetParentId}`);
     
     // Create model-specific folder structure: modelName/model.fbx and modelName/thumbnails/thumb.png
     const modelName = filename.replace(/\.[^/.]+$/, ""); // Remove extension
