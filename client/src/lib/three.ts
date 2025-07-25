@@ -19,28 +19,48 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   scene.background = new THREE.Color(0xf5f5f5);
 
   // Camera setup
-  const camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
-  camera.position.set(4, 3, 4);
+  const camera = new THREE.PerspectiveCamera(
+    75,
+    container.clientWidth / container.clientHeight,
+    0.1,
+    1000
+  );
+  camera.position.set(5, 5, 5);
+  camera.lookAt(0, 0, 0);
 
   // Renderer setup
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
-  // Import OrbitControls dynamically
+  // Import OrbitControls
   const OrbitControlsModule = await import('three/addons/controls/OrbitControls.js');
   const OrbitControls = OrbitControlsModule.OrbitControls;
   
   // Controls
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
+  controls.dampingFactor = 0.05;
+  controls.screenSpacePanning = false;
+  controls.minDistance = 1;
+  controls.maxDistance = 20;
 
-  // Simple lighting
-  scene.add(new THREE.AmbientLight(0x404040, 0.6));
-  const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-  directionalLight.position.set(1, 1, 1);
+  // Lighting setup
+  const ambientLight = new THREE.AmbientLight(0x404040, 0.8);
+  scene.add(ambientLight);
+
+  const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
+  directionalLight.position.set(10, 10, 5);
+  directionalLight.castShadow = true;
+  directionalLight.shadow.mapSize.width = 2048;
+  directionalLight.shadow.mapSize.height = 2048;
   scene.add(directionalLight);
+
+  const fillLight = new THREE.DirectionalLight(0xffffff, 0.3);
+  fillLight.position.set(-5, 5, -5);
+  scene.add(fillLight);
 
   // Load the FBX model - simple approach
   const loadModel = async () => {
@@ -78,55 +98,60 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
         blobUrl,
         (fbx: any) => {
           URL.revokeObjectURL(blobUrl);
-          console.log('FBX loaded successfully:', fbx);
           
-          // Debug: Check what's in the FBX
-          let meshCount = 0;
-          fbx.traverse((child: any) => {
-            if (child.isMesh) {
-              meshCount++;
-              console.log('Mesh found:', child.name, 'vertices:', child.geometry.attributes.position?.count);
+          // Remove any existing model
+          const toRemove = [];
+          scene.traverse((child) => {
+            if (child !== ambientLight && child !== directionalLight && child !== fillLight) {
+              toRemove.push(child);
             }
           });
-          console.log('Total meshes in FBX:', meshCount);
+          toRemove.forEach(child => scene.remove(child));
           
-          // Remove any existing models
-          scene.children = scene.children.filter(child => 
-            child.type === 'AmbientLight' || child.type === 'DirectionalLight'
-          );
-          
-          // Add model to scene
-          scene.add(fbx);
-          
-          // Get model bounds and center
+          // Get model bounds for centering
           const box = new THREE.Box3().setFromObject(fbx);
           const center = box.getCenter(new THREE.Vector3());
           const size = box.getSize(new THREE.Vector3());
           
-          console.log('Model bounds:', {
-            center: { x: center.x.toFixed(2), y: center.y.toFixed(2), z: center.z.toFixed(2) },
-            size: { x: size.x.toFixed(2), y: size.y.toFixed(2), z: size.z.toFixed(2) }
-          });
+          // Create a group to properly center the model
+          const modelGroup = new THREE.Group();
           
-          // Center model at origin
+          // Move the model so its center is at the group's origin
           fbx.position.set(-center.x, -center.y, -center.z);
           
-          // Scale model to be visible
+          // Add model to the centering group
+          modelGroup.add(fbx);
+          
+          // Position the group at world origin (0,0,0)
+          modelGroup.position.set(0, 0, 0);
+          
+          // Scale the entire group to fit viewport
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const scale = 4 / maxDim; // Increased scale for better visibility
-            fbx.scale.setScalar(scale);
-            console.log('Model scaled by factor:', scale.toFixed(3));
+            const targetSize = 3; // Target size in world units
+            const scale = targetSize / maxDim;
+            modelGroup.scale.setScalar(scale);
           }
           
-          // Position camera to view the model
-          camera.position.set(6, 4, 6);
+          // Add the centered group to scene instead of the raw fbx
+          scene.add(modelGroup);
+          
+          // Position camera for optimal viewing
+          camera.position.set(4, 3, 4);
           camera.lookAt(0, 0, 0);
+          
+          // Update controls to target center
           controls.target.set(0, 0, 0);
           controls.update();
           
-          console.log('Camera positioned at:', camera.position, 'looking at origin');
-          console.log('Model should now be visible');
+          // Enable shadows on the model
+          fbx.traverse((child: any) => {
+            if (child.isMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+            }
+          });
+          
           callbacks?.onLoad?.();
         },
         (progress: any) => {

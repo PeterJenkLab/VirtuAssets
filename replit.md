@@ -139,7 +139,7 @@ The application uses PostgreSQL with four main tables:
   - Different colors for each model ID (purple, green, yellow, orange, blue rotation)
   - Professional grid backgrounds, lighting effects, and file type badges
   - Thumbnails persist in database and show in model cards
-- **3D Preview Issues**: Authentication challenges prevent actual FBX model loading in 3D viewer
+- **3D Preview Restored**: Fixed model centering and scaling to display FBX models properly in viewer
 - **User Experience**: Beautiful, model-specific thumbnail previews that accurately represent machine types
 
 The application follows a modern full-stack architecture with clear separation of concerns, type safety throughout, and integration with Google's ecosystem for authentication and file storage.
