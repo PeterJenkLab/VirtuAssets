@@ -221,7 +221,7 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
   }
 
   return (
-    <div className="model-card bg-white rounded-lg shadow-sm border border-gray-200 cursor-pointer hover:shadow-md transition-shadow relative"
+    <div className="model-card bg-white rounded-lg shadow-sm border border-gray-300 cursor-pointer hover:shadow-md transition-shadow relative"
          onClick={onClick}>
       <div className="model-thumbnail rounded-t-lg overflow-hidden" style={{ height: '200px' }}>
         {getThumbnail()}
