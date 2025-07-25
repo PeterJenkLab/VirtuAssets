@@ -9,6 +9,7 @@ import Login from "@/pages/login";
 import Plugin from "@/pages/plugin";
 import { useAuth } from "@/hooks/useAuth";
 import { ThemeProvider } from "@/components/ui/theme-provider";
+import virtuLabLogo from "@assets/load1-01_1753460145410.png";
 
 function Router() {
   const { user, isLoading } = useAuth();
@@ -16,7 +17,13 @@ function Router() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        <div className="animate-spin h-12 w-12">
+          <img 
+            src={virtuLabLogo} 
+            alt="VirtuLab Loading" 
+            className="w-full h-full"
+          />
+        </div>
       </div>
     );
   }

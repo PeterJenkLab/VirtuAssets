@@ -243,6 +243,19 @@ The application uses PostgreSQL with four main tables:
 - **Persistent Settings**: Theme preference saved to localStorage and restored on app reload
 - **Professional UI**: Clean dropdown menu for theme selection integrated seamlessly into header
 
+### July 25, 2025 - VirtuLab Branded Loading Animations - COMPLETED
+- **Replaced All Loading Spinners**: Updated all loading wheels throughout the app with spinning VirtuLab logo
+- **App-wide Consistency**: Applied to main app loading, 3D model preview, upload progress, model card processing, and sync button
+- **Proper Asset Integration**: Used Vite asset imports for reliable image loading and bundling
+- **Professional Branding**: Maintains consistent VirtuLab visual identity across all loading states
+- **Smooth Animations**: All logos spin smoothly using CSS animations with appropriate sizing for each context
+- **Loading States Covered**: 
+  - Main app authentication loading (48x48px)
+  - 3D model viewer loading (64x64px)
+  - Upload modal thumbnail generation (16x16px)
+  - Model card processing state (32x32px)
+  - Sync button loading (16x16px)
+
 ### July 25, 2025 - Dark Theme Polish and 3D Viewer Enhancement - COMPLETED
 - **Fixed Dark Theme Contrast**: Eliminated harsh white backgrounds in dark mode for better visual harmony
 - **Enhanced Model Cards**: Updated all model card backgrounds, thumbnails, and text for proper dark mode display

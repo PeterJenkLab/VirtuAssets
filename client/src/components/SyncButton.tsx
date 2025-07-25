@@ -4,6 +4,7 @@ import { RefreshCw, CheckCircle, AlertCircle } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import virtuLabLogo from "@assets/load1-01_1753460145410.png";
 
 interface SyncResult {
   success: boolean;
@@ -63,7 +64,13 @@ export function SyncButton() {
         className="flex items-center space-x-2"
       >
         {syncMutation.isPending ? (
-          <RefreshCw className="h-4 w-4 animate-spin" />
+          <div className="animate-spin h-4 w-4">
+            <img 
+              src={virtuLabLogo} 
+              alt="VirtuLab Loading" 
+              className="w-full h-full"
+            />
+          </div>
         ) : syncMutation.isSuccess ? (
           <CheckCircle className="h-4 w-4 text-green-500" />
         ) : (
