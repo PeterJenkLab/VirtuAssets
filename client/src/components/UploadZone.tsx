@@ -199,7 +199,10 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any, o
           // Invalidate React Query cache to force fresh data fetch
           if (typeof queryClient !== 'undefined') {
             queryClient.invalidateQueries({ queryKey: ['/api/models'] });
-            console.log('Thumbnail captured successfully, cache invalidated');
+            queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
+            queryClient.refetchQueries({ queryKey: ['/api/models'] });
+            queryClient.refetchQueries({ queryKey: ['/api/assets'] });
+            console.log('Thumbnail captured successfully, all caches refreshed');
           }
           
           // Notify completion
@@ -288,8 +291,12 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
       return response.json();
     },
     onSuccess: async (uploadedModel) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/models'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
+      // Invalidate all relevant cache entries
+      await queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/models'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/assets'] });
+      console.log('Cache invalidated and queries refetched after upload');
       
       // Show progress for thumbnail generation
       setUploadProgress(prev => {
