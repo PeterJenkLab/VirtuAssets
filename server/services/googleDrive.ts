@@ -166,6 +166,12 @@ export class GoogleDriveService {
     
     console.log('File uploaded to folder:', targetParent, 'File ID:', response.data.id);
     
+    // Return file data with model folder ID
+    return {
+      ...response.data,
+      modelFolderId: modelFolderId
+    };
+    
     // CRITICAL DEBUG: Check what's actually in the root folder visible to user
     try {
       console.log(`\n=== CRITICAL DEBUG: ROOT FOLDER VISIBILITY CHECK ===`);
@@ -217,8 +223,6 @@ export class GoogleDriveService {
     } catch (debugError) {
       console.error('Critical debug failed:', debugError);
     }
-    
-    return response.data;
   }
 
   async downloadFile(fileId: string) {

@@ -25,6 +25,7 @@ export const models = pgTable("models", {
   name: text("name").notNull(),
   filename: text("filename").notNull(),
   googleFileId: text("google_file_id").notNull().unique(),
+  googleFolderId: text("google_folder_id"), // The model's container folder in Google Drive
   folderId: integer("folder_id").references(() => folders.id),
   size: integer("size").notNull(),
   mimeType: text("mime_type").notNull(),

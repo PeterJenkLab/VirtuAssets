@@ -709,6 +709,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         name: finalFilename.replace(/\.[^/.]+$/, ""),
         filename: finalFilename,
         googleFileId: googleFile.id,
+        googleFolderId: googleFile.modelFolderId, // Store the model folder ID
+        googleFolderId: googleFile.modelFolderId, // Store the model folder ID
         folderId: folderId ? parseInt(folderId) : null,
         size: req.file.size,
         mimeType: req.file.mimetype,

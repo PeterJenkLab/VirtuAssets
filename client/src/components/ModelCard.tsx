@@ -314,7 +314,10 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
           <DropdownMenuItem 
             onClick={(e) => {
               e.stopPropagation();
-              if (model.googleFileId) {
+              if (model.googleFolderId) {
+                window.open(`https://drive.google.com/drive/folders/${model.googleFolderId}`, '_blank');
+              } else if (model.googleFileId) {
+                // Fallback to file if folder ID not available
                 window.open(`https://drive.google.com/file/d/${model.googleFileId}/view`, '_blank');
               }
             }}
