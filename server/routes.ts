@@ -746,7 +746,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const { SimplePngThumbnailGenerator } = await import('./services/simplePngThumbnailGenerator');
             const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
               model.id,
-              model.filename
+              model.filename,
+              req.session.accessToken
             );
             
             await storage.updateModel(model.id, { thumbnailUrl });

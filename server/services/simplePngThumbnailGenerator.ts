@@ -103,6 +103,10 @@ export class SimplePngThumbnailGenerator {
       const thumbnailBuffer = await fs.readFile(thumbnailPath);
       const thumbnailFilename = `${modelName}_thumbnail.png`;
       
+      // Create a readable stream from the buffer
+      const { Readable } = await import('stream');
+      const thumbnailStream = Readable.from(thumbnailBuffer);
+      
       const response = await driveService.drive.files.create({
         resource: {
           name: thumbnailFilename,
@@ -110,7 +114,7 @@ export class SimplePngThumbnailGenerator {
         },
         media: {
           mimeType: 'image/png',
-          body: thumbnailBuffer
+          body: thumbnailStream
         },
         fields: 'id, name'
       });
