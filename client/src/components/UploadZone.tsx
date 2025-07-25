@@ -16,7 +16,7 @@ interface UploadZoneProps {
 interface UploadProgress {
   file: File;
   progress: number;
-  status: 'uploading' | 'completed' | 'error';
+  status: 'uploading' | 'completed' | 'error' | 'generating-thumbnail';
 }
 
 interface DuplicateInfo {
@@ -26,7 +26,7 @@ interface DuplicateInfo {
 }
 
 // Function to automatically capture thumbnails for uploaded models
-const triggerAutomaticThumbnailCapture = async (model: any) => {
+const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any) => {
   try {
     console.log(`Creating hidden 3D viewer for automatic thumbnail capture: ${model.filename}`);
     
@@ -111,8 +111,16 @@ const triggerAutomaticThumbnailCapture = async (model: any) => {
           document.body.removeChild(canvas);
           renderer.dispose();
           
-          // Refresh the models to show the new thumbnail
-          window.location.reload();
+          // Update upload progress to show completion and refresh data
+          // Invalidate React Query cache to force fresh data fetch
+          if (typeof queryClient !== 'undefined') {
+            queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+            
+            // Also force a hard refresh after a delay to ensure thumbnail shows
+            setTimeout(() => {
+              window.location.reload();
+            }, 1500);
+          }
         })
         .catch(error => {
           console.error('Failed to save automatic thumbnail:', error);
@@ -178,19 +186,30 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     onSuccess: async (uploadedModel) => {
       queryClient.invalidateQueries({ queryKey: ['/api/models'] });
       
+      // Show progress for thumbnail generation
+      setUploadProgress(prev => {
+        const updated = [...prev];
+        const modelIndex = updated.findIndex(p => p.file.name === uploadedModel.filename);
+        if (modelIndex >= 0) {
+          updated[modelIndex].status = 'generating-thumbnail';
+          updated[modelIndex].progress = 95;
+        }
+        return updated;
+      });
+      
       // If model needs thumbnail capture, trigger automatic capture
       if (uploadedModel?.needsThumbnailCapture) {
         console.log(`Starting automatic thumbnail capture for model ${uploadedModel.id}: ${uploadedModel.filename}`);
         
         // Trigger thumbnail capture by creating a hidden 3D viewer
         setTimeout(async () => {
-          await triggerAutomaticThumbnailCapture(uploadedModel);
+          await triggerAutomaticThumbnailCapture(uploadedModel, queryClient);
         }, 2000); // Wait 2 seconds for model to be fully saved
       }
       
       toast({
         title: "Upload successful",
-        description: "Your 3D model has been uploaded successfully. Thumbnail will be generated automatically.",
+        description: "Your 3D model has been uploaded successfully. Generating thumbnail...",
       });
     },
     onError: (error: any) => {
@@ -466,6 +485,12 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
                 />
                 {item.status === 'error' && (
                   <p className="text-sm text-destructive mt-1">Upload failed</p>
+                )}
+                {item.status === 'generating-thumbnail' && (
+                  <div className="flex items-center mt-2 text-xs text-muted-foreground">
+                    <div className="animate-spin w-3 h-3 border border-primary border-t-transparent rounded-full mr-2"></div>
+                    Generating 3D thumbnail...
+                  </div>
                 )}
               </div>
             ))}

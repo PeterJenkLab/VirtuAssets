@@ -70,18 +70,25 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
   const getThumbnail = () => {
     // Use the real 3D thumbnail from Google Drive
     if (model.thumbnailUrl) {
-      // Convert Google Drive URLs to direct image URLs if needed
+      // Convert Google Drive URLs to direct image URLs if needed  
       let imageUrl = model.thumbnailUrl;
-      if (imageUrl.includes('drive.google.com/uc?id=')) {
-        // URL is already in the correct format
-        imageUrl = imageUrl.replace('&export=view', '');
+      console.log('Original thumbnail URL:', imageUrl);
+      
+      if (imageUrl.includes('drive.google.com/uc')) {
+        // Extract file ID and create proper direct download link
+        const fileId = imageUrl.match(/id=([^&]+)/)?.[1];
+        if (fileId) {
+          imageUrl = `https://drive.google.com/uc?export=download&id=${fileId}`;
+        }
       } else if (imageUrl.includes('drive.google.com/file/d/')) {
-        // Convert regular Drive URL to direct image URL
+        // Convert regular Drive URL to direct download URL
         const fileId = imageUrl.match(/\/file\/d\/([^\/]+)/)?.[1];
         if (fileId) {
-          imageUrl = `https://drive.google.com/uc?id=${fileId}`;
+          imageUrl = `https://drive.google.com/uc?export=download&id=${fileId}`;
         }
       }
+      
+      console.log('Processed thumbnail URL:', imageUrl);
       
       return (
         <img 

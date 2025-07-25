@@ -681,8 +681,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         'image/png'
       );
       
-      // Create Google Drive direct link
-      const thumbnailUrl = `https://drive.google.com/uc?id=${thumbnailFile.id}&export=view`;
+      // Create Google Drive direct link with proper format for images
+      // Use drive.google.com/uc format which works better for direct image display
+      const thumbnailUrl = `https://drive.google.com/uc?export=download&id=${thumbnailFile.id}`;
       
       // Update model with thumbnail URL
       const updatedModel = await storage.updateModel(modelId, { 
