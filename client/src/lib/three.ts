@@ -74,43 +74,35 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model) {
           
           loadedModel = fbx;
           
-          // Configure model for shadows and materials
+          // Scale and position the model
+          const box = new THREE.Box3().setFromObject(fbx);
+          const center = box.getCenter(new THREE.Vector3());
+          const size = box.getSize(new THREE.Vector3());
+          
+          // Scale to fit in view
+          const maxDim = Math.max(size.x, size.y, size.z);
+          const scale = 3 / maxDim;
+          
+          fbx.scale.setScalar(scale);
+          fbx.position.copy(center).multiplyScalar(-scale);
+          
+          // Enable shadows
           fbx.traverse((child) => {
             if (child instanceof THREE.Mesh) {
               child.castShadow = true;
               child.receiveShadow = true;
-              
-              // Enhance materials if needed
-              if (child.material instanceof THREE.MeshLambertMaterial) {
-                const phongMaterial = new THREE.MeshPhongMaterial({
-                  color: child.material.color,
-                  map: child.material.map,
-                  shininess: 30
-                });
-                child.material = phongMaterial;
-              }
             }
           });
           
-          // Scale and position the model appropriately
-          const box = new THREE.Box3().setFromObject(fbx);
-          const size = box.getSize(new THREE.Vector3());
-          const maxDim = Math.max(size.x, size.y, size.z);
-          const scale = 3 / maxDim; // Scale to fit in viewport
-          fbx.scale.setScalar(scale);
-          
-          // Center the model
-          const center = box.getCenter(new THREE.Vector3());
-          fbx.position.sub(center.multiplyScalar(scale));
-          
           scene.add(fbx);
-          console.log('FBX model loaded successfully');
+          console.log('FBX model loaded successfully:', model.filename);
         },
         (progress) => {
           console.log('Loading progress:', (progress.loaded / progress.total * 100) + '%');
         },
         (error) => {
           console.error('Error loading FBX model:', error);
+          
           // Fall back to placeholder cube
           const geometry = new THREE.BoxGeometry(2, 2, 2);
           const material = new THREE.MeshPhongMaterial({ 
@@ -133,23 +125,19 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model) {
   loadModel();
 
   // Animation loop
-  function animate() {
+  const animate = () => {
     requestAnimationFrame(animate);
     controls.update();
     renderer.render(scene, camera);
-  }
-
+  };
   animate();
 
   // Handle window resize
   const handleResize = () => {
-    if (container) {
-      camera.aspect = container.clientWidth / container.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
-    }
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
   };
-
   window.addEventListener('resize', handleResize);
 
   // Cleanup function
@@ -158,36 +146,10 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model) {
     if (loadedModel) {
       scene.remove(loadedModel);
     }
-    if (container && renderer.domElement && container.contains(renderer.domElement)) {
+    renderer.dispose();
+    controls.dispose();
+    if (container && renderer.domElement) {
       container.removeChild(renderer.domElement);
     }
-    renderer.dispose();
   };
-}
-
-// Function to load FBX model (for future implementation)
-export async function loadFBXModel(modelUrl: string): Promise<THREE.Group> {
-  const loader = new FBXLoader();
-  
-  return new Promise((resolve, reject) => {
-    loader.load(
-      modelUrl,
-      (object) => {
-        object.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
-          }
-        });
-        resolve(object);
-      },
-      (progress) => {
-        console.log('Loading progress:', progress);
-      },
-      (error) => {
-        console.error('Error loading FBX model:', error);
-        reject(error);
-      }
-    );
-  });
 }

@@ -692,6 +692,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Delete model route
+  app.delete("/api/models/:id", requireAuth, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const model = await storage.getModel(id);
+      
+      if (!model) {
+        return res.status(404).json({ error: "Model not found" });
+      }
+      
+      // Delete from Google Drive
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      try {
+        await driveService.deleteFile(model.googleFileId);
+      } catch (driveError) {
+        console.warn('Warning: Failed to delete file from Google Drive:', driveError);
+        // Continue with database deletion even if Drive deletion fails
+      }
+      
+      // Delete from database
+      await storage.deleteModel(id);
+      
+      res.json({ success: true, message: "Model deleted successfully" });
+    } catch (error) {
+      console.error('Delete model error:', error);
+      res.status(500).json({ error: "Failed to delete model" });
+    }
+  });
+
   // Plugin download endpoint
   app.get("/api/plugin/download", (req, res) => {
     try {

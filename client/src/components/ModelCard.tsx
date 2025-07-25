@@ -2,6 +2,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MoreVertical, CheckCircle, Clock, Download, Star, Share, Trash2 } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import type { Model } from "@shared/schema";
 
 interface ModelCardProps {
@@ -11,10 +14,39 @@ interface ModelCardProps {
 }
 
 export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest('DELETE', `/api/models/${model.id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+      toast({
+        title: "Model Deleted",
+        description: `${model.filename} has been deleted successfully.`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Delete Failed",
+        description: error.message || "Failed to delete the model",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleDownload = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    // Download functionality
     window.open(`/api/models/${model.id}/download`, '_blank');
+  };
+
+  const handleDelete = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (confirm(`Are you sure you want to delete ${model.filename}? This action cannot be undone.`)) {
+      deleteMutation.mutate();
+    }
   };
 
   const formatFileSize = (bytes: number) => {
@@ -101,9 +133,13 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
                 <Share className="mr-2 h-4 w-4" />
                 Share
               </DropdownMenuItem>
-              <DropdownMenuItem className="text-destructive">
+              <DropdownMenuItem 
+                className="text-destructive" 
+                onClick={handleDelete}
+                disabled={deleteMutation.isPending}
+              >
                 <Trash2 className="mr-2 h-4 w-4" />
-                Delete
+                {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -149,9 +185,13 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
                 <Share className="mr-2 h-4 w-4" />
                 Share
               </DropdownMenuItem>
-              <DropdownMenuItem className="text-destructive">
+              <DropdownMenuItem 
+                className="text-destructive" 
+                onClick={handleDelete}
+                disabled={deleteMutation.isPending}
+              >
                 <Trash2 className="mr-2 h-4 w-4" />
-                Delete
+                {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
