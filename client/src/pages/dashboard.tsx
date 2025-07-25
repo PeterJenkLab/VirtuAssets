@@ -4,12 +4,14 @@ import { ModelGrid } from "@/components/ModelGrid";
 import { UploadZone } from "@/components/UploadZone";
 import { ModelPreview } from "@/components/ModelPreview";
 import { SyncButton } from "@/components/SyncButton";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Grid, List, ChevronRight, Filter, X } from "lucide-react";
+import { Grid, List, ChevronRight, Filter, X, FolderOpen } from "lucide-react";
 import type { Model, Folder, Asset } from "@shared/schema";
 
 export default function Dashboard() {
@@ -121,6 +123,31 @@ export default function Dashboard() {
     setSelectedCategory('all'); // Reset category when changing asset type
   };
 
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const reorganizeDriveMutation = useMutation({
+    mutationFn: () => apiRequest('/api/debug/reorganize-drive', {
+      method: 'POST'
+    }),
+    onSuccess: (data) => {
+      toast({
+        title: "Drive Reorganized",
+        description: `Created ${data.created?.length || 0} new folders, deleted ${data.deleted?.length || 0} empty folders`,
+      });
+      // Refresh data
+      queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Reorganization Failed",
+        description: error.message || "Failed to reorganize Google Drive structure",
+        variant: "destructive",
+      });
+    },
+  });
+
   const breadcrumbs = [
     { name: 'Library', path: null },
     // Add more breadcrumbs based on current folder path
@@ -187,6 +214,16 @@ export default function Dashboard() {
             )}
             
             <div className="flex items-center space-x-3">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => reorganizeDriveMutation.mutate()}
+                disabled={reorganizeDriveMutation.isPending}
+                className="text-xs"
+              >
+                <FolderOpen className="h-4 w-4 mr-2" />
+                {reorganizeDriveMutation.isPending ? "Organizing..." : "Organize Drive"}
+              </Button>
               <SyncButton />
               
 

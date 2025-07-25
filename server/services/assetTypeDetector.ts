@@ -102,24 +102,49 @@ function detectDesignSubCategory(filename: string, extension: string): string {
 }
 
 export function getAssetCategoryFolder(assetType: string, mainTag?: string, subCategory?: string): string {
-  // If main tag is provided, use it to create the folder name
+  // New organized structure: Main folder (by type) + sub folder (by tag)
+  const mainFolder = getMainAssetTypeFolder(assetType);
+  
   if (mainTag) {
     const capitalizedTag = mainTag.charAt(0).toUpperCase() + mainTag.slice(1);
-    
-    switch (assetType) {
-      case '3d_model':
-        return `${capitalizedTag}_Models`;
-      case 'design_asset':
-        return `${capitalizedTag}_Assets`;
-      case 'maya_project':
-      case 'unreal_project':
-        return `${capitalizedTag}_Projects`;
-      default:
-        return `${capitalizedTag}_Assets`;
-    }
+    return `${mainFolder}/${capitalizedTag}_${getAssetTypeSuffix(assetType)}`;
   }
   
-  // Fallback to automatic detection based on asset type and subcategory
+  // Fallback to subcategory-based naming within main folders
+  const subFolder = getSubFolderFromCategory(assetType, subCategory);
+  return `${mainFolder}/${subFolder}`;
+}
+
+export function getMainAssetTypeFolder(assetType: string): string {
+  switch (assetType) {
+    case '3d_model':
+      return '3D_Models';
+    case 'design_asset':
+      return 'Design_Assets';
+    case 'maya_project':
+      return 'Maya_Projects';
+    case 'unreal_project':
+      return 'Unreal_Projects';
+    default:
+      return '3D_Models';
+  }
+}
+
+function getAssetTypeSuffix(assetType: string): string {
+  switch (assetType) {
+    case '3d_model':
+      return 'Models';
+    case 'design_asset':
+      return 'Assets';
+    case 'maya_project':
+    case 'unreal_project':
+      return 'Projects';
+    default:
+      return 'Assets';
+  }
+}
+
+function getSubFolderFromCategory(assetType: string, subCategory?: string): string {
   switch (assetType) {
     case '3d_model':
       if (subCategory === 'machine') return 'Machine_Models';
@@ -131,14 +156,14 @@ export function getAssetCategoryFolder(assetType: string, mainTag?: string, subC
     case 'design_asset':
       if (subCategory === 'texture') return 'Texture_Assets';
       if (subCategory === 'ui') return 'UI_Assets';
-      if (subCategory === 'source') return 'Source_Assets';
-      return 'Design_Assets';
+      if (subCategory === 'icon') return 'Icon_Assets';
+      return 'General_Assets';
       
     case 'maya_project':
       return 'Maya_Projects';
       
     case 'unreal_project':
-      return 'Unreal_Projects';
+      return 'Unreal_Projects'; 
       
     default:
       return 'General_Assets';

@@ -364,6 +364,103 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Reorganize Google Drive structure
+  app.post("/api/debug/reorganize-drive", requireAuth, async (req: any, res) => {
+    try {
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      const rootFolderId = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2';
+      
+      // Step 1: Get all current contents
+      const currentContents = await driveService.drive.files.list({
+        q: `'${rootFolderId}' in parents`,
+        fields: 'files(id, name, mimeType)'
+      });
+      
+      console.log('Current drive contents:', currentContents.data.files?.map(f => ({ name: f.name, type: f.mimeType })));
+      
+      // Step 2: Create main asset type folders if they don't exist
+      const mainFolders = [
+        { name: '3D_Models', type: '3d_model' },
+        { name: 'Design_Assets', type: 'design_asset' },
+        { name: 'Maya_Projects', type: 'maya_project' },
+        { name: 'Unreal_Projects', type: 'unreal_project' }
+      ];
+      
+      const createdFolders = [];
+      const existingFolders = [];
+      
+      for (const folder of mainFolders) {
+        // Check if folder already exists
+        const existing = currentContents.data.files?.find(f => 
+          f.name === folder.name && f.mimeType === 'application/vnd.google-apps.folder'
+        );
+        
+        if (existing) {
+          console.log(`Main folder ${folder.name} already exists`);
+          existingFolders.push({ ...folder, id: existing.id });
+        } else {
+          // Create the main folder
+          const newFolder = await driveService.drive.files.create({
+            resource: {
+              name: folder.name,
+              mimeType: 'application/vnd.google-apps.folder',
+              parents: [rootFolderId]
+            },
+            fields: 'id, name'
+          });
+          
+          console.log(`Created main folder: ${folder.name} (ID: ${newFolder.data.id})`);
+          createdFolders.push({ ...folder, id: newFolder.data.id });
+        }
+      }
+      
+      // Step 3: Delete old folders that don't match the new structure
+      const foldersToDelete = currentContents.data.files?.filter(f => 
+        f.mimeType === 'application/vnd.google-apps.folder' && 
+        !mainFolders.some(main => main.name === f.name) &&
+        !f.name?.startsWith('uploaded_models') // Keep this for now as it might have assets
+      ) || [];
+      
+      const deletedFolders = [];
+      for (const folder of foldersToDelete) {
+        try {
+          // Before deleting, check if it has any content we should preserve
+          const folderContents = await driveService.drive.files.list({
+            q: `'${folder.id}' in parents`,
+            fields: 'files(id, name, mimeType)'
+          });
+          
+          if (folderContents.data.files && folderContents.data.files.length > 0) {
+            console.log(`Skipping deletion of ${folder.name} - contains ${folderContents.data.files.length} items`);
+            continue;
+          }
+          
+          await driveService.drive.files.delete({ fileId: folder.id });
+          console.log(`Deleted empty old folder: ${folder.name}`);
+          deletedFolders.push(folder.name);
+        } catch (error) {
+          console.error(`Failed to delete folder ${folder.name}:`, error);
+        }
+      }
+      
+      res.json({
+        success: true,
+        message: `Drive reorganized successfully`,
+        created: createdFolders.map(f => f.name),
+        existing: existingFolders.map(f => f.name),
+        deleted: deletedFolders,
+        totalMainFolders: mainFolders.length
+      });
+      
+    } catch (error) {
+      console.error('Drive reorganization error:', error);
+      res.status(500).json({ 
+        error: "Failed to reorganize drive",
+        details: error.message 
+      });
+    }
+  });
+
   // Test basic file creation in root folder
   app.post("/api/debug/test-upload", requireAuth, async (req: any, res) => {
     try {
