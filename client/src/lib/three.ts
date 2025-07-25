@@ -67,8 +67,7 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
 
   // No ground plane - clean view focused on the 3D model
 
-  // Don't add test cube - load model directly
-
+  // NO test cubes or placeholder shapes - only load real FBX model
   let loadedModel: THREE.Object3D | null = null;
 
   // Load the actual FBX model
@@ -108,7 +107,28 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
         (fbx: any) => {
           // Clean up blob URL
           URL.revokeObjectURL(blobUrl);
-          console.log('FBX loaded successfully:', fbx);
+          console.log('FBX loaded successfully! Object details:', {
+            type: fbx.type,
+            children: fbx.children.length,
+            userData: fbx.userData,
+            uuid: fbx.uuid
+          });
+          
+          // Debug: Log all child objects in the FBX
+          let meshCount = 0;
+          fbx.traverse((child: any) => {
+            if (child.isMesh) {
+              meshCount++;
+              console.log('Found mesh:', {
+                name: child.name,
+                geometry: child.geometry.type,
+                vertices: child.geometry.attributes.position?.count || 0,
+                material: child.material?.type || 'no material'
+              });
+            }
+          });
+          console.log(`Total meshes found in FBX: ${meshCount}`);
+          
           // Remove any existing model
           if (loadedModel) {
             scene.remove(loadedModel);
@@ -121,32 +141,26 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           const center = box.getCenter(new THREE.Vector3());
           const size = box.getSize(new THREE.Vector3());
           
-          console.log('Model bounds:', { center, size });
+          console.log('Model bounds (real FBX geometry):', { 
+            center: { x: center.x, y: center.y, z: center.z },
+            size: { x: size.x, y: size.y, z: size.z }
+          });
           
-          // Create a group to properly center the model
-          const modelGroup = new THREE.Group();
-          
-          // Move the model so its center is at the group's origin
+          // Add the FBX directly to scene - no additional grouping
           fbx.position.set(-center.x, -center.y, -center.z);
           
-          // Add model to the centering group
-          modelGroup.add(fbx);
-          
-          // Position the group at world origin (0,0,0)
-          modelGroup.position.set(0, 0, 0);
-          
-          // Scale the entire group to fit viewport
+          // Scale the model to fit viewport
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const targetSize = 3; // Target size in world units
+            const targetSize = 3;
             const scale = targetSize / maxDim;
-            modelGroup.scale.setScalar(scale);
-            console.log('Applied scale:', scale);
+            fbx.scale.setScalar(scale);
+            console.log('Applied scale to FBX:', scale);
           }
           
-          // Add the centered group to scene instead of the raw fbx
-          scene.add(modelGroup);
-          loadedModel = modelGroup;
+          // Add the FBX directly to the scene
+          scene.add(fbx);
+          loadedModel = fbx;
           
           // Position camera for optimal viewing
           camera.position.set(4, 3, 4);
@@ -156,18 +170,21 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           controls.target.set(0, 0, 0);
           controls.update();
           
-          console.log('Model centered at origin:', modelGroup.position);
+          console.log('REAL FBX MODEL ADDED TO SCENE - should be visible now!');
           
           // Enable shadows on the model
           fbx.traverse((child: any) => {
             if (child.isMesh) {
               child.castShadow = true;
               child.receiveShadow = true;
+              // Ensure material is visible
+              if (child.material) {
+                child.material.needsUpdate = true;
+              }
             }
           });
           
-          // Model was already added to scene in the centering logic above
-          console.log('FBX model loaded and centered successfully:', model.filename);
+          console.log('FBX model with', meshCount, 'meshes loaded and positioned at origin');
           callbacks?.onLoad?.();
         },
         (progress: any) => {
@@ -199,9 +216,12 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
     controls.update();
     renderer.render(scene, camera);
     
-    // Log first few frames for debugging
-    if (frameCount < 3) {
-      console.log(`Frame ${frameCount}: rendering scene with ${scene.children.length} children`);
+    // Log first few frames for debugging - track what's actually in the scene
+    if (frameCount < 5) {
+      console.log(`Frame ${frameCount}: rendering scene with ${scene.children.length} children:`);
+      scene.children.forEach((child, index) => {
+        console.log(`  Child ${index}: ${child.type} (${child.constructor.name}) - visible: ${child.visible}`);
+      });
       frameCount++;
     }
   };
