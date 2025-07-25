@@ -29,9 +29,10 @@ const navigationItems = [
 interface SidebarProps {
   onCategorySelect?: (category: string) => void;
   selectedCategory?: string;
+  onUploadToggle?: () => void;
 }
 
-export function Sidebar({ onCategorySelect, selectedCategory = 'all' }: SidebarProps) {
+export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadToggle }: SidebarProps) {
   const [location] = useLocation();
 
   // Get all models to extract categories
@@ -56,6 +57,7 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all' }: SidebarP
             <Button 
               className="w-full justify-start bg-white/20 hover:bg-white/30 text-white dark:text-gray-100 border-0"
               size="lg"
+              onClick={onUploadToggle}
             >
               <CloudUpload className="mr-3 h-5 w-5" />
               Upload Models

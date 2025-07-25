@@ -6,9 +6,10 @@ interface LayoutProps {
   onSearch: (query: string) => void;
   onCategorySelect?: (category: string) => void;
   selectedCategory?: string;
+  onUploadToggle?: () => void;
 }
 
-export function Layout({ children, onSearch, onCategorySelect, selectedCategory }: LayoutProps) {
+export function Layout({ children, onSearch, onCategorySelect, selectedCategory, onUploadToggle }: LayoutProps) {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Header onSearch={onSearch} />
@@ -16,6 +17,7 @@ export function Layout({ children, onSearch, onCategorySelect, selectedCategory 
         <Sidebar 
           onCategorySelect={onCategorySelect}
           selectedCategory={selectedCategory}
+          onUploadToggle={onUploadToggle}
         />
         <main className="flex-1 overflow-y-auto">
           {children}

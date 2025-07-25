@@ -19,6 +19,7 @@ export default function Dashboard() {
   const [sortBy, setSortBy] = useState('name');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [showUploadZone, setShowUploadZone] = useState(false);
 
   const { data: folders = [], isLoading: foldersLoading } = useQuery<Folder[]>({
     queryKey: ['/api/folders', currentFolderId],
@@ -77,6 +78,7 @@ export default function Dashboard() {
       onSearch={handleSearch}
       onCategorySelect={handleTagClick}
       selectedCategory={selectedCategory}
+      onUploadToggle={handleUploadToggle}
     >
       <div className="h-full flex flex-col">
         {/* Breadcrumb & Actions */}
@@ -187,8 +189,12 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Upload Zone */}
-        <UploadZone currentFolderId={currentFolderId} />
+        {/* Upload Zone - Only show when toggled */}
+        {showUploadZone && (
+          <div className="p-6">
+            <UploadZone currentFolderId={currentFolderId} />
+          </div>
+        )}
 
         {/* Filter Stats */}
         {selectedCategory !== 'all' && (
