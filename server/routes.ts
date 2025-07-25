@@ -259,6 +259,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(req.user);
   });
 
+  // Google Drive info route
+  app.get("/api/drive/info", requireAuth, async (req: any, res) => {
+    try {
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      
+      // Get user's drive root folder info
+      const rootFiles = await driveService.listFiles();
+      const appFolders = rootFiles.filter((file: any) => 
+        file.name.includes('3D Model Library') || file.mimeType === 'application/vnd.google-apps.folder'
+      );
+      
+      res.json({
+        message: "Files are stored in your Google Drive",
+        googleDriveUrl: "https://drive.google.com",
+        rootFolders: appFolders.slice(0, 5), // Show first 5 folders
+        instructions: [
+          "Open Google Drive in your browser",
+          "Look for '3D Model Library' folder or folders created by this app",
+          "All uploaded 3D models are stored as files in Google Drive",
+          "You can access, download, and share them from Google Drive"
+        ]
+      });
+    } catch (error) {
+      console.error('Drive info error:', error);
+      res.status(500).json({ error: "Failed to get Google Drive info" });
+    }
+  });
+
   // Folder routes
   app.get("/api/folders", requireAuth, async (req: any, res) => {
     try {
