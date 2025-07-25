@@ -35,13 +35,12 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
 
   // Camera setup
   const camera = new THREE.PerspectiveCamera(
-    45, // Good FOV for viewing models
+    50, // Slightly narrower FOV for better perspective
     container.clientWidth / container.clientHeight,
     0.1,
     1000
   );
-  // Initial camera position - will be adjusted after model loads
-  camera.position.set(3, 3, 3);
+  camera.position.set(5, 5, 5);
   camera.lookAt(0, 0, 0);
 
   // Enhanced renderer setup
@@ -74,8 +73,8 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
   controls.screenSpacePanning = false;
-  controls.minDistance = 2;
-  controls.maxDistance = 30; // Allow zooming further out for large models
+  controls.minDistance = 1;
+  controls.maxDistance = 20;
 
   // Professional Sketchfab-style lighting setup
   
@@ -181,10 +180,10 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Position the group at world origin (0,0,0)
           modelGroup.position.set(0, 0, 0);
           
-          // Scale the entire group to fit nicely in viewport
+          // Scale the entire group to fill viewport more
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const targetSize = 4; // Target size to fit in viewport
+            const targetSize = 5; // Larger target size to fill more of the viewport
             const scale = targetSize / maxDim;
             modelGroup.scale.setScalar(scale);
           }
@@ -192,13 +191,8 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Add the centered group to scene instead of the raw fbx
           scene.add(modelGroup);
           
-          // Dynamic camera positioning based on model dimensions
-          const scaledSize = size.clone().multiplyScalar(modelGroup.scale.x);
-          const distance = Math.max(scaledSize.x, scaledSize.y, scaledSize.z) * 1.5; // 1.5x the model size
-          const cameraDistance = Math.max(distance, 6); // Minimum distance of 6 units
-          
-          // Position camera at optimal distance with good angle
-          camera.position.set(cameraDistance * 0.8, cameraDistance * 0.6, cameraDistance * 0.8);
+          // Position camera closer for better fill
+          camera.position.set(3, 2.5, 3);
           camera.lookAt(0, 0, 0);
           
           // Update controls to target center
