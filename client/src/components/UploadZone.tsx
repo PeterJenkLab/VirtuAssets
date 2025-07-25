@@ -17,6 +17,7 @@ interface UploadProgress {
   file: File;
   progress: number;
   status: 'uploading' | 'completed' | 'error' | 'generating-thumbnail';
+  modelId?: number;
 }
 
 interface DuplicateInfo {
@@ -26,7 +27,7 @@ interface DuplicateInfo {
 }
 
 // Function to automatically capture thumbnails for uploaded models
-const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any) => {
+const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any, onComplete?: (success: boolean) => void) => {
   try {
     console.log(`Creating hidden 3D viewer for automatic thumbnail capture: ${model.filename}`);
     
@@ -148,11 +149,21 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any) =
             queryClient.invalidateQueries({ queryKey: ['/api/models'] });
             console.log('Thumbnail captured successfully, cache invalidated');
           }
+          
+          // Notify completion
+          if (onComplete) {
+            onComplete(true);
+          }
         })
         .catch(error => {
           console.error('Failed to save automatic thumbnail:', error);
           document.body.removeChild(canvas);
           renderer.dispose();
+          
+          // Notify completion (failed)
+          if (onComplete) {
+            onComplete(false);
+          }
         });
       }, 1500); // Give more time for scene setup and rendering
       
@@ -228,9 +239,23 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
       if (uploadedModel?.needsThumbnailCapture) {
         console.log(`Starting automatic thumbnail capture for model ${uploadedModel.id}: ${uploadedModel.filename}`);
         
+        // Update status to show thumbnail generation
+        setUploadProgress(prev => prev.map(p => 
+          p.file.name === file.name 
+            ? { ...p, status: 'generating-thumbnail' as const, modelId: uploadedModel.id }
+            : p
+        ));
+        
         // Trigger thumbnail capture by creating a hidden 3D viewer
         setTimeout(async () => {
-          await triggerAutomaticThumbnailCapture(uploadedModel, queryClient);
+          await triggerAutomaticThumbnailCapture(uploadedModel, queryClient, (success: boolean) => {
+            // Update status when thumbnail generation completes
+            setUploadProgress(prev => prev.map(p => 
+              p.file.name === file.name 
+                ? { ...p, status: 'completed' as const }
+                : p
+            ));
+          });
         }, 2000); // Wait 2 seconds for model to be fully saved
       }
       

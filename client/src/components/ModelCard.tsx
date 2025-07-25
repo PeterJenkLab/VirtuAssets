@@ -68,6 +68,24 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
   };
 
   const getThumbnail = () => {
+    // Check if this model is recently uploaded and might be generating a thumbnail
+    const isGeneratingThumbnail = !model.thumbnailUrl && 
+      model.createdAt && 
+      (new Date().getTime() - new Date(model.createdAt).getTime()) < 300000; // Less than 5 minutes old
+    
+    if (isGeneratingThumbnail) {
+      return (
+        <div className="w-full h-full bg-gradient-to-br from-blue-50 to-purple-50 flex flex-col items-center justify-center relative">
+          <div className="animate-spin w-8 h-8 border-3 border-blue-500 border-t-transparent rounded-full mb-3"></div>
+          <div className="text-sm font-medium text-blue-700 mb-1">Generating Preview</div>
+          <div className="text-xs text-blue-600 text-center px-2">Creating 3D thumbnail...</div>
+          <div className="absolute top-2 right-2 bg-blue-100 rounded px-2 py-1">
+            <div className="text-xs text-blue-600 font-medium">Processing</div>
+          </div>
+        </div>
+      );
+    }
+    
     // Use the real 3D thumbnail from Google Drive
     if (model.thumbnailUrl) {
       // Convert Google Drive URLs to direct image URLs if needed  
