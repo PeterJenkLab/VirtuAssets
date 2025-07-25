@@ -11,9 +11,10 @@ interface ModelCardProps {
   model: Model;
   viewMode: 'grid' | 'list';
   onClick: () => void;
+  onTagClick?: (tag: string) => void;
 }
 
-export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
+export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardProps) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -180,9 +181,32 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
         </div>
         <div className="flex-1 min-w-0">
           <h3 className="font-medium text-foreground truncate">{model.name}</h3>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground mb-1">
             {formatFileSize(model.size)} • {model.createdAt && new Date(model.createdAt).toLocaleDateString()}
           </p>
+          {/* Tags for list view */}
+          {model.tags && model.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {model.tags.slice(0, 2).map(tag => (
+                <Badge 
+                  key={tag} 
+                  variant="outline" 
+                  className="text-xs py-0 px-1 cursor-pointer hover:bg-primary hover:text-primary-foreground transition-colors"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onTagClick?.(tag);
+                  }}
+                >
+                  {tag}
+                </Badge>
+              ))}
+              {model.tags.length > 2 && (
+                <Badge variant="outline" className="text-xs py-0 px-1">
+                  +{model.tags.length - 2}
+                </Badge>
+              )}
+            </div>
+          )}
         </div>
         <div className="flex items-center space-x-2">
           {getStatusBadge()}
@@ -236,7 +260,15 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
         {model.tags && model.tags.length > 0 && (
           <div className="flex flex-wrap gap-1 mb-3">
             {model.tags.slice(0, 3).map(tag => (
-              <Badge key={tag} variant="outline" className="text-xs py-0 px-1">
+              <Badge 
+                key={tag} 
+                variant="outline" 
+                className="text-xs py-0 px-1 cursor-pointer hover:bg-primary hover:text-primary-foreground transition-colors"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onTagClick?.(tag);
+                }}
+              >
                 {tag}
               </Badge>
             ))}

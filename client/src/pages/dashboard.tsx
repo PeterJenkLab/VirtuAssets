@@ -59,6 +59,10 @@ export default function Dashboard() {
     setSelectedModel(model);
   };
 
+  const handleTagClick = (tag: string) => {
+    setSelectedCategory(tag);
+  };
+
   const handleSearch = (query: string) => {
     setSearchQuery(query);
   };
@@ -203,6 +207,7 @@ export default function Dashboard() {
             isLoading={foldersLoading || modelsLoading}
             onFolderClick={handleFolderClick}
             onModelClick={handleModelClick}
+            onTagClick={handleTagClick}
           />
         </div>
       </div>

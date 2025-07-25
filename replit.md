@@ -210,4 +210,13 @@ The application uses PostgreSQL with four main tables:
 - **Example Structure**: Virt_assets/Vehicle_Models/crane_22/crane_22.fbx + thumbnails/
 - **Efficient Organization**: Makes finding models by category much easier in Google Drive
 
+### July 25, 2025 - Clickable Tag System - COMPLETED
+- **Interactive Tags**: All tags on model cards are now clickable for instant category filtering
+- **Visual Feedback**: Tags have hover effects showing they're clickable (color change on hover)
+- **Smart Click Handling**: Tag clicks don't trigger model card click, only filter by that tag
+- **Grid and List Views**: Clickable tags work in both grid view (3 tags max) and list view (2 tags max)
+- **Immediate Filtering**: Clicking a tag instantly filters the dashboard to show only models with that tag
+- **Enhanced UX**: Users can quickly explore related models by clicking tags without using the dropdown filter
+- **Professional Styling**: Hover effects with primary color transition for clear interaction feedback
+
 The application follows a modern full-stack architecture with clear separation of concerns, type safety throughout, and integration with Google's ecosystem for authentication and file storage.
