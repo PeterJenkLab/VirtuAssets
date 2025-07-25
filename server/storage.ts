@@ -1,6 +1,6 @@
 import { users, folders, models, sessions, type User, type InsertUser, type Folder, type InsertFolder, type Model, type InsertModel, type Session, type InsertSession } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, ilike, or } from "drizzle-orm";
+import { eq, and, ilike, or, isNull } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -267,7 +267,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getModelsByFolder(folderId: number | null): Promise<Model[]> {
-    return await db.select().from(models).where(eq(models.folderId, folderId));
+    if (folderId === null) {
+      return await db.select().from(models).where(isNull(models.folderId));
+    } else {
+      return await db.select().from(models).where(eq(models.folderId, folderId));
+    }
   }
 
   async searchModels(query: string): Promise<Model[]> {
