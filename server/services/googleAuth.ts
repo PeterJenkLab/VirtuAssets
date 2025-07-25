@@ -17,6 +17,9 @@ export function getAuthUrl() {
     'https://www.googleapis.com/auth/drive'
   ];
 
+  console.log('OAuth Config - Client ID:', CLIENT_ID?.substring(0, 20) + '...');
+  console.log('OAuth Config - Redirect URI:', REDIRECT_URI);
+
   return oauth2Client.generateAuthUrl({
     access_type: 'offline',
     scope: scopes,
