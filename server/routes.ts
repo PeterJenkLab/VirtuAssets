@@ -693,22 +693,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stream route for 3D model preview (returns file stream for Three.js)
-  app.get("/api/models/:id/stream", requireAuth, async (req: any, res) => {
+  app.get("/api/models/:id/stream", async (req: any, res) => {
+    // Check authentication manually for better error handling
+    if (!req.isAuthenticated()) {
+      console.log('Stream request not authenticated');
+      return res.status(401).json({ error: "Authentication required for 3D model streaming" });
+    }
     try {
       const id = parseInt(req.params.id);
+      console.log(`Stream request for model ${id} from user:`, req.user?.id);
+      
       const model = await storage.getModel(id);
       
       if (!model) {
+        console.log(`Model ${id} not found in database`);
         return res.status(404).json({ error: "Model not found" });
       }
 
+      if (!req.session.accessToken) {
+        console.log('No access token in session');
+        return res.status(401).json({ error: "No access token available" });
+      }
+
       const driveService = new GoogleDriveService(req.session.accessToken);
+      
+      console.log(`Fetching model ${id} (${model.filename}) from Google Drive ID: ${model.googleFileId}`);
       
       // Get file stream from Google Drive
       const response = await driveService.drive.files.get({
         fileId: model.googleFileId,
         alt: 'media'
       }, { responseType: 'stream' });
+      
+      console.log('Google Drive stream response received');
       
       // Set appropriate headers for FBX files
       res.setHeader('Content-Type', 'application/octet-stream');

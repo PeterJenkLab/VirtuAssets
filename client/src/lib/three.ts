@@ -67,18 +67,7 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
 
   // No ground plane - clean view focused on the 3D model
 
-  // Add a visible test cube at startup
-  const testGeometry = new THREE.BoxGeometry(2, 2, 2);
-  const testMaterial = new THREE.MeshPhongMaterial({ 
-    color: 0x00ff00,
-    transparent: false,
-    opacity: 1.0
-  });
-  const testCube = new THREE.Mesh(testGeometry, testMaterial);
-  testCube.position.set(0, 0, 0);
-  scene.add(testCube);
-  console.log('Test cube added to scene at position:', testCube.position);
-  console.log('Scene children count:', scene.children.length);
+  // Don't add test cube - load model directly
 
   let loadedModel: THREE.Object3D | null = null;
 
@@ -101,7 +90,12 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
         }
       });
       
+      console.log('Model fetch response:', response.status, response.statusText);
+      
       if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('Authentication required - please refresh the page and try again');
+        }
         throw new Error(`Failed to load model: ${response.status} ${response.statusText}`);
       }
       
@@ -115,8 +109,7 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Clean up blob URL
           URL.revokeObjectURL(blobUrl);
           console.log('FBX loaded successfully:', fbx);
-          // Remove test cube and any existing model
-          scene.remove(testCube);
+          // Remove any existing model
           if (loadedModel) {
             scene.remove(loadedModel);
           }
@@ -184,35 +177,15 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           }
         },
         (error: any) => {
+          // Clean up blob URL on error
+          URL.revokeObjectURL(blobUrl);
           console.error('Error loading FBX model:', error);
-          callbacks?.onError?.(`Failed to load FBX file: ${error.message || 'Unknown error'}`);
-          
-          // Create a visible fallback cube
-          const geometry = new THREE.BoxGeometry(2, 2, 2);
-          const material = new THREE.MeshPhongMaterial({ 
-            color: 0xff4444, // Red for error visibility
-            shininess: 100
-          });
-          const cube = new THREE.Mesh(geometry, material);
-          cube.position.set(0, 0, 0);
-          cube.castShadow = true;
-          cube.receiveShadow = true;
-          scene.add(cube);
-          loadedModel = cube;
-          
-          // Position camera to see the error cube
-          camera.position.set(3, 3, 3);
-          camera.lookAt(0, 0, 0);
-          controls.target.set(0, 0, 0);
-          controls.update();
-          
-          console.log('Error cube created and positioned');
-          callbacks?.onLoad?.();
+          callbacks?.onError?.(`Failed to load 3D model: ${error.message || 'Unknown error'}`);
         }
       );
     } catch (error: any) {
       console.error('Failed to load model:', error);
-      callbacks?.onError?.(`Failed to initialize model loader: ${error.message}`);
+      callbacks?.onError?.(`Authentication or loading error: ${error.message}`);
     }
   };
 

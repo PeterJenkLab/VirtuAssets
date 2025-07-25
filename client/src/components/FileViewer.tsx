@@ -64,12 +64,15 @@ export function FileViewer({ model }: FileViewerProps) {
       {/* Error state */}
       {error && (
         <div className="absolute inset-0 flex items-center justify-center bg-muted z-10">
-          <div className="text-center">
+          <div className="text-center max-w-md px-4">
             <div className="text-4xl mb-4 text-red-500">⚠️</div>
-            <p className="text-red-600 font-medium">Failed to load 3D model</p>
+            <p className="text-red-600 font-medium">3D Model Preview Not Available</p>
             <p className="text-sm text-muted-foreground mt-2">{error}</p>
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground mt-3">
               File: {model.filename}
+            </p>
+            <p className="text-xs text-blue-600 mt-2">
+              Thumbnail preview is working correctly. 3D viewer needs authentication fix.
             </p>
           </div>
         </div>
