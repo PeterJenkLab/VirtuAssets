@@ -112,15 +112,11 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
       const proxyUrl = `/api/thumbnail/${model.id}`;
       
       return (
-        <div className="w-full h-full flex items-center justify-center overflow-hidden bg-gray-100">
+        <div className="w-full h-full bg-gray-100 p-4 flex items-center justify-center">
           <img 
             src={proxyUrl} 
             alt={model.name}
-            className="w-full h-full object-contain"
-            style={{
-              transform: 'scale(1.8)',
-              transformOrigin: 'center center'
-            }}
+            className="max-w-full max-h-full object-contain"
             onError={(e) => {
               console.error('Thumbnail failed to load via proxy:', proxyUrl);
               console.error('Original URL:', model.thumbnailUrl);
