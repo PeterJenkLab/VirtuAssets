@@ -97,12 +97,13 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
         <img 
           src={proxyUrl} 
           alt={model.name}
-          className="w-full h-full object-cover bg-gray-50"
+          className="w-full h-full object-contain bg-gradient-to-br from-gray-50 to-gray-100"
           style={{ 
             display: 'block', 
             width: '100%',
             height: '100%',
-            objectFit: 'cover'
+            objectFit: 'contain',
+            padding: '8px'
           }}
           onError={(e) => {
             console.error('Thumbnail failed to load via proxy:', proxyUrl);
@@ -195,7 +196,7 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
   }
 
   return (
-    <div className="model-card bg-surface rounded-lg shadow-sm border border-border cursor-pointer"
+    <div className="model-card bg-surface rounded-lg shadow-sm border border-border cursor-pointer hover:shadow-md transition-shadow"
          onClick={onClick}>
       <div className="model-thumbnail rounded-t-lg relative overflow-hidden group" style={{ height: '200px' }}>
         {getThumbnail()}
@@ -211,7 +212,14 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
           {formatFileSize(model.size)} • {model.createdAt && new Date(model.createdAt).toLocaleDateString()}
         </p>
         <div className="flex items-center justify-between">
-          {getStatusBadge()}
+          <div className="flex items-center gap-2">
+            {getStatusBadge()}
+            {model.thumbnailUrl && (
+              <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">
+                3D Preview
+              </Badge>
+            )}
+          </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" onClick={(e) => e.stopPropagation()}>

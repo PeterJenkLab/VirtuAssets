@@ -146,11 +146,7 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any) =
           // Invalidate React Query cache to force fresh data fetch
           if (typeof queryClient !== 'undefined') {
             queryClient.invalidateQueries({ queryKey: ['/api/models'] });
-            
-            // Also force a hard refresh after a delay to ensure thumbnail shows
-            setTimeout(() => {
-              window.location.reload();
-            }, 1500);
+            console.log('Thumbnail captured successfully, cache invalidated');
           }
         })
         .catch(error => {
