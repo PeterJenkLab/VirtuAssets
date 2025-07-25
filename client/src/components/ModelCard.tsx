@@ -221,9 +221,16 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
                 <Download className="mr-2 h-4 w-4" />
                 Download
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem 
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (model.googleDriveFileId) {
+                    window.open(`https://drive.google.com/file/d/${model.googleDriveFileId}/view`, '_blank');
+                  }
+                }}
+              >
                 <Star className="mr-2 h-4 w-4" />
-                Add to Favorites
+                View in Google Drive
               </DropdownMenuItem>
               <DropdownMenuItem>
                 <Share className="mr-2 h-4 w-4" />
@@ -304,9 +311,16 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
             <Download className="mr-2 h-4 w-4" />
             Download
           </DropdownMenuItem>
-          <DropdownMenuItem>
+          <DropdownMenuItem 
+            onClick={(e) => {
+              e.stopPropagation();
+              if (model.googleDriveFileId) {
+                window.open(`https://drive.google.com/file/d/${model.googleDriveFileId}/view`, '_blank');
+              }
+            }}
+          >
             <Star className="mr-2 h-4 w-4" />
-            Add to Favorites
+            View in Google Drive
           </DropdownMenuItem>
           <DropdownMenuItem>
             <Share className="mr-2 h-4 w-4" />
