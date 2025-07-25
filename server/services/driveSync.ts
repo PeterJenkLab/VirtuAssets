@@ -1,6 +1,9 @@
 import { google } from 'googleapis';
 import { storage } from '../storage';
+import { SimpleThumbnailGenerator } from './simpleThumbnailGenerator';
 import type { InsertModel } from '@shared/schema';
+import path from 'path';
+import fs from 'fs/promises';
 
 const SHARED_FOLDER_ID = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2';
 
@@ -130,7 +133,10 @@ export class DriveSync {
       textureCount: null
     };
 
-    await storage.createModel(insertModel);
+    const createdModel = await storage.createModel(insertModel);
+    
+    // Generate thumbnail for the new model
+    await this.generateThumbnailForModel(createdModel);
   }
 
   /**
@@ -144,7 +150,12 @@ export class DriveSync {
       mimeType: driveFile.mimeType || 'application/octet-stream'
     };
 
-    await storage.updateModel(modelId, updateData);
+    const updatedModel = await storage.updateModel(modelId, updateData);
+    
+    // Regenerate thumbnail for updated model
+    if (updatedModel) {
+      await this.generateThumbnailForModel(updatedModel);
+    }
   }
 
   /**
@@ -155,6 +166,31 @@ export class DriveSync {
       dbModel.filename !== driveFile.name ||
       dbModel.size !== parseInt(driveFile.size)
     );
+  }
+
+  /**
+   * Generate thumbnail for a model
+   */
+  private async generateThumbnailForModel(model: any): Promise<void> {
+    try {
+      // Generate simple fallback thumbnail (faster and more reliable)
+      const thumbnailPath = path.join(process.cwd(), 'public', 'thumbnails', `${model.id}.png`);
+      
+      await SimpleThumbnailGenerator.generateFallbackThumbnail(
+        model.id, 
+        model.filename, 
+        thumbnailPath
+      );
+      
+      // Update model with thumbnail URL
+      const thumbnailUrl = `/thumbnails/${model.id}.png`;
+      await storage.updateModel(model.id, { thumbnailUrl });
+      
+      console.log(`Generated thumbnail for model: ${model.filename}`);
+      
+    } catch (error) {
+      console.error(`Failed to generate thumbnail for model ${model.filename}:`, error);
+    }
   }
 }
 
