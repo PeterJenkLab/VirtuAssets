@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { Layout } from "@/components/Layout";
 import { ModelGrid } from "@/components/ModelGrid";
 import { UploadZone } from "@/components/UploadZone";
-import { AssetPreview } from "@/components/AssetPreview";
+import { ModelPreview } from "@/components/ModelPreview";
 import { SyncButton } from "@/components/SyncButton";
 import { useQuery } from "@tanstack/react-query";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
@@ -259,9 +259,9 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Asset Preview Modal */}
+      {/* Model Preview Modal */}
       {selectedModel && (
-        <AssetPreview 
+        <ModelPreview 
           model={selectedModel}
           onClose={() => setSelectedModel(null)}
         />

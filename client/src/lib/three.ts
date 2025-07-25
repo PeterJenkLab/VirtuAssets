@@ -60,7 +60,7 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   renderer.toneMappingExposure = 1.2;
   
   // Enable physically based rendering (updated for newer Three.js)
-  // Note: useLegacyLights was removed in newer Three.js versions
+  renderer.useLegacyLights = false;
   
   container.appendChild(renderer.domElement);
 
@@ -180,10 +180,10 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Position the group at world origin (0,0,0)
           modelGroup.position.set(0, 0, 0);
           
-          // Scale the model (DO NOT CHANGE - this was working before)
+          // Scale the entire group to fill viewport more
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const targetSize = 3; // Original working scale
+            const targetSize = 5; // Larger target size to fill more of the viewport
             const scale = targetSize / maxDim;
             modelGroup.scale.setScalar(scale);
           }
@@ -191,8 +191,8 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Add the centered group to scene instead of the raw fbx
           scene.add(modelGroup);
           
-          // Position camera (DO NOT CHANGE - this was working before)
-          camera.position.set(5, 3, 5);
+          // Position camera closer for better fill
+          camera.position.set(3, 2.5, 3);
           camera.lookAt(0, 0, 0);
           
           // Update controls to target center
@@ -228,7 +228,7 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
                       metalness: 0.1
                     });
                     child.material = Array.isArray(child.material) 
-                      ? child.material.map((m: any) => m === mat ? newMat : m)
+                      ? child.material.map(m => m === mat ? newMat : m)
                       : newMat;
                   }
                   

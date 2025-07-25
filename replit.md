@@ -315,29 +315,4 @@ The application uses PostgreSQL with four main tables:
 - **User Feedback**: Updated deletion confirmation message to clearly indicate folder deletion
 - **Legacy Support**: Maintained backward compatibility with existing model deletion routes
 
-### July 25, 2025 - Smart Asset Preview System - COMPLETED
-- **Asset Type Detection**: System now automatically detects asset types (3D models, design assets, project files) and shows appropriate viewers
-- **Professional Image Viewer**: Created dedicated ImageViewer component with zoom controls, pan functionality, and fullscreen mode
-- **Enhanced User Experience**: Image assets now open with proper zoom options (150%, 200%, 500%) and pan-and-drag functionality
-- **Multi-Format Support**: Image viewer supports PNG, JPG, PSD, AI and other design asset formats with proper preview
-- **Smart Preview Selection**: 3D models use Three.js viewer, images use zoom viewer, projects show download option
-- **Unified AssetPreview**: Single preview modal that adapts interface based on asset type with appropriate controls and metadata
-- **User Requested**: Fixed issue where image assets were incorrectly trying to display in 3D model viewer
-
-### July 25, 2025 - Image Thumbnail Optimization - COMPLETED
-- **Direct Image Thumbnails**: Design assets now use the actual image file as thumbnail instead of generating 3D previews
-- **Automatic Thumbnail Assignment**: When uploading PNG, JPG, PSD, AI files, thumbnailUrl is immediately set to the image file
-- **Smart Asset Detection**: ModelCard component detects asset type and shows images directly without 3D processing
-- **Eliminated Processing Delay**: Image assets no longer show "Generating 3D thumbnail" since they use the image itself
-- **Fallback System**: Proper SVG fallbacks for images that fail to load with asset-specific icons
-- **User Requested**: Fixed issue where image uploads showed unnecessary 3D thumbnail generation process
-
-### July 25, 2025 - Fixed 3D Viewer Cropping Issue - COMPLETED
-- **Fixed Container Height**: Increased 3D viewer container from 60vh to 70vh to prevent model cropping
-- **Restored Camera Position**: Kept original working camera position (5, 3, 5) without modifications
-- **Full Model Display**: Crane model now displays completely without bottom cutoff
-- **Authentication Restored**: Google OAuth session working properly for 3D model streaming
-- **User Confirmed**: 3D viewer now shows full models with proper space and controls visible
-- **Root Cause**: Container height constraint was causing Three.js renderer to crop models
-
 The application follows a modern full-stack architecture with clear separation of concerns, type safety throughout, and integration with Google's ecosystem for authentication and file storage.

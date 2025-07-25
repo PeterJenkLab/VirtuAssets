@@ -119,7 +119,7 @@ export function FileViewer({ model }: FileViewerProps) {
   };
 
   return (
-    <div ref={containerRef} className="w-full h-full relative overflow-visible">
+    <div ref={containerRef} className="w-full h-full relative">
       {/* Loading overlay */}
       {isLoading && (
         <div className="absolute inset-0 flex items-center justify-center bg-muted z-10">

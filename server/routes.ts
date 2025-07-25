@@ -1059,22 +1059,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         thumbnailUrl: null
       });
       
-      // For design assets (images), set the thumbnail URL to the file itself
-      let finalAsset = asset;
-      if (assetTypeInfo.assetType === 'design_asset') {
-        const thumbnailUrl = `https://drive.google.com/uc?export=download&id=${googleFile.id}`;
-        finalAsset = await storage.updateAsset(asset.id, { thumbnailUrl });
-        console.log(`${assetTypeInfo.assetType} uploaded successfully: ${finalFilename} - Using image as thumbnail`);
-      } else {
-        const needsThumbnailCapture = assetTypeInfo.assetType === '3d_model';
-        console.log(`${assetTypeInfo.assetType} uploaded successfully: ${finalFilename}${needsThumbnailCapture ? ' - 3D thumbnail will be captured when viewed' : ''}`);
-      }
+      const needsThumbnailCapture = assetTypeInfo.assetType === '3d_model';
+      console.log(`${assetTypeInfo.assetType} uploaded successfully: ${finalFilename}${needsThumbnailCapture ? ' - 3D thumbnail will be captured when viewed' : ''}`);
       
       // Return asset with type info and thumbnail flag
       res.json({
-        ...finalAsset,
+        ...asset,
         assetTypeInfo,
-        needsThumbnailCapture: assetTypeInfo.assetType === '3d_model'
+        needsThumbnailCapture
       });
     } catch (error: any) {
       console.error('Upload asset error:', error);
