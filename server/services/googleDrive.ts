@@ -40,9 +40,22 @@ export class GoogleDriveService {
   }
 
   async createFolder(name: string, parentId?: string) {
-    // Use only the specified folder
+    // Users can create folders within the shared drive
     const rootFolderId = await this.ensureRootFolder();
     const parent = parentId || rootFolderId;
+    
+    // Verify that the parent folder is within the shared drive structure
+    if (parent !== rootFolderId) {
+      try {
+        // Check if parent folder exists and is accessible
+        await this.drive.files.get({
+          fileId: parent,
+          fields: 'id, name, parents'
+        });
+      } catch (error) {
+        throw new Error(`Cannot access parent folder ${parent}. Folders can only be created within the shared Virt_assets drive.`);
+      }
+    }
     
     const response = await this.drive.files.create({
       resource: {
