@@ -106,17 +106,28 @@ export class GoogleDriveService {
       const categoryFolderName = `${mainTag.charAt(0).toUpperCase() + mainTag.slice(1)}_Models`;
       
       try {
-        // Check if category folder exists
+        // Check if category folder exists and is accessible
         const existingFolders = await this.drive.files.list({
-          q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${categoryFolderName}'`,
+          q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${categoryFolderName}' and trashed=false`,
           fields: 'files(id, name)'
         });
         
         if (existingFolders.data.files.length > 0) {
-          targetParentId = existingFolders.data.files[0].id;
-          console.log(`Using existing category folder: ${categoryFolderName} (${targetParentId})`);
+          // Verify the folder is actually accessible
+          try {
+            await this.drive.files.get({
+              fileId: existingFolders.data.files[0].id,
+              fields: 'id, name, trashed'
+            });
+            targetParentId = existingFolders.data.files[0].id;
+            console.log(`Using existing category folder: ${categoryFolderName} (${targetParentId})`);
+          } catch (accessError) {
+            console.log(`Category folder ${categoryFolderName} exists but is not accessible, creating new one`);
+            throw new Error('Folder not accessible');
+          }
         } else {
           // Create new category folder
+          console.log(`Category folder ${categoryFolderName} not found, creating new one`);
           const categoryFolder = await this.drive.files.create({
             resource: {
               name: categoryFolderName,
@@ -126,11 +137,26 @@ export class GoogleDriveService {
             fields: 'id, name'
           });
           targetParentId = categoryFolder.data.id;
-          console.log(`Created category folder: ${categoryFolderName} (${targetParentId})`);
+          console.log(`Created new category folder: ${categoryFolderName} (${targetParentId})`);
         }
       } catch (error) {
-        console.error('Failed to create category folder, using root:', error);
-        targetParentId = rootFolderId;
+        console.error('Failed to access/create category folder, creating new one:', error);
+        try {
+          // Force create new category folder
+          const categoryFolder = await this.drive.files.create({
+            resource: {
+              name: categoryFolderName,
+              mimeType: 'application/vnd.google-apps.folder',
+              parents: [rootFolderId]
+            },
+            fields: 'id, name'
+          });
+          targetParentId = categoryFolder.data.id;
+          console.log(`Force created new category folder: ${categoryFolderName} (${targetParentId})`);
+        } catch (createError) {
+          console.error('Failed to force create category folder, using root:', createError);
+          targetParentId = rootFolderId;
+        }
       }
     }
     
