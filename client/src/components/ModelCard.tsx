@@ -21,19 +21,20 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest('DELETE', `/api/models/${model.id}`);
+      await apiRequest('DELETE', `/api/assets/${model.id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
       toast({
-        title: "Model Deleted",
-        description: `${model.filename} has been deleted successfully.`,
+        title: "Asset Deleted",
+        description: `${model.filename} and its folder have been deleted successfully.`,
       });
     },
     onError: (error: Error) => {
       toast({
         title: "Delete Failed",
-        description: error.message || "Failed to delete the model",
+        description: error.message || "Failed to delete the asset",
         variant: "destructive",
       });
     },
@@ -46,7 +47,7 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
 
   const handleDelete = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (confirm(`Are you sure you want to delete ${model.filename}? This action cannot be undone.`)) {
+    if (confirm(`Are you sure you want to delete ${model.filename}? This will permanently delete the file and its entire folder from Google Drive. This action cannot be undone.`)) {
       deleteMutation.mutate();
     }
   };

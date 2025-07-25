@@ -1129,49 +1129,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Delete the model's entire folder from Google Drive
       const driveService = new GoogleDriveService(req.session.accessToken);
       try {
-        const modelName = model.filename.replace(/\.[^/.]+$/, ""); // Remove extension
-        const rootFolderId = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2'; // Virt_assets folder
+        const assetName = model.filename.replace(/\.[^/.]+$/, ""); // Remove extension
+        const deleted = await driveService.deleteAssetFolder(assetName);
         
-        // Search for the model folder anywhere in the drive tree (could be under tag folders)
-        // This will find the folder regardless of the parent structure
-        const modelFolders = await driveService.drive.files.list({
-          q: `mimeType='application/vnd.google-apps.folder' and name='${modelName}'`,
-          fields: 'files(id, name, parents)'
-        });
-        
-        // Find the model folder that's within our Virt_assets tree
-        let modelFolderId = null;
-        for (const folder of modelFolders.data.files || []) {
-          // Check if this folder is within our Virt_assets structure
-          const parents = folder.parents || [];
-          for (const parentId of parents) {
-            // Check if parent is root folder or a tag folder under root
-            if (parentId === rootFolderId) {
-              modelFolderId = folder.id;
-              break;
-            } else {
-              // Check if parent is a tag folder under root
-              try {
-                const parentFolder = await driveService.drive.files.get({
-                  fileId: parentId,
-                  fields: 'parents'
-                });
-                if (parentFolder.data.parents?.includes(rootFolderId)) {
-                  modelFolderId = folder.id;
-                  break;
-                }
-              } catch (e) {
-                // Continue checking other folders
-              }
-            }
-          }
-          if (modelFolderId) break;
-        }
-        
-        if (modelFolderId) {
-          await driveService.drive.files.delete({ fileId: modelFolderId });
-          console.log(`Deleted entire model folder: ${modelName} (ID: ${modelFolderId})`);
-        } else {
+        if (!deleted) {
           // Fallback: delete just the file if folder structure doesn't exist
           await driveService.deleteFile(model.googleFileId);
           console.log(`Deleted model file: ${model.filename} (ID: ${model.googleFileId})`);
@@ -1262,26 +1223,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/models/:id", requireAuth, async (req: any, res) => {
+  // Delete asset route (works for both models and other assets)
+  app.delete("/api/assets/:id", requireAuth, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
-      const model = await storage.getModel(id);
+      const asset = await storage.getAsset(id);
       
-      if (!model) {
-        return res.status(404).json({ error: "Model not found" });
+      if (!asset) {
+        return res.status(404).json({ error: "Asset not found" });
       }
-
-      // Delete from Google Drive
+      
+      // Delete the asset's entire folder from Google Drive
       const driveService = new GoogleDriveService(req.session.accessToken);
-      await driveService.deleteFile(model.googleFileId);
+      try {
+        const assetName = asset.filename.replace(/\.[^/.]+$/, ""); // Remove extension
+        const deleted = await driveService.deleteAssetFolder(assetName);
+        
+        if (!deleted) {
+          // Fallback: delete just the file if folder structure doesn't exist
+          await driveService.deleteFile(asset.googleFileId);
+          console.log(`Deleted asset file: ${asset.filename} (ID: ${asset.googleFileId})`);
+        }
+      } catch (driveError) {
+        console.warn('Warning: Failed to delete from Google Drive:', driveError);
+        // Continue with database deletion even if Drive deletion fails
+      }
       
-      // Delete from storage
-      await storage.deleteModel(id);
+      // Delete from database
+      await storage.deleteAsset(id);
       
-      res.json({ success: true });
+      res.json({ success: true, message: "Asset and folder deleted successfully" });
     } catch (error) {
-      console.error('Delete model error:', error);
-      res.status(500).json({ error: "Failed to delete model" });
+      console.error('Delete asset error:', error);
+      res.status(500).json({ error: "Failed to delete asset" });
     }
   });
 

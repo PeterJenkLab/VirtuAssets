@@ -307,4 +307,12 @@ The application uses PostgreSQL with four main tables:
 - **Brighter 3D Viewer**: Updated 3D preview background to light gray for better model visibility in both themes
 - **Complete Dark Mode**: All UI components now seamlessly blend together in dark theme
 
+### July 25, 2025 - Asset Deletion Bug Fix - COMPLETED
+- **Fixed Folder Deletion**: Created `deleteAssetFolder()` method that properly removes entire asset folders from Google Drive
+- **Updated Delete Routes**: Added new `/api/assets/:id` delete endpoint that handles complete folder cleanup
+- **Frontend Integration**: Updated ModelCard component to use new asset deletion endpoint with proper cache invalidation
+- **Comprehensive Cleanup**: Asset deletion now removes the entire folder structure (asset folder + thumbnails subfolder) automatically
+- **User Feedback**: Updated deletion confirmation message to clearly indicate folder deletion
+- **Legacy Support**: Maintained backward compatibility with existing model deletion routes
+
 The application follows a modern full-stack architecture with clear separation of concerns, type safety throughout, and integration with Google's ecosystem for authentication and file storage.

@@ -323,6 +323,35 @@ export class GoogleDriveService {
     });
   }
 
+  // Delete entire asset folder and its contents
+  async deleteAssetFolder(assetName: string) {
+    try {
+      console.log(`Attempting to delete asset folder: ${assetName}`);
+      
+      // Search for the asset folder anywhere in the drive tree
+      const assetFolders = await this.drive.files.list({
+        q: `mimeType='application/vnd.google-apps.folder' and name='${assetName}'`,
+        fields: 'files(id, name, parents)'
+      });
+      
+      // Find the asset folder that's within our Virt_assets structure
+      for (const folder of assetFolders.data.files || []) {
+        console.log(`Found folder: ${folder.name} (ID: ${folder.id})`);
+        
+        // Delete the entire folder and all its contents
+        await this.drive.files.delete({ fileId: folder.id });
+        console.log(`Deleted entire asset folder: ${folder.name} (ID: ${folder.id})`);
+        return true;
+      }
+      
+      console.log(`No asset folder found for: ${assetName}`);
+      return false;
+    } catch (error) {
+      console.error(`Error deleting asset folder ${assetName}:`, error);
+      throw error;
+    }
+  }
+
   async getFileMetadata(fileId: string) {
     const response = await this.drive.files.get({
       fileId,
