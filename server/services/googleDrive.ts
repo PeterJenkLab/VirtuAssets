@@ -1,5 +1,6 @@
 import { google } from 'googleapis';
 import { oauth2Client } from './googleAuth';
+import { Readable } from 'stream';
 
 export class GoogleDriveService {
   private drive: any;
@@ -40,7 +41,6 @@ export class GoogleDriveService {
     const parent = parentId || this.ROOT_FOLDER_ID;
     
     // Convert buffer to readable stream for Google Drive API
-    const { Readable } = require('stream');
     const stream = new Readable();
     stream.push(fileBuffer);
     stream.push(null); // End of stream
