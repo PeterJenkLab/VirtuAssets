@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MoreVertical } from "lucide-react";
+import loaderImage from "@assets/loader1.fbx_thumbnail_1753447326375.png";
 
 export default function TestCard() {
   return (
@@ -30,21 +31,17 @@ export default function TestCard() {
                 boxSizing: 'border-box'
               }}
             >
-              <div 
+              <img 
+                src={loaderImage}
+                alt="Loader - Grid centering"
                 style={{ 
-                  width: '120px',
-                  height: '80px',
-                  backgroundColor: '#ff6b6b',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'white',
-                  fontWeight: 'bold',
-                  fontSize: '14px'
+                  maxWidth: '100%',
+                  maxHeight: '100%',
+                  width: 'auto',
+                  height: 'auto',
+                  objectFit: 'contain'
                 }}
-              >
-                GRID
-              </div>
+              />
             </div>
             
             <div className="p-4">
@@ -85,21 +82,17 @@ export default function TestCard() {
                 boxSizing: 'border-box'
               }}
             >
-              <div 
+              <img 
+                src={loaderImage}
+                alt="Loader - Flex centering"
                 style={{ 
-                  width: '120px',
-                  height: '80px',
-                  backgroundColor: '#4ecdc4',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'white',
-                  fontWeight: 'bold',
-                  fontSize: '14px'
+                  maxWidth: '100%',
+                  maxHeight: '100%',
+                  width: 'auto',
+                  height: 'auto',
+                  objectFit: 'contain'
                 }}
-              >
-                FLEX
-              </div>
+              />
             </div>
             
             <div className="p-4">
@@ -138,25 +131,21 @@ export default function TestCard() {
                 boxSizing: 'border-box'
               }}
             >
-              <div 
+              <img 
+                src={loaderImage}
+                alt="Loader - Absolute centering"
                 style={{ 
-                  width: '120px',
-                  height: '80px',
-                  backgroundColor: '#f39c12',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'white',
-                  fontWeight: 'bold',
-                  fontSize: '14px',
+                  maxWidth: 'calc(100% - 32px)',
+                  maxHeight: 'calc(100% - 32px)',
+                  width: 'auto',
+                  height: 'auto',
+                  objectFit: 'contain',
                   position: 'absolute',
                   top: '50%',
                   left: '50%',
                   transform: 'translate(-50%, -50%)'
                 }}
-              >
-                ABSOLUTE
-              </div>
+              />
             </div>
             
             <div className="p-4">
