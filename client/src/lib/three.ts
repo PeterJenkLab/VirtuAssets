@@ -108,17 +108,17 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Center the model at origin
           fbx.position.set(-center.x, -center.y, -center.z);
           
-          // Scale to fit viewport - ensure model is visible
+          // Scale to fill viewport properly - much larger scale
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const targetSize = 3; // Good size for visibility
+            const targetSize = 8; // Much larger for proper visibility
             const scale = targetSize / maxDim;
             fbx.scale.setScalar(scale);
-            console.log('Model scaled by:', scale, 'from size:', maxDim, 'to:', targetSize);
+            console.log('Model scaled by:', scale, 'from size:', maxDim, 'to fill viewport');
           }
           
-          // Position camera for optimal viewing - use fixed distance that works
-          camera.position.set(5, 4, 6);
+          // Position camera closer for better view of scaled model
+          camera.position.set(8, 6, 8);
           camera.lookAt(0, 0, 0);
           
           // Update controls to center on model
