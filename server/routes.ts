@@ -148,12 +148,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       replitDomain: process.env.REPLIT_DEV_DOMAIN,
       clientIdExists: !!process.env.GOOGLE_CLIENT_ID,
       clientSecretExists: !!process.env.GOOGLE_CLIENT_SECRET,
-      instructions: {
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      setupInstructions: {
         step1: "Go to Google Cloud Console → APIs & Services → Credentials",
-        step2: "Find your OAuth 2.0 Client ID and click to edit",
+        step2: `Find your OAuth 2.0 Client ID: ${process.env.GOOGLE_CLIENT_ID}`,
         step3: `Add this redirect URI: ${fullDomain}/auth/google/callback`,
         step4: "Enable Google Drive API and People API",
-        step5: "Wait 5-15 minutes for changes to propagate"
+        step5: "In OAuth consent screen, either:",
+        step5a: "- Publish the app to production (removes user restrictions)",
+        step5b: "- Or add test users in 'Test users' section",
+        step6: "Wait 5-15 minutes for changes to propagate"
+      },
+      troubleshooting: {
+        error: "Access blocked: test can only be used within its organisation",
+        solution: "App is in Testing mode - either publish to production or add users as test users"
       }
     });
   });
