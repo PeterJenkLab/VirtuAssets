@@ -97,44 +97,9 @@ export class GoogleDriveService {
     const rootFolderId = await this.ensureRootFolder();
     console.log(`Upload to root folder: ${rootFolderId}, tags: ${JSON.stringify(tags)}`);
     
-    // Create tag-based folder organization: Virt_assets → MainTag_Models → ModelName → files
+    // Upload directly to root folder - no category subfolders
     let targetParentId = rootFolderId;
-    
-    // If tags are provided, create category folder structure
-    if (tags && tags.length > 0) {
-      const mainTag = tags[0]; // First tag is the main category
-      const categoryFolderName = `${mainTag.charAt(0).toUpperCase() + mainTag.slice(1)}_Models`;
-      
-      try {
-        // Check if category folder exists
-        const existingFolders = await this.drive.files.list({
-          q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${categoryFolderName}'`,
-          fields: 'files(id, name)'
-        });
-        
-        if (existingFolders.data.files.length > 0) {
-          targetParentId = existingFolders.data.files[0].id;
-          console.log(`Using existing category folder: ${categoryFolderName} (${targetParentId})`);
-        } else {
-          // Create new category folder
-          const categoryFolder = await this.drive.files.create({
-            resource: {
-              name: categoryFolderName,
-              mimeType: 'application/vnd.google-apps.folder',
-              parents: [rootFolderId]
-            },
-            fields: 'id, name'
-          });
-          targetParentId = categoryFolder.data.id;
-          console.log(`Created category folder: ${categoryFolderName} (${targetParentId})`);
-        }
-      } catch (error) {
-        console.error('Failed to create category folder, using root:', error);
-        targetParentId = rootFolderId;
-      }
-    }
-    
-    console.log(`Target parent for model folder: ${targetParentId}`);
+    console.log(`Uploading directly to root folder: ${targetParentId} (tags stored as metadata only)`);
     
     // Create model-specific folder structure: modelName/model.fbx and modelName/thumbnails/thumb.png
     const modelName = filename.replace(/\.[^/.]+$/, ""); // Remove extension
