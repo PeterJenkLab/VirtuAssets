@@ -1,7 +1,7 @@
 import { google } from 'googleapis';
 import { storage } from '../storage';
 import { SimplePngThumbnailGenerator } from './simplePngThumbnailGenerator';
-import type { InsertModel } from '@shared/schema';
+import type { InsertModel, InsertAsset } from '@shared/schema';
 import path from 'path';
 import fs from 'fs/promises';
 
@@ -36,8 +36,8 @@ export class DriveSync {
       const driveFiles = await this.getAllFBXFilesFromDrive();
       console.log(`Found ${driveFiles.length} FBX files in Drive`);
 
-      // Get all models from database
-      const dbModels = await storage.getModelsByFolder(null); // Assuming root folder for now
+      // Get all 3D model assets from database
+      const dbModels = await storage.getAssetsByType('3d_model');
       console.log(`Found ${dbModels.length} models in database`);
 
       // Create maps for easier lookup
@@ -154,15 +154,23 @@ export class DriveSync {
    * Add a new model to the database
    */
   private async addModelToDatabase(driveFile: GoogleDriveFile): Promise<void> {
+    // Check if asset already exists by Google file ID
+    const existingAsset = await storage.getAssetByGoogleId(driveFile.id);
+    if (existingAsset) {
+      console.log(`Asset already exists in database: ${driveFile.name} (ID: ${driveFile.id})`);
+      return;
+    }
+
     const modelName = driveFile.name.replace(/\.fbx$/i, '');
     
-    const insertModel: InsertModel = {
+    const insertAsset: InsertAsset = {
       name: modelName,
       filename: driveFile.name,
       googleFileId: driveFile.id,
       folderId: null, // Root folder for now
       size: parseInt(driveFile.size) || 0,
       mimeType: driveFile.mimeType || 'application/octet-stream',
+      assetType: '3d_model',
       thumbnailUrl: null,
       uploadedBy: null, // Unknown uploader
       tags: null,
@@ -171,7 +179,7 @@ export class DriveSync {
       textureCount: null
     };
 
-    const createdModel = await storage.createModel(insertModel);
+    const createdModel = await storage.createAsset(insertAsset);
     
     // Generate thumbnail for the new model only if it doesn't exist
     await this.generateThumbnailIfNeeded(createdModel);
@@ -188,7 +196,7 @@ export class DriveSync {
       mimeType: driveFile.mimeType || 'application/octet-stream'
     };
 
-    const updatedModel = await storage.updateModel(modelId, updateData);
+    const updatedModel = await storage.updateAsset(modelId, updateData);
     
     // Generate thumbnail for updated model only if it doesn't exist
     if (updatedModel) {
