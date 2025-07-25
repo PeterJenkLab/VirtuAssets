@@ -100,7 +100,7 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           URL.revokeObjectURL(blobUrl);
           
           // Remove any existing model
-          const toRemove = [];
+          const toRemove: THREE.Object3D[] = [];
           scene.traverse((child) => {
             if (child !== ambientLight && child !== directionalLight && child !== fillLight) {
               toRemove.push(child);
