@@ -68,9 +68,8 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
   };
 
   const getThumbnail = () => {
-    console.log('Model data:', model);
+    // Use the real 3D thumbnail from Google Drive
     if (model.thumbnailUrl) {
-      console.log('Model thumbnail URL:', model.thumbnailUrl);
       return (
         <img 
           src={model.thumbnailUrl} 

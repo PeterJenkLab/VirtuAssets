@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { initializeThreeJS } from "@/lib/three";
+import { useThumbnailCapture } from "@/hooks/useThumbnailCapture";
 import type { Model } from "@shared/schema";
 
 interface FileViewerProps {
@@ -10,6 +11,7 @@ export function FileViewer({ model }: FileViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { captureFromCanvas } = useThumbnailCapture();
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -30,6 +32,13 @@ export function FileViewer({ model }: FileViewerProps) {
             setError(err);
             setIsLoading(false);
             console.error('3D model loading failed:', err);
+          },
+          onThumbnailReady: (canvas: HTMLCanvasElement) => {
+            // Only capture thumbnail if model doesn't have one yet
+            if (!model.thumbnailUrl) {
+              console.log('Capturing real 3D thumbnail for model:', model.id);
+              captureFromCanvas(model.id, canvas);
+            }
           }
         });
       } catch (err) {

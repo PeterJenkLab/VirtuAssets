@@ -663,6 +663,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // New endpoint to save 3D thumbnail captured from client
+  app.post("/api/models/:id/thumbnail", requireAuth, async (req: any, res) => {
+    try {
+      const modelId = parseInt(req.params.id);
+      const { thumbnailData } = req.body; // Base64 image data
+      const session = req.session;
+      
+      if (!thumbnailData) {
+        return res.status(400).json({ error: "No thumbnail data provided" });
+      }
+      
+      const model = await storage.getModel(modelId);
+      if (!model) {
+        return res.status(404).json({ error: "Model not found" });
+      }
+      
+      // Convert base64 to buffer
+      const base64Data = thumbnailData.replace(/^data:image\/png;base64,/, '');
+      const buffer = Buffer.from(base64Data, 'base64');
+      
+      // Upload thumbnail to Google Drive
+      const driveService = new GoogleDriveService(session.accessToken);
+      const thumbnailFile = await driveService.uploadFile(
+        buffer,
+        `${model.filename}_thumbnail.png`,
+        'image/png'
+      );
+      
+      // Create Google Drive direct link
+      const thumbnailUrl = `https://drive.google.com/uc?id=${thumbnailFile.id}&export=view`;
+      
+      // Update model with thumbnail URL
+      const updatedModel = await storage.updateModel(modelId, { 
+        thumbnailUrl: thumbnailUrl 
+      });
+      
+      console.log(`Real 3D thumbnail captured and saved for model ${modelId}: ${thumbnailUrl}`);
+      
+      res.json({ success: true, thumbnailUrl, model: updatedModel });
+    } catch (error) {
+      console.error("Failed to save thumbnail:", error);
+      res.status(500).json({ error: "Failed to save thumbnail" });
+    }
+  });
+
   app.get("/api/models/:id/download", requireAuth, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);

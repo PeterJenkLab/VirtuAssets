@@ -11,6 +11,7 @@ declare global {
 interface ThreeJSCallbacks {
   onLoad?: () => void;
   onError?: (error: string) => void;
+  onThumbnailReady?: (canvas: HTMLCanvasElement) => void;
 }
 
 export async function initializeThreeJS(container: HTMLDivElement, model: Model, callbacks?: ThreeJSCallbacks) {
@@ -153,6 +154,13 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           });
           
           callbacks?.onLoad?.();
+          
+          // Trigger thumbnail capture callback if provided
+          if (callbacks?.onThumbnailReady && renderer.domElement) {
+            setTimeout(() => {
+              callbacks.onThumbnailReady!(renderer.domElement);
+            }, 500); // Wait for render to complete
+          }
         },
         (progress: any) => {
           if (progress.total > 0) {
