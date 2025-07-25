@@ -256,31 +256,108 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(req.user);
   });
 
-  // Google Drive info route
-  app.get("/api/drive/info", requireAuth, async (req: any, res) => {
+  // Google Drive debug route
+  app.get("/api/debug/drive-contents", requireAuth, async (req: any, res) => {
     try {
       const driveService = new GoogleDriveService(req.session.accessToken);
+      const rootFolderId = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2';
       
-      // Get user's drive root folder info
-      const rootFiles = await driveService.listFiles();
-      const appFolders = rootFiles.filter((file: any) => 
-        file.name.includes('3D Model Library') || file.mimeType === 'application/vnd.google-apps.folder'
-      );
+      // Get all files and folders in the Virt_assets folder
+      const rootContents = await driveService.drive.files.list({
+        q: `'${rootFolderId}' in parents`,
+        fields: 'files(id, name, mimeType, parents, createdTime)',
+        orderBy: 'name'
+      });
+      
+      const contents = [];
+      
+      for (const item of rootContents.data.files || []) {
+        const entry = {
+          id: item.id,
+          name: item.name,
+          type: item.mimeType === 'application/vnd.google-apps.folder' ? 'folder' : 'file',
+          created: item.createdTime,
+          children: []
+        };
+        
+        // If it's a folder, get its contents
+        if (item.mimeType === 'application/vnd.google-apps.folder') {
+          const folderContents = await driveService.drive.files.list({
+            q: `'${item.id}' in parents`,
+            fields: 'files(id, name, mimeType, createdTime)',
+            orderBy: 'name'
+          });
+          
+          for (const child of folderContents.data.files || []) {
+            const childEntry = {
+              id: child.id,
+              name: child.name,
+              type: child.mimeType === 'application/vnd.google-apps.folder' ? 'folder' : 'file',
+              created: child.createdTime,
+              children: []
+            };
+            
+            // If child is also a folder, get its contents
+            if (child.mimeType === 'application/vnd.google-apps.folder') {
+              const subContents = await driveService.drive.files.list({
+                q: `'${child.id}' in parents`,
+                fields: 'files(id, name, mimeType, createdTime)',
+                orderBy: 'name'
+              });
+              childEntry.children = subContents.data.files || [];
+            }
+            
+            entry.children.push(childEntry);
+          }
+        }
+        
+        contents.push(entry);
+      }
       
       res.json({
-        message: "Files are stored in your specified Google Drive folder",
-        googleDriveUrl: "https://drive.google.com/drive/folders/17qBHYr1niLB3Eou5zVmi4LG78tFGNStS",
-        rootFolders: appFolders.slice(0, 5), // Show first 5 folders
-        instructions: [
-          "All files are stored in your specified Google Drive folder:",
-          "https://drive.google.com/drive/folders/17qBHYr1niLB3Eou5zVmi4LG78tFGNStS",
-          "All uploaded 3D models will appear directly in this folder",
-          "Subfolders created in the app will be created within this folder"
-        ]
+        rootFolder: 'Virt_assets',
+        rootId: rootFolderId,
+        contents: contents,
+        timestamp: new Date().toISOString()
       });
     } catch (error) {
-      console.error('Drive info error:', error);
-      res.status(500).json({ error: "Failed to get Google Drive info" });
+      console.error('Drive debug error:', error);
+      res.status(500).json({ error: "Failed to get drive contents" });
+    }
+  });
+  
+  // Clean up orphaned folders route
+  app.post("/api/debug/cleanup-drive", requireAuth, async (req: any, res) => {
+    try {
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      const rootFolderId = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2';
+      
+      // Find any folders with ".fbx_thumbnail" in the name - these are errors
+      const orphanedFolders = await driveService.drive.files.list({
+        q: `mimeType='application/vnd.google-apps.folder' and name contains '.fbx_thumbnail'`,
+        fields: 'files(id, name, parents)'
+      });
+      
+      let deletedCount = 0;
+      
+      for (const folder of orphanedFolders.data.files || []) {
+        try {
+          await driveService.drive.files.delete({ fileId: folder.id });
+          console.log(`Deleted orphaned thumbnail folder: ${folder.name} (ID: ${folder.id})`);
+          deletedCount++;
+        } catch (error) {
+          console.error(`Failed to delete folder ${folder.name}:`, error);
+        }
+      }
+      
+      res.json({
+        success: true,
+        message: `Cleaned up ${deletedCount} orphaned folders`,
+        deletedCount
+      });
+    } catch (error) {
+      console.error('Cleanup error:', error);
+      res.status(500).json({ error: "Failed to cleanup drive" });
     }
   });
 
@@ -690,17 +767,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      // Upload thumbnail to the correct thumbnails folder
-      const thumbnailFile = await driveService.uploadFile(
-        buffer,
-        `${model.filename}_thumbnail.png`,
-        'image/png',
-        thumbnailsFolderId // Upload to the thumbnails folder
-      );
+      // Upload thumbnail directly using Google Drive API, not the uploadFile method
+      // that creates its own folder structure
+      if (!thumbnailsFolderId) {
+        return res.status(500).json({ error: "Could not find or create thumbnails folder" });
+      }
+      
+      // Convert buffer to readable stream
+      const { Readable } = await import('stream');
+      const thumbnailStream = Readable.from(buffer);
+      
+      const thumbnailFile = await driveService.drive.files.create({
+        resource: {
+          name: `${modelName}_thumbnail.png`,
+          parents: [thumbnailsFolderId]
+        },
+        media: {
+          mimeType: 'image/png',
+          body: thumbnailStream
+        },
+        fields: 'id, name'
+      });
       
       // Create Google Drive direct link with proper format for images
       // Use drive.google.com/uc format which works better for direct image display
-      const thumbnailUrl = `https://drive.google.com/uc?export=download&id=${thumbnailFile.id}`;
+      const thumbnailUrl = `https://drive.google.com/uc?export=download&id=${thumbnailFile.data.id}`;
       
       // Update model with thumbnail URL
       const updatedModel = await storage.updateModel(modelId, { 
