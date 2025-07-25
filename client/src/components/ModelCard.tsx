@@ -78,10 +78,10 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
       );
     }
     
-    // Default gradient background based on model type
+    // Static preview showing file type and basic info - NO 3D LOADING
     const gradients = [
       'bg-gradient-to-br from-blue-100 to-purple-100',
-      'bg-gradient-to-br from-green-100 to-blue-100',
+      'bg-gradient-to-br from-green-100 to-blue-100', 
       'bg-gradient-to-br from-purple-100 to-pink-100',
       'bg-gradient-to-br from-orange-100 to-red-100',
       'bg-gradient-to-br from-indigo-100 to-purple-100',
@@ -90,10 +90,14 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
     const gradientIndex = model.id % gradients.length;
     
     return (
-      <div className={`w-full h-full ${gradients[gradientIndex]} flex items-center justify-center rounded-t-lg`}>
+      <div className={`w-full h-full ${gradients[gradientIndex]} flex items-center justify-center rounded-t-lg relative`}>
         <div className="text-center">
-          <div className="text-2xl font-bold text-gray-600 mb-1">FBX</div>
-          <div className="text-xs text-gray-500">3D Model</div>
+          <div className="text-4xl mb-2">🎯</div>
+          <div className="text-lg font-semibold text-gray-700 mb-1">FBX</div>
+          <div className="text-xs text-gray-500 px-2">{model.filename}</div>
+        </div>
+        <div className="absolute top-2 right-2 bg-white/80 rounded px-2 py-1">
+          <div className="text-xs text-gray-600 font-medium">3D</div>
         </div>
       </div>
     );
@@ -151,11 +155,11 @@ export function ModelCard({ model, viewMode, onClick }: ModelCardProps) {
   return (
     <div className="model-card bg-surface rounded-lg shadow-sm border border-border cursor-pointer"
          onClick={onClick}>
-      <div className="model-thumbnail rounded-t-lg relative overflow-hidden">
+      <div className="model-thumbnail rounded-t-lg relative overflow-hidden group">
         {getThumbnail()}
-        <div className="absolute inset-0 bg-black/0 hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
-          <div className="text-white text-2xl opacity-0 hover:opacity-100 transition-opacity">
-            ⟲
+        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
+          <div className="text-white text-3xl opacity-0 group-hover:opacity-100 transition-opacity">
+            ▶
           </div>
         </div>
       </div>
