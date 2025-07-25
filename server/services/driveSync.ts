@@ -101,7 +101,10 @@ export class DriveSync {
   /**
    * Recursively search for FBX files in all subfolders
    */
-  private async searchFBXFilesRecursively(folderId: string, files: GoogleDriveFile[]): Promise<void> {
+  private async searchFBXFilesRecursively(folderId: string, files: GoogleDriveFile[], depth = 0): Promise<void> {
+    const indent = '  '.repeat(depth);
+    console.log(`${indent}Searching folder ID: ${folderId} at depth ${depth}`);
+    
     let pageToken: string | undefined;
 
     do {
@@ -112,13 +115,19 @@ export class DriveSync {
         pageToken
       });
 
+      console.log(`${indent}Found ${response.data.files?.length || 0} items in folder`);
+
       if (response.data.files) {
         for (const file of response.data.files) {
+          console.log(`${indent}Item: ${file.name} (${file.mimeType})`);
+          
           if (file.mimeType === 'application/vnd.google-apps.folder') {
             // Recursively search in subfolder
-            await this.searchFBXFilesRecursively(file.id, files);
+            console.log(`${indent}Searching subfolder: ${file.name}`);
+            await this.searchFBXFilesRecursively(file.id, files, depth + 1);
           } else if (file.name && file.name.toLowerCase().endsWith('.fbx')) {
             // Found an FBX file
+            console.log(`${indent}Found FBX file: ${file.name} (ID: ${file.id})`);
             files.push(file as GoogleDriveFile);
           }
         }
