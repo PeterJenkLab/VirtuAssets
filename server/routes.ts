@@ -553,6 +553,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Stream route for 3D model preview (returns file stream for Three.js)
+  app.get("/api/models/:id/stream", requireAuth, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const model = await storage.getModel(id);
+      
+      if (!model) {
+        return res.status(404).json({ error: "Model not found" });
+      }
+
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      
+      // Get file stream from Google Drive
+      const response = await driveService.drive.files.get({
+        fileId: model.googleFileId,
+        alt: 'media'
+      }, { responseType: 'stream' });
+      
+      // Set appropriate headers for FBX files
+      res.setHeader('Content-Type', 'application/octet-stream');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Methods', 'GET');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      
+      // Pipe the stream to the response
+      response.data.pipe(res);
+      
+    } catch (error) {
+      console.error('Stream model error:', error);
+      res.status(500).json({ error: "Failed to stream model" });
+    }
+  });
+
   // Plugin download endpoint
   app.get("/api/plugin/download", (req, res) => {
     try {

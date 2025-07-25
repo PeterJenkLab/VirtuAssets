@@ -15,7 +15,8 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model) {
     0.1,
     1000
   );
-  camera.position.z = 5;
+  camera.position.set(5, 5, 5);
+  camera.lookAt(0, 0, 0);
 
   // Renderer setup
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -43,18 +44,6 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model) {
   directionalLight.shadow.mapSize.height = 2048;
   scene.add(directionalLight);
 
-  // Load model placeholder (since we can't directly load from Google Drive in this context)
-  // In a real implementation, you would fetch the model data from your backend
-  const geometry = new THREE.BoxGeometry(2, 2, 2);
-  const material = new THREE.MeshPhongMaterial({ 
-    color: 0x4A90E2,
-    shininess: 100
-  });
-  const cube = new THREE.Mesh(geometry, material);
-  cube.castShadow = true;
-  cube.receiveShadow = true;
-  scene.add(cube);
-
   // Ground plane
   const groundGeometry = new THREE.PlaneGeometry(20, 20);
   const groundMaterial = new THREE.MeshPhongMaterial({ 
@@ -67,15 +56,85 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model) {
   ground.receiveShadow = true;
   scene.add(ground);
 
+  let loadedModel: THREE.Group | null = null;
+
+  // Load the actual FBX model
+  const loadModel = async () => {
+    try {
+      const loader = new FBXLoader();
+      const modelUrl = `/api/models/${model.id}/stream`;
+      
+      loader.load(
+        modelUrl,
+        (fbx) => {
+          // Remove any existing model
+          if (loadedModel) {
+            scene.remove(loadedModel);
+          }
+          
+          loadedModel = fbx;
+          
+          // Configure model for shadows and materials
+          fbx.traverse((child) => {
+            if (child instanceof THREE.Mesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+              
+              // Enhance materials if needed
+              if (child.material instanceof THREE.MeshLambertMaterial) {
+                const phongMaterial = new THREE.MeshPhongMaterial({
+                  color: child.material.color,
+                  map: child.material.map,
+                  shininess: 30
+                });
+                child.material = phongMaterial;
+              }
+            }
+          });
+          
+          // Scale and position the model appropriately
+          const box = new THREE.Box3().setFromObject(fbx);
+          const size = box.getSize(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z);
+          const scale = 3 / maxDim; // Scale to fit in viewport
+          fbx.scale.setScalar(scale);
+          
+          // Center the model
+          const center = box.getCenter(new THREE.Vector3());
+          fbx.position.sub(center.multiplyScalar(scale));
+          
+          scene.add(fbx);
+          console.log('FBX model loaded successfully');
+        },
+        (progress) => {
+          console.log('Loading progress:', (progress.loaded / progress.total * 100) + '%');
+        },
+        (error) => {
+          console.error('Error loading FBX model:', error);
+          // Fall back to placeholder cube
+          const geometry = new THREE.BoxGeometry(2, 2, 2);
+          const material = new THREE.MeshPhongMaterial({ 
+            color: 0x4A90E2,
+            shininess: 100
+          });
+          const cube = new THREE.Mesh(geometry, material);
+          cube.castShadow = true;
+          cube.receiveShadow = true;
+          scene.add(cube);
+          loadedModel = cube;
+        }
+      );
+    } catch (error) {
+      console.error('Failed to load model:', error);
+    }
+  };
+
+  // Start loading the model
+  loadModel();
+
   // Animation loop
   function animate() {
     requestAnimationFrame(animate);
-    
-    // Rotate the model slowly
-    if (cube) {
-      cube.rotation.y += 0.005;
-    }
-    
     controls.update();
     renderer.render(scene, camera);
   }
@@ -96,7 +155,10 @@ export function initializeThreeJS(container: HTMLDivElement, model: Model) {
   // Cleanup function
   return () => {
     window.removeEventListener('resize', handleResize);
-    if (container && renderer.domElement) {
+    if (loadedModel) {
+      scene.remove(loadedModel);
+    }
+    if (container && renderer.domElement && container.contains(renderer.domElement)) {
       container.removeChild(renderer.domElement);
     }
     renderer.dispose();

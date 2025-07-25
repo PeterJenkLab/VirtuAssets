@@ -138,6 +138,17 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
         const updated = [...prev];
         updated[index].progress = 100;
         updated[index].status = 'completed';
+        
+        // Check if all uploads are completed
+        const allCompleted = updated.every(item => item.status === 'completed' || item.status === 'error');
+        if (allCompleted) {
+          // Auto-close modal after a brief delay
+          setTimeout(() => {
+            setShowUploadModal(false);
+            setUploadProgress([]);
+          }, 1500);
+        }
+        
         return updated;
       });
 
