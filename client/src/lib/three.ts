@@ -20,39 +20,29 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
 
   // Camera setup
   const camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
-  camera.position.set(5, 5, 5);
+  camera.position.set(4, 3, 4);
 
   // Renderer setup
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.shadowMap.enabled = true;
   container.appendChild(renderer.domElement);
 
   // Import OrbitControls dynamically
   const OrbitControlsModule = await import('three/addons/controls/OrbitControls.js');
   const OrbitControls = OrbitControlsModule.OrbitControls;
   
-  // Controls with proper settings
+  // Controls
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.05;
-  controls.screenSpacePanning = false;
-  controls.minDistance = 1;
-  controls.maxDistance = 20;
 
-  // Professional lighting setup
-  const ambientLight = new THREE.AmbientLight(0x404040, 0.8);
-  scene.add(ambientLight);
-  
-  const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
-  directionalLight.position.set(10, 10, 5);
-  directionalLight.castShadow = true;
+  // Simple lighting
+  scene.add(new THREE.AmbientLight(0x404040, 0.6));
+  const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+  directionalLight.position.set(1, 1, 1);
   scene.add(directionalLight);
-  
-  const fillLight = new THREE.DirectionalLight(0xffffff, 0.3);
-  fillLight.position.set(-5, 5, -5);
-  scene.add(fillLight);
 
-  // Load ONLY the FBX model - absolutely no placeholder shapes
+  // Load the FBX model - simple approach
   const loadModel = async () => {
     try {
       // Import FBXLoader dynamically
@@ -88,59 +78,40 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
         blobUrl,
         (fbx: any) => {
           URL.revokeObjectURL(blobUrl);
-          console.log('FBX model loaded successfully');
+          console.log('FBX loaded successfully');
           
-          // Clear existing models but keep lights
-          const lightsAndCamera = scene.children.filter(child => 
-            child.type === 'AmbientLight' || child.type === 'DirectionalLight'
-          );
-          scene.clear();
-          lightsAndCamera.forEach(light => scene.add(light));
+          // Remove any existing model
+          scene.children.forEach(child => {
+            if (child.type !== 'AmbientLight' && child.type !== 'DirectionalLight') {
+              scene.remove(child);
+            }
+          });
           
-          // Add the FBX model
+          // Add model to scene
           scene.add(fbx);
           
-          // Proper centering and scaling
+          // Get model bounds
           const box = new THREE.Box3().setFromObject(fbx);
           const center = box.getCenter(new THREE.Vector3());
           const size = box.getSize(new THREE.Vector3());
           
-          // Center the model at origin
+          // Center model
           fbx.position.set(-center.x, -center.y, -center.z);
           
-          // Scale model to optimal size
+          // Scale to fit view
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const targetSize = 4; // Good balance for viewport
-            const scale = targetSize / maxDim;
+            const scale = 3 / maxDim;
             fbx.scale.setScalar(scale);
-            
-            // Position camera based on scaled model size to fit viewport perfectly
-            const scaledSize = targetSize;
-            const cameraDistance = scaledSize * 2.5; // Distance to fit model in viewport
-            camera.position.set(cameraDistance, cameraDistance * 0.7, cameraDistance);
-            camera.lookAt(0, 0, 0);
-            
-            console.log('Model scaled to:', targetSize, 'Camera distance:', cameraDistance);
           }
           
-          // Update controls to center on model
+          // Position camera
+          camera.position.set(4, 3, 4);
+          camera.lookAt(0, 0, 0);
           controls.target.set(0, 0, 0);
           controls.update();
           
-          // Enable shadows and materials
-          fbx.traverse((child: any) => {
-            if (child.isMesh) {
-              child.castShadow = true;
-              child.receiveShadow = true;
-              if (child.material) {
-                child.material.needsUpdate = true;
-              }
-            }
-          });
-          
-          console.log('FBX model loaded, positioned at:', fbx.position, 'scale:', fbx.scale);
-          console.log('Camera at:', camera.position, 'looking at origin');
+          console.log('Model loaded and positioned');
           callbacks?.onLoad?.();
         },
         (progress: any) => {
