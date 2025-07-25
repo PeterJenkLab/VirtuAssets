@@ -36,6 +36,14 @@ export async function getUserInfo(accessToken: string) {
   oauth2Client.setCredentials({ access_token: accessToken });
   const oauth2 = google.oauth2({ version: 'v2', auth: oauth2Client });
   const { data } = await oauth2.userinfo.get();
+  
+  // Check if user belongs to allowed domain
+  if (data.email && !data.email.endsWith('@thevirtulab.com')) {
+    const error = new Error('Access restricted to @thevirtulab.com domain users only');
+    (error as any).userEmail = data.email;
+    throw error;
+  }
+  
   return data;
 }
 

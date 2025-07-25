@@ -185,6 +185,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!tokens.access_token) {
         throw new Error('No access token received');
       }
+      
       const userInfo = await getUserInfo(tokens.access_token);
 
       let user = await storage.getUserByGoogleId(userInfo.id!);
@@ -217,8 +218,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       res.redirect('/dashboard');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Auth callback error:', error);
+      
+      // Handle domain restriction error specifically
+      if (error.message?.includes('Access restricted to @thevirtulab.com')) {
+        res.status(403).send(`
+          <html>
+            <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; text-align: center;">
+              <h2 style="color: #d32f2f;">Access Restricted</h2>
+              <p>This application is restricted to users with @thevirtulab.com email addresses.</p>
+              <p style="color: #666;">Your email: ${error.userEmail || 'unknown'}</p>
+              <p><a href="/" style="color: #1976d2;">Return to login</a></p>
+            </body>
+          </html>
+        `);
+        return;
+      }
+      
       res.status(500).json({ error: "Authentication failed" });
     }
   });
