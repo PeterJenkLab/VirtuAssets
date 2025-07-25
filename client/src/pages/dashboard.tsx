@@ -27,7 +27,11 @@ export default function Dashboard() {
   });
 
   const { data: models = [], isLoading: modelsLoading } = useQuery<Model[]>({
-    queryKey: ['/api/models', currentFolderId, searchQuery],
+    queryKey: searchQuery 
+      ? [`/api/models?search=${encodeURIComponent(searchQuery)}`]
+      : currentFolderId 
+        ? [`/api/models?folderId=${currentFolderId}`]
+        : ['/api/models'],
     enabled: true,
   });
 
