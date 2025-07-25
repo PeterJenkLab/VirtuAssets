@@ -77,7 +77,13 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
     if (isGeneratingThumbnail) {
       return (
         <div className="w-full h-full bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 flex flex-col items-center justify-center relative">
-          <div className="animate-spin w-8 h-8 border-3 border-blue-500 border-t-transparent rounded-full mb-3"></div>
+          <div className="animate-spin w-8 h-8 mb-3">
+            <img 
+              src="/attached_assets/load1-01_1753460145410.png" 
+              alt="VirtuLab Loading" 
+              className="w-full h-full"
+            />
+          </div>
           <div className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-1">Generating Preview</div>
           <div className="text-xs text-blue-600 dark:text-blue-400 text-center px-2">Creating 3D thumbnail...</div>
           <div className="absolute top-2 right-2 bg-blue-100 dark:bg-blue-900/50 rounded px-2 py-1">

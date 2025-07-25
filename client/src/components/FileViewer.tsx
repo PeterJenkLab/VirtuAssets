@@ -123,7 +123,13 @@ export function FileViewer({ model }: FileViewerProps) {
       {isLoading && (
         <div className="absolute inset-0 flex items-center justify-center bg-muted z-10">
           <div className="text-center">
-            <div className="animate-spin text-4xl mb-4">⟲</div>
+            <div className="animate-spin mb-4">
+              <img 
+                src="/attached_assets/load1-01_1753460145410.png" 
+                alt="VirtuLab Loading" 
+                className="w-16 h-16 mx-auto"
+              />
+            </div>
             <p className="text-muted-foreground">Loading 3D Model...</p>
             <p className="text-sm text-muted-foreground/75 mt-2">
               {model.filename}

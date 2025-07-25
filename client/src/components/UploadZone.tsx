@@ -591,7 +591,13 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
                 )}
                 {item.status === 'generating-thumbnail' && (
                   <div className="flex items-center mt-2 text-xs text-muted-foreground">
-                    <div className="animate-spin w-3 h-3 border border-primary border-t-transparent rounded-full mr-2"></div>
+                    <div className="animate-spin w-4 h-4 mr-2">
+                      <img 
+                        src="/attached_assets/load1-01_1753460145410.png" 
+                        alt="VirtuLab Loading" 
+                        className="w-full h-full"
+                      />
+                    </div>
                     Generating 3D thumbnail...
                   </div>
                 )}
