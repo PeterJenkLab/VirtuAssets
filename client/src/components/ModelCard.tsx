@@ -52,6 +52,47 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
     }
   };
 
+  // Detect asset type from filename or assetType field
+  const getAssetType = () => {
+    if (model.assetType) {
+      return model.assetType;
+    }
+    
+    const extension = model.filename.toLowerCase().split('.').pop();
+    if (['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp', 'svg', 'psd', 'ai'].includes(extension || '')) {
+      return 'design_asset';
+    }
+    if (['fbx', 'obj', 'gltf', 'glb', '3ds', 'blend', 'dae'].includes(extension || '')) {
+      return '3d_model';
+    }
+    return '3d_model'; // Default fallback
+  };
+
+  const getImageFallbackSVG = () => {
+    const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD', '#98D8C8', '#F7DC6F'];
+    const bgColor = colors[Math.abs(model.id) % colors.length];
+    
+    return `
+      <svg viewBox="0 0 200 200" style="width: 100%; height: 100%;">
+        <defs>
+          <linearGradient id="grad${model.id}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:${bgColor};stop-opacity:0.8" />
+            <stop offset="100%" style="stop-color:${bgColor};stop-opacity:0.4" />
+          </linearGradient>
+        </defs>
+        <rect width="200" height="200" fill="url(#grad${model.id})" />
+        <g transform="translate(100,100)">
+          <rect x="-30" y="-25" width="60" height="40" rx="4" fill="white" opacity="0.9"/>
+          <circle cx="-15" cy="-10" r="6" fill="${bgColor}" opacity="0.7"/>
+          <polygon points="-25,10 -10,0 5,5 25,15" fill="${bgColor}" opacity="0.7"/>
+        </g>
+        <text x="100" y="160" text-anchor="middle" fill="white" font-family="Arial" font-size="12" font-weight="500">
+          ${model.filename.split('.').pop()?.toUpperCase()}
+        </text>
+      </svg>
+    `;
+  };
+
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 Bytes';
     const k = 1024;
@@ -71,7 +112,67 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
   };
 
   const getThumbnail = () => {
-    // Check if this model is recently uploaded and might be generating a thumbnail
+    // Check asset type to determine thumbnail behavior
+    const assetType = getAssetType();
+    
+    // For design assets, always try to show the image directly
+    if (assetType === 'design_asset') {
+      if (model.thumbnailUrl) {
+        return (
+          <div 
+            className="w-full h-full bg-gray-200 dark:bg-gray-700 relative"
+            style={{ height: '200px' }}
+          >
+            <img 
+              src={`/api/thumbnail/${model.id}`}
+              alt={model.name}
+              style={{
+                position: 'absolute',
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                maxWidth: '90%',
+                maxHeight: '90%',
+                objectFit: 'contain'
+              }}
+              onError={(e) => {
+                // Fallback to SVG for images if proxy fails
+                e.currentTarget.style.display = 'none';
+                e.currentTarget.parentElement!.innerHTML = getImageFallbackSVG();
+              }}
+            />
+          </div>
+        );
+      } else {
+        // Show the image directly while thumbnail URL is being set
+        return (
+          <div 
+            className="w-full h-full bg-gray-200 dark:bg-gray-700 relative"
+            style={{ height: '200px' }}
+          >
+            <img 
+              src={`/api/models/${model.id}/stream`}
+              alt={model.name}
+              style={{
+                position: 'absolute',
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                maxWidth: '90%',
+                maxHeight: '90%',
+                objectFit: 'contain'
+              }}
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+                e.currentTarget.parentElement!.innerHTML = getImageFallbackSVG();
+              }}
+            />
+          </div>
+        );
+      }
+    }
+    
+    // For 3D models, check if generating thumbnail
     const isGeneratingThumbnail = !model.thumbnailUrl && 
       model.createdAt && 
       (new Date().getTime() - new Date(model.createdAt).getTime()) < 300000; // Less than 5 minutes old
