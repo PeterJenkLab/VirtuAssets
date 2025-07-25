@@ -73,7 +73,11 @@ export default function Dashboard() {
   ];
 
   return (
-    <Layout onSearch={handleSearch}>
+    <Layout 
+      onSearch={handleSearch}
+      onCategorySelect={handleTagClick}
+      selectedCategory={selectedCategory}
+    >
       <div className="h-full flex flex-col">
         {/* Breadcrumb & Actions */}
         <div className="bg-surface border-b border-border px-6 py-4">

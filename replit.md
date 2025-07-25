@@ -219,4 +219,13 @@ The application uses PostgreSQL with four main tables:
 - **Enhanced UX**: Users can quickly explore related models by clicking tags without using the dropdown filter
 - **Professional Styling**: Hover effects with primary color transition for clear interaction feedback
 
+### July 25, 2025 - Sidebar Category Navigation - COMPLETED
+- **Dynamic Sidebar Categories**: Added category navigation section to sidebar with real-time category detection
+- **Live Category Counts**: Shows model count for each category with automatic updates
+- **Interactive Navigation**: Click any category in sidebar to filter dashboard instantly
+- **Visual State Management**: Active category highlighting with proper visual feedback
+- **"All Models" Option**: Clear navigation back to all models with total count display
+- **Seamless Integration**: Works together with existing category dropdown and clickable tags
+- **Complete Category System**: Users can now browse categories via sidebar, dropdown, or clickable tags
+
 The application follows a modern full-stack architecture with clear separation of concerns, type safety throughout, and integration with Google's ecosystem for authentication and file storage.

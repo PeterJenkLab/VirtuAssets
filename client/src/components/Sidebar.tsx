@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Link, useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { 
   CloudUpload, 
   FolderPlus, 
@@ -9,8 +10,10 @@ import {
   Clock, 
   Share, 
   Trash2,
-  Download
+  Download,
+  Tag
 } from "lucide-react";
+import type { Model } from "@shared/schema";
 
 const navigationItems = [
   { icon: Home, label: "All Models", active: true, href: "/dashboard" },
@@ -21,15 +24,28 @@ const navigationItems = [
   { icon: Trash2, label: "Trash", active: false, href: "/trash" },
 ];
 
-const categories = [
-  { name: "Characters", count: 24 },
-  { name: "Environments", count: 12 },
-  { name: "Props", count: 36 },
-  { name: "Vehicles", count: 8 },
-];
+// Categories are now dynamic from the models data
 
-export function Sidebar() {
+interface SidebarProps {
+  onCategorySelect?: (category: string) => void;
+  selectedCategory?: string;
+}
+
+export function Sidebar({ onCategorySelect, selectedCategory = 'all' }: SidebarProps) {
   const [location] = useLocation();
+
+  // Get all models to extract categories
+  const { data: models = [] } = useQuery<Model[]>({
+    queryKey: ['/api/models'],
+    enabled: true,
+  });
+
+  // Extract unique categories from models
+  const categories = Array.from(
+    new Set(
+      models.flatMap(model => model.tags || [])
+    )
+  ).sort();
   
   return (
     <aside className="w-64 sidebar-gradient text-white flex-shrink-0">
@@ -79,25 +95,61 @@ export function Sidebar() {
           </div>
           
           {/* Categories */}
-          <div className="pt-6">
-            <h3 className="text-sm font-medium text-white/70 uppercase tracking-wide mb-3">
-              Categories
-            </h3>
-            <div className="space-y-1">
-              {categories.map((category) => (
+          {categories.length > 0 && (
+            <div className="pt-6">
+              <h3 className="text-sm font-medium text-white/70 uppercase tracking-wide mb-3">
+                Categories
+              </h3>
+              <div className="space-y-1">
+                {/* All Categories Option */}
                 <Button
-                  key={category.name}
                   variant="ghost"
-                  className="w-full justify-between text-white/80 hover:text-white hover:bg-white/10 border-0"
+                  className={`w-full justify-between border-0 ${
+                    selectedCategory === 'all'
+                      ? 'bg-white/20 hover:bg-white/30 text-white' 
+                      : 'text-white/80 hover:text-white hover:bg-white/10'
+                  }`}
+                  onClick={() => onCategorySelect?.('all')}
                 >
-                  <span>{category.name}</span>
-                  <Badge variant="secondary" className="bg-white/20 text-white border-0">
-                    {category.count}
+                  <div className="flex items-center">
+                    <Home className="mr-2 h-4 w-4" />
+                    <span>All Models</span>
+                  </div>
+                  <Badge variant="secondary" className="bg-white/20 text-white text-xs">
+                    {models.length}
                   </Badge>
                 </Button>
-              ))}
+                
+                {/* Dynamic Categories */}
+                {categories.map((category) => {
+                  const categoryCount = models.filter(model => 
+                    model.tags && model.tags.includes(category)
+                  ).length;
+                  
+                  return (
+                    <Button
+                      key={category}
+                      variant="ghost"
+                      className={`w-full justify-between border-0 ${
+                        selectedCategory === category
+                          ? 'bg-white/20 hover:bg-white/30 text-white' 
+                          : 'text-white/80 hover:text-white hover:bg-white/10'
+                      }`}
+                      onClick={() => onCategorySelect?.(category)}
+                    >
+                      <div className="flex items-center">
+                        <Tag className="mr-2 h-4 w-4" />
+                        <span className="capitalize">{category}</span>
+                      </div>
+                      <Badge variant="secondary" className="bg-white/20 text-white text-xs">
+                        {categoryCount}
+                      </Badge>
+                    </Button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </aside>
