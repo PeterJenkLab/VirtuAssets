@@ -1,7 +1,6 @@
 import { google } from 'googleapis';
 import { storage } from '../storage';
-// Disabled to prevent canvas dependency crash
-// import { SimpleThumbnailGenerator } from './simpleThumbnailGenerator';
+import { SVGThumbnailGenerator } from './svgThumbnailGenerator';
 import type { InsertModel } from '@shared/schema';
 import path from 'path';
 import fs from 'fs/promises';
@@ -195,17 +194,15 @@ export class DriveSync {
       // Generate thumbnail
       const thumbnailPath = path.join(process.cwd(), 'public', 'thumbnails', `${model.id}.png`);
       
-      // Disabled to prevent canvas dependency crash
-      // await SimpleThumbnailGenerator.generateFallbackThumbnail(
-      //   model.id, 
-      //   model.filename, 
-      //   thumbnailPath
-      // );
-      console.log(`Skipping thumbnail generation for ${model.filename} due to canvas dependency issues`);
+      // Generate SVG thumbnail (no canvas dependency)
+      const thumbnailUrl = await SVGThumbnailGenerator.generateSVGThumbnail(
+        model.id, 
+        model.filename
+      );
       
       // Update model with thumbnail URL
-      const thumbnailUrl = `/thumbnails/${model.id}.png`;
       await storage.updateModel(model.id, { thumbnailUrl });
+      console.log(`Generated SVG thumbnail for ${model.filename}`);
       
       console.log(`Generated new thumbnail for model: ${model.filename}`);
       

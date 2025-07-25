@@ -709,6 +709,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Generate thumbnails for existing models route
+  app.post("/api/models/generate-thumbnails", requireAuth, async (req: any, res) => {
+    try {
+      const models = await storage.getModelsByFolder(null);
+      let generated = 0;
+      
+      for (const model of models) {
+        if (!model.thumbnailUrl) {
+          try {
+            const { SVGThumbnailGenerator } = await import('./services/svgThumbnailGenerator');
+            const thumbnailUrl = await SVGThumbnailGenerator.generateSVGThumbnail(
+              model.id,
+              model.filename
+            );
+            
+            await storage.updateModel(model.id, { thumbnailUrl });
+            generated++;
+            console.log(`Generated thumbnail for: ${model.filename}`);
+          } catch (error) {
+            console.error(`Failed to generate thumbnail for ${model.filename}:`, error);
+          }
+        }
+      }
+      
+      res.json({
+        success: true,
+        message: `Generated ${generated} thumbnails`,
+        generated
+      });
+    } catch (error) {
+      console.error('Generate thumbnails error:', error);
+      res.status(500).json({ error: "Failed to generate thumbnails" });
+    }
+  });
+
   // Delete model route
   app.delete("/api/models/:id", requireAuth, async (req: any, res) => {
     try {
