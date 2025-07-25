@@ -201,14 +201,15 @@ The application uses PostgreSQL with four main tables:
 - **Smart UI**: Category filter only shows when models with tags exist in the library
 - **Professional Integration**: Seamlessly integrated into existing dashboard header layout
 
-### July 25, 2025 - Simplified Google Drive Organization - COMPLETED
-- **Direct Root Upload**: Files now upload directly to the main Virt_assets folder for immediate visibility
-- **Simple Structure**: RootFolder → ModelFolder → model.fbx + thumbnails/ (no tag-based subfolders)
-- **Tags as Metadata**: Tags are used for searching and filtering within the app, not for folder structure
-- **User Requested**: Simplified organization to match user's expectation of seeing files in main folder
-- **Google Drive Visibility**: All files appear directly in the Virt_assets folder as expected
-- **Example Structure**: Virt_assets/crane_22/crane_22.fbx + thumbnails/
-- **Streamlined Workflow**: Files are immediately visible in Google Drive root folder
+### July 25, 2025 - Tag-Based Folder Organization - RESTORED
+- **Main Tag + Sub Tag System**: Restored two-tier tag selection during upload
+- **Main Category Selection**: First tag creates organized folder structure (Vehicle_Models, Machine_Models, etc.)
+- **Additional Tags**: Secondary tags stored as metadata for app filtering and search
+- **Folder Structure**: Virt_assets → MainTag_Models → ModelName → files + thumbnails/
+- **Enhanced UI**: Clear distinction between folder-creating main tag and additional metadata tags
+- **Visual Feedback**: Shows resulting folder name (e.g., "Vehicle_Models") during selection
+- **Required Main Tag**: Upload button disabled until main category is selected
+- **User Requested**: Organized structure with main tag creating folders and sub tags as metadata
 
 ### July 25, 2025 - Clickable Tag System - COMPLETED
 - **Interactive Tags**: All tags on model cards are now clickable for instant category filtering
