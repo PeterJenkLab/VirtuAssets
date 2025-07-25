@@ -78,12 +78,30 @@ export class GoogleDriveService {
       
       // Check if it's a permissions issue and try to request access
       if (error.code === 404) {
-        throw new Error(`The specified Google Drive folder (${this.ROOT_FOLDER_ID}) is not accessible. Please ensure:
-1. The folder exists and is shared
-2. The authenticated user (${process.env.GOOGLE_CLIENT_ID}) has access to this folder
-3. The folder link is correct: https://drive.google.com/drive/folders/${this.ROOT_FOLDER_ID}`);
+        console.log('Folder not found, attempting to access via shared link...');
+        
+        // Try to search for the folder by name or see if it's in shared with me
+        try {
+          const searchResponse = await this.drive.files.list({
+            q: `'${this.ROOT_FOLDER_ID}' in parents or id='${this.ROOT_FOLDER_ID}'`,
+            fields: 'files(id, name, mimeType, parents)',
+          });
+          
+          if (searchResponse.data.files && searchResponse.data.files.length > 0) {
+            console.log('Found folder via search:', searchResponse.data.files[0]);
+            targetParent = this.ROOT_FOLDER_ID;
+          } else {
+            // Folder not accessible, but still proceed with upload to Drive root
+            console.warn('Folder not accessible, uploading to Drive root instead');
+            targetParent = parentId; // Use parentId if provided, otherwise undefined (Drive root)
+          }
+        } catch (searchError) {
+          console.warn('Could not search for folder, uploading to Drive root');
+          targetParent = parentId; // Use parentId if provided, otherwise undefined (Drive root)
+        }
+      } else {
+        throw error;
       }
-      throw error;
     }
     
     // Upload files to the specified folder or subfolder within it
@@ -96,7 +114,7 @@ export class GoogleDriveService {
     const response = await this.drive.files.create({
       resource: {
         name: filename,
-        parents: [targetParent]
+        parents: targetParent ? [targetParent] : undefined
       },
       media: {
         mimeType,
@@ -104,6 +122,8 @@ export class GoogleDriveService {
       },
       fields: 'id, name, size, mimeType, createdTime'
     });
+    
+    console.log('File uploaded to:', targetParent || 'Drive root', 'File ID:', response.data.id);
     return response.data;
   }
 
