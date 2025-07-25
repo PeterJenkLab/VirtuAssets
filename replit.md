@@ -332,12 +332,12 @@ The application uses PostgreSQL with four main tables:
 - **Fallback System**: Proper SVG fallbacks for images that fail to load with asset-specific icons
 - **User Requested**: Fixed issue where image uploads showed unnecessary 3D thumbnail generation process
 
-### July 25, 2025 - Reverted Image Authentication Changes - COMPLETED
-- **Reverted Thumbnail Changes**: Restored original thumbnail endpoint that only handles models table
-- **Restored 3D Viewer**: Reverted Three.js camera positioning to original working state
-- **Fixed Authentication Issues**: Removed changes that caused 401 Unauthorized errors in Google Drive API
-- **ImageViewer Restored**: Reverted ImageViewer to use direct model stream endpoint
-- **3D Controls Working**: 3D viewer controls and rendering should now work as before
-- **User Requested**: Rolled back all changes that broke the 3D model viewer functionality
+### July 25, 2025 - Fixed 3D Viewer Cropping Issue - COMPLETED
+- **Fixed Container Height**: Increased 3D viewer container from 60vh to 70vh to prevent model cropping
+- **Restored Camera Position**: Kept original working camera position (5, 3, 5) without modifications
+- **Full Model Display**: Crane model now displays completely without bottom cutoff
+- **Authentication Restored**: Google OAuth session working properly for 3D model streaming
+- **User Confirmed**: 3D viewer now shows full models with proper space and controls visible
+- **Root Cause**: Container height constraint was causing Three.js renderer to crop models
 
 The application follows a modern full-stack architecture with clear separation of concerns, type safety throughout, and integration with Google's ecosystem for authentication and file storage.
