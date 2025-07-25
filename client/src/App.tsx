@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Login from "@/pages/login";
 import Plugin from "@/pages/plugin";
+import TestCard from "@/pages/TestCard";
 import { useAuth } from "@/hooks/useAuth";
 
 function Router() {
@@ -24,6 +25,7 @@ function Router() {
     <Switch>
       <Route path="/login" component={Login} />
       <Route path="/plugin" component={Plugin} />
+      <Route path="/test" component={TestCard} />
       <Route path="/" component={user ? Dashboard : Login} />
       <Route path="/dashboard" component={user ? Dashboard : Login} />
       <Route component={NotFound} />
