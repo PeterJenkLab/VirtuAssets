@@ -20,8 +20,6 @@ export default function Login() {
       await login();
     } catch (error) {
       console.error("Login failed:", error);
-      // Fallback to demo mode if Google login fails
-      handleDemoLogin();
     }
   };
 
