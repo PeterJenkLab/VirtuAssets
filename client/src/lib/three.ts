@@ -180,10 +180,10 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Position the group at world origin (0,0,0)
           modelGroup.position.set(0, 0, 0);
           
-          // Scale the model appropriately for the viewport
+          // Scale the model (DO NOT CHANGE - this was working before)
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const targetSize = 4; // Conservative scaling to prevent cutoff
+            const targetSize = 3; // Original working scale
             const scale = targetSize / maxDim;
             modelGroup.scale.setScalar(scale);
           }
@@ -191,16 +191,8 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Add the centered group to scene instead of the raw fbx
           scene.add(modelGroup);
           
-          // Dynamic camera positioning based on model size
-          const maxDimension = Math.max(size.x, size.y, size.z);
-          const cameraDistance = maxDimension * 2.5; // Distance based on model size
-          
-          // Position camera for good viewing angle
-          camera.position.set(
-            cameraDistance * 0.7,  // X: 70% of distance
-            cameraDistance * 0.5,  // Y: 50% of distance  
-            cameraDistance * 0.7   // Z: 70% of distance
-          );
+          // Position camera (DO NOT CHANGE - this was working before)
+          camera.position.set(5, 3, 5);
           camera.lookAt(0, 0, 0);
           
           // Update controls to target center
