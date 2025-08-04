@@ -385,6 +385,11 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
   };
 
   const handleFiles = async (files: File[]) => {
+    // Reset tags for new upload to start fresh
+    setSelectedTags([]);
+    setMainTag("");
+    setNewTag("");
+    
     const supportedExtensions = ['fbx', 'obj', 'dae', 'gltf', 'glb', 'png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'zip'];
     const validFiles = files.filter(file => {
       const extension = file.name.toLowerCase().split('.').pop() || '';
