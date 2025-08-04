@@ -831,52 +831,139 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
 
   const uploadFile = async (file: File, index: number, customFilename?: string, overwrite?: boolean, createNewVersion?: boolean, versionNotes?: string) => {
     try {
-      // More realistic progress simulation with stall detection
-      const progressInterval = setInterval(() => {
+      // Use XMLHttpRequest for real upload progress tracking
+      const promise = new Promise((resolve, reject) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        if (currentFolderId) {
+          formData.append('folderId', currentFolderId.toString());
+        }
+        if (customFilename) {
+          formData.append('customFilename', customFilename);
+        }
+        if (overwrite) {
+          formData.append('overwrite', 'true');
+        }
+        if (createNewVersion) {
+          formData.append('createNewVersion', 'true');
+        }
+        if (versionNotes) {
+          formData.append('versionNotes', versionNotes);
+        }
+        
+        // Add tags if selected - main tag first, then additional tags
+        const allTags = [];
+        if (mainTag) allTags.push(mainTag);
+        allTags.push(...selectedTags);
+        
+        if (allTags.length > 0) {
+          formData.append('tags', JSON.stringify(allTags));
+        }
+        
+        // Add client assignment if selected
+        if (selectedClientId) {
+          formData.append('clientId', selectedClientId.toString());
+        }
+
+        const xhr = new XMLHttpRequest();
+        
+        // Track upload progress
+        xhr.upload.addEventListener('progress', (event) => {
+          if (event.lengthComputable) {
+            const percentComplete = Math.round((event.loaded / event.total) * 100);
+            
+            setUploadProgress(prev => {
+              const updated = [...prev];
+              if (updated[index]) {
+                updated[index] = {
+                  ...updated[index],
+                  progress: percentComplete,
+                  lastProgressUpdate: Date.now(),
+                  showStallMessage: false
+                };
+              }
+              return updated;
+            });
+          }
+        });
+        
+        xhr.addEventListener('load', () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              const response = JSON.parse(xhr.responseText);
+              resolve(response);
+            } catch (e) {
+              reject(new Error('Invalid response format'));
+            }
+          } else {
+            reject(new Error(`Upload failed with status ${xhr.status}`));
+          }
+        });
+        
+        xhr.addEventListener('error', () => {
+          reject(new Error('Upload failed'));
+        });
+        
+        xhr.open('POST', '/api/assets/upload');
+        xhr.send(formData);
+      });
+
+      const uploadedModel = await promise;
+      
+      // Invalidate cache and handle post-upload tasks
+      await queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/models'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/assets'] });
+      
+      // Show progress for thumbnail generation if needed
+      if (uploadedModel?.needsThumbnailCapture) {
         setUploadProgress(prev => {
           const updated = [...prev];
-          const item = updated[index];
-          
-          if (item && item.progress < 85) {
-            // More realistic progress curve - faster at start, slower near end
-            const increment = item.progress < 30 ? Math.random() * 15 + 5 :
-                             item.progress < 60 ? Math.random() * 10 + 3 :
-                             Math.random() * 5 + 1;
-            
-            const newProgress = Math.min(item.progress + increment, 85);
+          if (updated[index]) {
             updated[index] = {
-              ...item,
-              progress: newProgress,
-              lastProgressUpdate: Date.now(),
-              showStallMessage: false // Reset stall message when progress updates
+              ...updated[index],
+              status: 'generating-thumbnail',
+              progress: 100
             };
           }
           return updated;
         });
-      }, 800);
-
-      await uploadMutation.mutateAsync({ 
-        file, 
-        customFilename, 
-        overwrite,
-        createNewVersion,
-        versionNotes
-      });
-
-      clearInterval(progressInterval);
-      
-      // Complete the upload
-      setUploadProgress(prev => {
-        const updated = [...prev];
-        updated[index] = {
-          ...updated[index],
-          progress: 100,
-          status: 'completed',
-          showStallMessage: false
-        };
         
-        // Check if all uploads are completed
-        const allCompleted = updated.every(item => item.status === 'completed' || item.status === 'error');
+        // Trigger thumbnail capture
+        setTimeout(async () => {
+          await triggerAutomaticThumbnailCapture(uploadedModel, queryClient, (success: boolean) => {
+            setUploadProgress(prev => {
+              const updated = [...prev];
+              if (updated[index]) {
+                updated[index] = {
+                  ...updated[index],
+                  status: 'completed'
+                };
+              }
+              return updated;
+            });
+          });
+        }, 1000);
+      } else {
+        // Complete the upload immediately
+        setUploadProgress(prev => {
+          const updated = [...prev];
+          if (updated[index]) {
+            updated[index] = {
+              ...updated[index],
+              progress: 100,
+              status: 'completed',
+              showStallMessage: false
+            };
+          }
+          return updated;
+        });
+      }
+      
+      // Check if all uploads are completed
+      setUploadProgress(prev => {
+        const allCompleted = prev.every(item => item.status === 'completed' || item.status === 'error');
         if (allCompleted) {
           // Clear stall detection interval
           if (stallCheckInterval) {
@@ -891,7 +978,12 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
           }, 1500);
         }
         
-        return updated;
+        return prev;
+      });
+      
+      toast({
+        title: "Upload successful", 
+        description: `Your ${uploadedModel.assetTypeInfo?.assetType?.replace('_', ' ') || 'asset'} has been uploaded successfully${uploadedModel.needsThumbnailCapture ? '. Generating thumbnail...' : '.'}`
       });
 
     } catch (error) {

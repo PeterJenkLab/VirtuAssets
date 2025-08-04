@@ -263,11 +263,11 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
               <div className="text-xs text-gray-500 dark:text-gray-400 px-2">{model.filename}</div>
             </div>
           </div>
-          <div className="absolute top-2 right-2 bg-black/60 backdrop-blur-sm rounded px-2 py-1">
+          <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-sm rounded px-2 py-1">
             <div className="text-xs text-white font-medium">{assetInfo.badge}</div>
           </div>
           {(model.version && model.version > 1) || model.isLatestVersion === false ? (
-            <div className="absolute top-2 left-2">
+            <div className="absolute top-2 right-2">
               {getVersionBadge()}
             </div>
           ) : null}
@@ -283,11 +283,11 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
           <div className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-1">{assetInfo.label}</div>
           <div className="text-xs text-gray-500 dark:text-gray-400 px-2">{model.filename}</div>
         </div>
-        <div className="absolute top-2 right-2 bg-white/80 dark:bg-gray-800/80 rounded px-2 py-1">
+        <div className="absolute top-2 left-2 bg-white/80 dark:bg-gray-800/80 rounded px-2 py-1">
           <div className="text-xs text-gray-600 dark:text-gray-300 font-medium">{assetInfo.badge}</div>
         </div>
         {(model.version && model.version > 1) || model.isLatestVersion === false ? (
-          <div className="absolute top-2 left-2">
+          <div className="absolute top-2 right-2">
             {getVersionBadge()}
           </div>
         ) : null}
