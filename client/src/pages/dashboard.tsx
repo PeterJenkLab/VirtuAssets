@@ -1,10 +1,11 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Layout } from "@/components/Layout";
 import { ModelGrid } from "@/components/ModelGrid";
 import { UploadZone } from "@/components/UploadZone";
 import { ModelPreview } from "@/components/ModelPreview";
 import { SyncButton } from "@/components/SyncButton";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +23,33 @@ export default function Dashboard() {
   const [selectedAssetType, setSelectedAssetType] = useState<string>('all');
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [showUploadZone, setShowUploadZone] = useState(false);
+  const [hasAutoSynced, setHasAutoSynced] = useState(false);
+  const queryClient = useQueryClient();
+
+  // Auto-sync mutation
+  const autoSyncMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest('POST', '/api/models/sync');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
+      console.log('Auto-sync completed successfully');
+    },
+    onError: (error) => {
+      console.error('Auto-sync failed:', error);
+    },
+  });
+
+  // Auto-sync on component mount (only once)
+  useEffect(() => {
+    if (!hasAutoSynced && !autoSyncMutation.isPending) {
+      console.log('Performing auto-sync on dashboard load...');
+      autoSyncMutation.mutate();
+      setHasAutoSynced(true);
+    }
+  }, [hasAutoSynced, autoSyncMutation]);
 
   const { data: folders = [], isLoading: foldersLoading } = useQuery<Folder[]>({
     queryKey: ['/api/folders', currentFolderId],
