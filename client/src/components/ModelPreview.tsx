@@ -247,21 +247,30 @@ export function ModelPreview({ model, onClose }: ModelPreviewProps) {
                 <div className="flex items-center space-x-2">
                   {model.clientId ? (
                     <>
-                      {clients.find(c => c.id === model.clientId)?.logoUrl ? (
-                        <img 
-                          src={clients.find(c => c.id === model.clientId)?.logoUrl} 
-                          alt={clients.find(c => c.id === model.clientId)?.name}
-                          className="w-5 h-5 rounded object-cover"
-                        />
-                      ) : (
-                        <div 
-                          className="w-5 h-5 rounded flex items-center justify-center text-xs font-bold text-white" 
-                          style={{ backgroundColor: clients.find(c => c.id === model.clientId)?.color || '#3b82f6' }}
-                        >
-                          {clients.find(c => c.id === model.clientId)?.name?.charAt(0).toUpperCase()}
-                        </div>
-                      )}
-                      <span className="text-sm">{clients.find(c => c.id === model.clientId)?.name || 'Unknown Client'}</span>
+                      {(() => {
+                        const client = clients.find(c => c.id === model.clientId);
+                        return client ? (
+                          <>
+                            {client.logoUrl ? (
+                              <img 
+                                src={client.logoUrl} 
+                                alt={client.name}
+                                className="w-5 h-5 rounded object-cover"
+                              />
+                            ) : (
+                              <div 
+                                className="w-5 h-5 rounded flex items-center justify-center text-xs font-bold text-white" 
+                                style={{ backgroundColor: client.color || '#3b82f6' }}
+                              >
+                                {client.name.charAt(0).toUpperCase()}
+                              </div>
+                            )}
+                            <span className="text-sm">{client.name}</span>
+                          </>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">Unknown Client</span>
+                        );
+                      })()}
                     </>
                   ) : (
                     <span className="text-sm text-muted-foreground">No client assigned</span>

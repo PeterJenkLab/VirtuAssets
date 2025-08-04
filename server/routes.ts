@@ -49,6 +49,31 @@ function generatePluginContent() {
   };
 }
 
+function generateUnrealPluginContent() {
+  // Generate Unreal Engine plugin files
+  const uplugin = fs.readFileSync(path.join(process.cwd(), 'unreal_plugin', 'AssetLibrary.uplugin'), 'utf8');
+  const buildCs = fs.readFileSync(path.join(process.cwd(), 'unreal_plugin', 'Source', 'AssetLibrary', 'AssetLibrary.Build.cs'), 'utf8');
+  const moduleH = fs.readFileSync(path.join(process.cwd(), 'unreal_plugin', 'Source', 'AssetLibrary', 'Public', 'AssetLibraryModule.h'), 'utf8');
+  const moduleCpp = fs.readFileSync(path.join(process.cwd(), 'unreal_plugin', 'Source', 'AssetLibrary', 'Private', 'AssetLibraryModule.cpp'), 'utf8');
+  const widgetH = fs.readFileSync(path.join(process.cwd(), 'unreal_plugin', 'Source', 'AssetLibrary', 'Public', 'AssetLibraryWidget.h'), 'utf8');
+  const widgetCpp = fs.readFileSync(path.join(process.cwd(), 'unreal_plugin', 'Source', 'AssetLibrary', 'Private', 'AssetLibraryWidget.cpp'), 'utf8');
+  const readme = fs.readFileSync(path.join(process.cwd(), 'unreal_plugin', 'README.md'), 'utf8');
+  const installBat = fs.readFileSync(path.join(process.cwd(), 'unreal_plugin', 'install_plugin.bat'), 'utf8');
+  const installSh = fs.readFileSync(path.join(process.cwd(), 'unreal_plugin', 'install_plugin.sh'), 'utf8');
+  
+  return {
+    uplugin,
+    buildCs,
+    moduleH,
+    moduleCpp,
+    widgetH,
+    widgetCpp,
+    readme,
+    installBat,
+    installSh
+  };
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Share link page
   app.get("/link", (req, res) => {
@@ -1567,6 +1592,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Plugin download error:', error);
       res.status(500).json({ error: "Failed to download plugin" });
+    }
+  });
+
+  // Unreal Engine plugin download route
+  app.get("/api/unreal-plugin/download", (req, res) => {
+    try {
+      const archive = archiver('zip', { zlib: { level: 9 } });
+      
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', 'attachment; filename="AssetLibrary_UnrealPlugin.zip"');
+      
+      archive.pipe(res);
+      
+      // Get plugin content
+      const pluginContent = generateUnrealPluginContent();
+      
+      // Check if plugin directory exists, if not create files from memory
+      const pluginDir = path.join(process.cwd(), 'unreal_plugin');
+      if (fs.existsSync(pluginDir)) {
+        // Add entire plugin directory
+        archive.directory(pluginDir, 'AssetLibrary');
+      } else {
+        // Generate files from memory
+        archive.append(pluginContent.uplugin, { name: 'AssetLibrary/AssetLibrary.uplugin' });
+        archive.append(pluginContent.buildCs, { name: 'AssetLibrary/Source/AssetLibrary/AssetLibrary.Build.cs' });
+        archive.append(pluginContent.moduleH, { name: 'AssetLibrary/Source/AssetLibrary/Public/AssetLibraryModule.h' });
+        archive.append(pluginContent.moduleCpp, { name: 'AssetLibrary/Source/AssetLibrary/Private/AssetLibraryModule.cpp' });
+        archive.append(pluginContent.widgetH, { name: 'AssetLibrary/Source/AssetLibrary/Public/AssetLibraryWidget.h' });
+        archive.append(pluginContent.widgetCpp, { name: 'AssetLibrary/Source/AssetLibrary/Private/AssetLibraryWidget.cpp' });
+        archive.append(pluginContent.readme, { name: 'AssetLibrary/README.md' });
+        archive.append(pluginContent.installBat, { name: 'AssetLibrary/install_plugin.bat' });
+        archive.append(pluginContent.installSh, { name: 'AssetLibrary/install_plugin.sh' });
+      }
+      
+      archive.finalize();
+      
+    } catch (error) {
+      console.error('Unreal plugin download error:', error);
+      res.status(500).json({ error: "Failed to download Unreal plugin" });
     }
   });
 

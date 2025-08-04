@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Login from "@/pages/login";
 import Plugin from "@/pages/plugin";
+import UnrealPlugin from "@/pages/unreal-plugin";
 import { useAuth } from "@/hooks/useAuth";
 import { ThemeProvider } from "@/components/ui/theme-provider";
 import virtuLabLogo from "@assets/load1-01_1753460145410.png";
@@ -32,6 +33,7 @@ function Router() {
     <Switch>
       <Route path="/login" component={Login} />
       <Route path="/plugin" component={Plugin} />
+      <Route path="/unreal-plugin" component={UnrealPlugin} />
       <Route path="/" component={user ? Dashboard : Login} />
       <Route path="/dashboard" component={user ? Dashboard : Login} />
       <Route component={NotFound} />

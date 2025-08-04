@@ -43,6 +43,7 @@ const navigationItems = [
   { icon: Clock, label: "Recent", active: false, href: "/recent" },
   { icon: Share, label: "Shared", active: false, href: "/shared" },
   { icon: Download, label: "Maya Plugin", active: false, href: "/plugin" },
+  { icon: Download, label: "Unreal Plugin", active: false, href: "/unreal-plugin" },
   { icon: Trash2, label: "Trash", active: false, href: "/trash" },
 ];
 
