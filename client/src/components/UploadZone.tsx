@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
@@ -725,7 +725,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
   };
   
   // Cleanup interval on unmount
-  React.useEffect(() => {
+  useEffect(() => {
     return () => {
       if (stallCheckInterval) {
         clearInterval(stallCheckInterval);
