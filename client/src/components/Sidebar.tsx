@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { 
   CloudUpload, 
@@ -116,11 +116,15 @@ interface SidebarProps {
 }
 
 export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadToggle, onAssetTypeSelect, selectedAssetType = 'all', onClientSelect, selectedClientId = null }: SidebarProps) {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
+  const [match, params] = useRoute("/client/:clientId");
   const [openSections, setOpenSections] = useState<string[]>([]);
   const [showNewClientForm, setShowNewClientForm] = useState(false);
   const [newClientName, setNewClientName] = useState('');
   const [newClientLogo, setNewClientLogo] = useState<File | null>(null);
+
+  // Get current client ID from URL if on client dashboard
+  const currentClientId = params?.clientId ? parseInt(params.clientId) : selectedClientId;
 
   // Get all assets to extract categories and counts
   const { data: assets = [] } = useQuery<any[]>({
@@ -399,9 +403,12 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
             <nav className="space-y-1">
               {/* All Clients Option */}
               <button
-                onClick={() => onClientSelect?.(null)}
+                onClick={() => {
+                  onClientSelect?.(null);
+                  navigate('/dashboard');
+                }}
                 className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition-colors ${
-                  selectedClientId === null
+                  currentClientId === null && !match
                     ? 'bg-white/20 text-white' 
                     : 'text-white/80 hover:bg-white/10 hover:text-white'
                 }`}
@@ -422,9 +429,9 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
                 return (
                   <button
                     key={client.id}
-                    onClick={() => onClientSelect?.(client.id)}
+                    onClick={() => navigate(`/client/${client.id}`)}
                     className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition-colors ${
-                      selectedClientId === client.id
+                      currentClientId === client.id
                         ? 'bg-white/20 text-white' 
                         : 'text-white/80 hover:bg-white/10 hover:text-white'
                     }`}

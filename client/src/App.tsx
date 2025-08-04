@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
+import ClientDashboard from "@/pages/client-dashboard";
 import Login from "@/pages/login";
 import Plugin from "@/pages/plugin";
 import UnrealPlugin from "@/pages/unreal-plugin";
@@ -34,6 +35,7 @@ function Router() {
       <Route path="/login" component={Login} />
       <Route path="/plugin" component={Plugin} />
       <Route path="/unreal-plugin" component={UnrealPlugin} />
+      <Route path="/client/:clientId" component={user ? ClientDashboard : Login} />
       <Route path="/" component={user ? Dashboard : Login} />
       <Route path="/dashboard" component={user ? Dashboard : Login} />
       <Route component={NotFound} />

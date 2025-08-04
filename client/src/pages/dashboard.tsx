@@ -99,8 +99,8 @@ export default function Dashboard() {
     
     // Sort by creation date (newest first) for proper "Recent" ordering
     return combined.sort((a, b) => {
-      const dateA = new Date(a.createdAt || a.uploadedAt || 0);
-      const dateB = new Date(b.createdAt || b.uploadedAt || 0);
+      const dateA = new Date(a.createdAt || 0);
+      const dateB = new Date(b.createdAt || 0);
       return dateB.getTime() - dateA.getTime();
     });
   }, [assets, models]);
