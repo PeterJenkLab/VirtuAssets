@@ -164,21 +164,24 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
           icon: '🎨', 
           label: extension.toUpperCase(), 
           badge: 'IMG',
-          gradientClass: 'bg-gradient-to-br from-pink-100 to-purple-100 dark:from-pink-900/30 dark:to-purple-900/30'
+          gradientClass: 'bg-gradient-to-br from-pink-100 to-purple-100 dark:from-pink-900/30 dark:to-purple-900/30',
+          isImage: true
         };
       } else if (model.assetType === 'maya_project' || extension === 'zip' && model.filename.toLowerCase().includes('maya')) {
         return { 
           icon: '🎬', 
           label: 'MAYA', 
           badge: 'PROJECT',
-          gradientClass: 'bg-gradient-to-br from-green-100 to-teal-100 dark:from-green-900/30 dark:to-teal-900/30'
+          gradientClass: 'bg-gradient-to-br from-green-100 to-teal-100 dark:from-green-900/30 dark:to-teal-900/30',
+          isImage: false
         };
       } else if (model.assetType === 'unreal_project' || extension === 'zip' && model.filename.toLowerCase().includes('unreal')) {
         return { 
           icon: '🎮', 
           label: 'UNREAL', 
           badge: 'PROJECT',
-          gradientClass: 'bg-gradient-to-br from-blue-100 to-indigo-100 dark:from-blue-900/30 dark:to-indigo-900/30'
+          gradientClass: 'bg-gradient-to-br from-blue-100 to-indigo-100 dark:from-blue-900/30 dark:to-indigo-900/30',
+          isImage: false
         };
       } else {
         // 3D Model or default
@@ -186,13 +189,51 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
           icon: '🎯', 
           label: extension.toUpperCase(), 
           badge: '3D',
-          gradientClass: 'bg-gradient-to-br from-orange-100 to-red-100 dark:from-orange-900/30 dark:to-red-900/30'
+          gradientClass: 'bg-gradient-to-br from-orange-100 to-red-100 dark:from-orange-900/30 dark:to-red-900/30',
+          isImage: false
         };
       }
     };
 
     const assetInfo = getAssetTypeInfo();
     
+    // For image assets, show the actual image as thumbnail
+    if (assetInfo.isImage) {
+      const thumbnailUrl = `/api/models/${model.id}/image-thumbnail`;
+      
+      return (
+        <div className="w-full h-full bg-gray-100 dark:bg-gray-800 relative">
+          <img 
+            src={thumbnailUrl}
+            alt={model.name}
+            className="w-full h-full object-cover rounded-t-lg"
+            onError={(e) => {
+              // Fallback to icon if image fails to load
+              const target = e.currentTarget;
+              target.style.display = 'none';
+              const fallback = target.nextElementSibling as HTMLElement;
+              if (fallback) fallback.style.display = 'flex';
+            }}
+          />
+          {/* Fallback content (hidden by default) */}
+          <div 
+            className={`absolute inset-0 ${assetInfo.gradientClass} flex items-center justify-center rounded-t-lg`}
+            style={{ display: 'none' }}
+          >
+            <div className="text-center">
+              <div className="text-4xl mb-2">{assetInfo.icon}</div>
+              <div className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-1">{assetInfo.label}</div>
+              <div className="text-xs text-gray-500 dark:text-gray-400 px-2">{model.filename}</div>
+            </div>
+          </div>
+          <div className="absolute top-2 right-2 bg-black/60 backdrop-blur-sm rounded px-2 py-1">
+            <div className="text-xs text-white font-medium">{assetInfo.badge}</div>
+          </div>
+        </div>
+      );
+    }
+    
+    // For non-image assets, show icon fallback
     return (
       <div className={`w-full h-full ${assetInfo.gradientClass} flex items-center justify-center rounded-t-lg relative`}>
         <div className="text-center">

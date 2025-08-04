@@ -1288,6 +1288,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Image thumbnail endpoint - serves downscaled images for image assets
+  app.get("/api/models/:id/image-thumbnail", requireAuth, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      console.log(`Image thumbnail request for asset ${id} from authenticated user:`, req.user?.email);
+      
+      const model = await storage.getModel(id);
+      
+      if (!model) {
+        console.log(`Asset ${id} not found in database`);
+        return res.status(404).json({ error: "Asset not found" });
+      }
+
+      // Check if this is an image asset
+      const extension = model.filename.split('.').pop()?.toLowerCase();
+      const isImageAsset = model.assetType === 'design_asset' || 
+        ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'tiff', 'webp'].includes(extension || '');
+      
+      if (!isImageAsset) {
+        return res.status(400).json({ error: "Asset is not an image" });
+      }
+
+      console.log(`Fetching image for thumbnail: ${model.filename} (ID: ${model.googleFileId})`);
+
+      const driveService = new GoogleDriveService(req.session.accessToken);
+      
+      // Get file from Google Drive
+      const response = await driveService.drive.files.get({
+        fileId: model.googleFileId,
+        alt: 'media'
+      }, { responseType: 'arraybuffer' });
+      
+      console.log(`Processing image thumbnail for: ${model.filename}`);
+      
+      // For now, serve the image directly - we can add resizing later if needed
+      const buffer = Buffer.from(response.data as ArrayBuffer);
+      
+      // Set appropriate headers for images
+      const mimeType = model.mimeType || `image/${extension}`;
+      res.setHeader('Content-Type', mimeType);
+      res.setHeader('Cache-Control', 'public, max-age=86400'); // Cache for 24 hours
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Methods', 'GET');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      
+      // Send the image
+      res.send(buffer);
+      
+    } catch (error) {
+      console.error('Image thumbnail error:', error);
+      res.status(500).json({ error: "Failed to generate image thumbnail" });
+    }
+  });
+
   // Generate thumbnails for existing models route
   app.post("/api/models/generate-thumbnails", requireAuth, async (req: any, res) => {
     try {
