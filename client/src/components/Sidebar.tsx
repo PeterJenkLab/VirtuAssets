@@ -117,7 +117,7 @@ interface SidebarProps {
 
 export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadToggle, onAssetTypeSelect, selectedAssetType = 'all', onClientSelect, selectedClientId = null }: SidebarProps) {
   const [location] = useLocation();
-  const [openSections, setOpenSections] = useState<string[]>(['3d_model', 'design_asset']);
+  const [openSections, setOpenSections] = useState<string[]>([]);
   const [showNewClientForm, setShowNewClientForm] = useState(false);
   const [newClientName, setNewClientName] = useState('');
   const [newClientLogo, setNewClientLogo] = useState<File | null>(null);
