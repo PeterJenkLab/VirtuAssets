@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useRoute } from "wouter";
 import { Layout } from "@/components/Layout";
 import { ModelGrid } from "@/components/ModelGrid";
@@ -7,10 +7,11 @@ import { ModelPreview } from "@/components/ModelPreview";
 import { SyncButton } from "@/components/SyncButton";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Grid, List, ArrowLeft, Filter, X } from "lucide-react";
+import { Grid, List, ArrowLeft, Filter, X, Upload } from "lucide-react";
 import { Link } from "wouter";
 import type { Model, Folder, Asset, Client } from "@shared/schema";
 
@@ -26,7 +27,10 @@ export default function ClientDashboard() {
   const [selectedAssetType, setSelectedAssetType] = useState<string>('all');
   const [showUploadZone, setShowUploadZone] = useState(false);
   const [hasAutoSynced, setHasAutoSynced] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   // Auto-sync mutation
   const autoSyncMutation = useMutation({
@@ -163,6 +167,55 @@ export default function ClientDashboard() {
     // Not applicable for client dashboard
   };
 
+  // Logo upload mutation
+  const logoUploadMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('logo', file);
+      
+      const response = await fetch(`/api/clients/${clientId}/logo`, {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to upload logo');
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      // Refresh clients data to show new logo
+      queryClient.invalidateQueries({ queryKey: ['/api/clients'] });
+      toast({
+        title: "Logo Updated",
+        description: `${currentClient?.name} logo has been updated successfully.`,
+      });
+      setUploadingLogo(false);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Upload Failed",
+        description: error.message || "Failed to upload logo. Please try again.",
+        variant: "destructive",
+      });
+      setUploadingLogo(false);
+    },
+  });
+
+  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && currentClient) {
+      setUploadingLogo(true);
+      logoUploadMutation.mutate(file);
+    }
+  };
+
+  const triggerLogoUpload = () => {
+    fileInputRef.current?.click();
+  };
+
   if (!clientId || !currentClient) {
     return (
       <Layout 
@@ -249,7 +302,7 @@ export default function ClientDashboard() {
 
           {/* Client Info with Logo */}
           <div className="flex items-center space-x-4">
-            <div className="w-16 h-16 rounded-lg overflow-hidden bg-white shadow-sm border">
+            <div className="relative w-16 h-16 rounded-lg overflow-hidden bg-white shadow-sm border group">
               {currentClient.logoUrl ? (
                 <img 
                   src={currentClient.logoUrl} 
@@ -264,18 +317,50 @@ export default function ClientDashboard() {
                   {currentClient.name.charAt(0).toUpperCase()}
                 </div>
               )}
+              
+              {/* Logo Upload Overlay */}
+              <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer" onClick={triggerLogoUpload}>
+                <Upload className="w-6 h-6 text-white" />
+              </div>
+              
+              {uploadingLogo && (
+                <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                  <div className="animate-spin w-6 h-6 border-2 border-white border-t-transparent rounded-full"></div>
+                </div>
+              )}
             </div>
+            
             <div>
               <h1 className="text-3xl font-bold text-foreground">{currentClient.name}</h1>
               <p className="text-muted-foreground">Client Asset Library</p>
-              <Badge 
-                className="mt-2"
-                style={{ backgroundColor: currentClient.color || '#6366F1' }}
-              >
-                {allItems.length} Assets
-              </Badge>
+              <div className="flex items-center space-x-2 mt-2">
+                <Badge 
+                  style={{ backgroundColor: currentClient.color || '#6366F1' }}
+                >
+                  {allItems.length} Assets
+                </Badge>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={triggerLogoUpload}
+                  disabled={uploadingLogo}
+                  className="h-6 px-2 text-xs"
+                >
+                  <Upload className="w-3 h-3 mr-1" />
+                  {uploadingLogo ? 'Uploading...' : 'Update Logo'}
+                </Button>
+              </div>
             </div>
           </div>
+
+          {/* Hidden file input */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleLogoUpload}
+            className="hidden"
+          />
 
           {/* Category Filter */}
           {availableCategories.length > 0 && (

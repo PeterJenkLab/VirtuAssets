@@ -370,6 +370,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update client logo
+  app.post("/api/clients/:id/logo", requireAuth, upload.single('logo'), async (req: any, res) => {
+    try {
+      const clientId = parseInt(req.params.id);
+      
+      if (!req.file) {
+        return res.status(400).json({ error: "No logo file provided" });
+      }
+
+      const googleDrive = new GoogleDriveService(req.session.accessToken);
+      
+      // Upload logo to Google Drive
+      const logoFile = await googleDrive.uploadFile({
+        filename: `client_logo_${clientId}_${Date.now()}_${req.file.originalname}`,
+        buffer: req.file.buffer,
+        mimeType: req.file.mimetype,
+        parentFolderId: '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2' // Use the main asset folder
+      });
+
+      // Make the logo publicly viewable
+      const logoUrl = `https://drive.google.com/uc?id=${logoFile.id}`;
+
+      // Update client with new logo URL
+      const updatedClient = await storage.updateClient(clientId, { logoUrl });
+      
+      if (!updatedClient) {
+        return res.status(404).json({ error: "Client not found" });
+      }
+
+      res.json({ logoUrl, client: updatedClient });
+    } catch (error) {
+      console.error("Error updating client logo:", error);
+      res.status(500).json({ error: "Failed to update client logo" });
+    }
+  });
+
   // Google Drive debug route
   app.get("/api/debug/drive-contents", requireAuth, async (req: any, res) => {
     try {
