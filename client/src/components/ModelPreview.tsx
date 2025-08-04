@@ -19,6 +19,9 @@ export function ModelPreview({ model, onClose }: ModelPreviewProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isEditingClient, setIsEditingClient] = useState(false);
   const [selectedClientId, setSelectedClientId] = useState<number | null>(model.clientId || null);
+  const [isEditingTags, setIsEditingTags] = useState(false);
+  const [editedTags, setEditedTags] = useState<string[]>(model.tags || []);
+  const [newTag, setNewTag] = useState('');
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -87,6 +90,56 @@ export function ModelPreview({ model, onClose }: ModelPreviewProps) {
   const handleCancelEdit = () => {
     setSelectedClientId(model.clientId || null);
     setIsEditingClient(false);
+  };
+
+  // Tag editing functions
+  const updateTagsMutation = useMutation({
+    mutationFn: async ({ assetId, tags }: { assetId: number; tags: string[] }) => {
+      const response = await apiRequest('PUT', `/api/assets/${assetId}`, {
+        tags
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Asset tags updated successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+      setIsEditingTags(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update asset tags",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSaveTagsEdit = () => {
+    updateTagsMutation.mutate({
+      assetId: model.id,
+      tags: editedTags
+    });
+  };
+
+  const handleCancelTagsEdit = () => {
+    setEditedTags(model.tags || []);
+    setNewTag('');
+    setIsEditingTags(false);
+  };
+
+  const handleAddTag = () => {
+    if (newTag.trim() && !editedTags.includes(newTag.trim())) {
+      setEditedTags([...editedTags, newTag.trim()]);
+      setNewTag('');
+    }
+  };
+
+  const handleRemoveTag = (tagToRemove: string) => {
+    setEditedTags(editedTags.filter(tag => tag !== tagToRemove));
   };
 
   const mockTextureFiles = [
@@ -281,14 +334,88 @@ export function ModelPreview({ model, onClose }: ModelPreviewProps) {
             
             {/* Tags */}
             <div>
-              <h3 className="text-lg font-medium mb-3">Tags</h3>
-              <div className="flex flex-wrap gap-2">
-                {(model.tags || mockTags).map((tag) => (
-                  <Badge key={tag} variant="secondary" className="bg-blue-100 text-blue-800">
-                    {tag}
-                  </Badge>
-                ))}
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-lg font-medium">Tags</h3>
+                {!isEditingTags && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setIsEditingTags(true)}
+                    className="h-8 px-2"
+                  >
+                    <Edit2 className="h-3 w-3" />
+                  </Button>
+                )}
               </div>
+              
+              {isEditingTags ? (
+                <div className="space-y-3">
+                  {/* Current Tags */}
+                  <div className="flex flex-wrap gap-2">
+                    {editedTags.map((tag) => (
+                      <Badge key={tag} variant="secondary" className="bg-blue-100 text-blue-800 flex items-center gap-1">
+                        {tag}
+                        <button
+                          onClick={() => handleRemoveTag(tag)}
+                          className="ml-1 hover:bg-red-500 hover:text-white rounded-full w-4 h-4 flex items-center justify-center text-xs"
+                        >
+                          ×
+                        </button>
+                      </Badge>
+                    ))}
+                  </div>
+                  
+                  {/* Add New Tag */}
+                  <div className="flex space-x-2">
+                    <input
+                      type="text"
+                      value={newTag}
+                      onChange={(e) => setNewTag(e.target.value)}
+                      onKeyPress={(e) => e.key === 'Enter' && handleAddTag()}
+                      placeholder="Add new tag..."
+                      className="flex-1 px-2 py-1 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-primary"
+                    />
+                    <Button
+                      onClick={handleAddTag}
+                      size="sm"
+                      variant="outline"
+                      disabled={!newTag.trim() || editedTags.includes(newTag.trim())}
+                    >
+                      Add
+                    </Button>
+                  </div>
+                  
+                  {/* Save/Cancel Buttons */}
+                  <div className="flex space-x-2">
+                    <Button
+                      onClick={handleSaveTagsEdit}
+                      disabled={updateTagsMutation.isPending}
+                      size="sm"
+                      className="flex-1"
+                    >
+                      {updateTagsMutation.isPending ? 'Saving...' : 'Save'}
+                    </Button>
+                    <Button
+                      onClick={handleCancelTagsEdit}
+                      variant="outline"
+                      size="sm"
+                      className="flex-1"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {(model.tags && model.tags.length > 0) ? model.tags.map((tag) => (
+                    <Badge key={tag} variant="secondary" className="bg-blue-100 text-blue-800">
+                      {tag}
+                    </Badge>
+                  )) : (
+                    <span className="text-sm text-muted-foreground">No tags assigned</span>
+                  )}
+                </div>
+              )}
             </div>
             
             {/* Texture Files */}
