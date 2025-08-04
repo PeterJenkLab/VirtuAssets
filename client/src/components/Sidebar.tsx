@@ -71,6 +71,7 @@ const assetTypeItems = [
       { icon: Zap, label: "Icons", tag: "icon" },
       { icon: Paintbrush, label: "Logos", tag: "logo" },
       { icon: Type, label: "UI Elements", tag: "ui" },
+      { icon: Type, label: "Fonts", tag: "font" },
       { icon: Shapes, label: "Patterns", tag: "pattern" },
       { icon: Image, label: "Illustrations", tag: "illustration" },
       { icon: Palette, label: "Materials", tag: "material" },

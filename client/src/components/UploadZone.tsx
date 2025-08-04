@@ -21,7 +21,7 @@ const ASSET_TAGS = {
   ],
   "design_assets": [
     "texture", "ui", "icon", "logo", "concept", "illustration", 
-    "pattern", "material", "background", "mockup", "branding", "graphics"
+    "pattern", "material", "background", "mockup", "branding", "graphics", "font"
   ],
   "projects": [
     "maya", "unreal", "scene", "animation", "rigging", "lighting",
@@ -42,7 +42,7 @@ const getCommonTagsForAssetType = (files: File[]) => {
   }
   
   // Design Assets
-  if (['png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'tiff', 'tga', 'bmp'].includes(extension)) {
+  if (['png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'tiff', 'tga', 'bmp', 'ttf', 'otf', 'woff', 'woff2', 'eot'].includes(extension)) {
     return ASSET_TAGS["design_assets"];
   }
   

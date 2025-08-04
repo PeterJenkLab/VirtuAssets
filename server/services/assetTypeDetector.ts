@@ -17,7 +17,7 @@ export function detectAssetType(filename: string, mimeType: string): AssetTypeIn
   }
   
   // Design asset files
-  if (['png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'tiff', 'tga', 'bmp'].includes(extension)) {
+  if (['png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'tiff', 'tga', 'bmp', 'ttf', 'otf', 'woff', 'woff2', 'eot'].includes(extension)) {
     return {
       assetType: 'design_asset',
       category: 'design',
@@ -82,6 +82,9 @@ function detectModelSubCategory(filename: string): string {
 function detectDesignSubCategory(filename: string, extension: string): string {
   const name = filename.toLowerCase();
   
+  if (['ttf', 'otf', 'woff', 'woff2', 'eot'].includes(extension)) {
+    return 'font';
+  }
   if (['psd', 'ai'].includes(extension)) {
     return 'source';
   }
