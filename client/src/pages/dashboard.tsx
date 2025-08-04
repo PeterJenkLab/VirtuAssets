@@ -47,7 +47,7 @@ export default function Dashboard() {
     enabled: true,
   });
 
-  // Combine assets and models
+  // Use assets as primary source (models are just an alias, so this prevents duplicates)
   const allItems = useMemo(() => {
     const assetItems = assets.map(asset => ({
       ...asset,
@@ -58,9 +58,12 @@ export default function Dashboard() {
       assetType: asset.assetType
     }));
     
-    const modelItems = models.map(model => ({
+    // Only include models that aren't already in assets (for true backward compatibility)
+    const modelItems = models.filter(model => 
+      !assets.some(asset => asset.id === model.id)
+    ).map(model => ({
       ...model,
-      assetType: '3d_model' // Legacy models are 3D models
+      assetType: model.assetType || '3d_model' // Legacy models are 3D models
     }));
     
     return [...assetItems, ...modelItems];
