@@ -74,166 +74,421 @@ interface DuplicateInfo {
   suggestedName: string;
 }
 
-// Function to automatically capture thumbnails for uploaded models
+// Function to detect asset type from filename
+const getAssetTypeFromFilename = (filename: string): string => {
+  const extension = filename.toLowerCase().split('.').pop() || '';
+  
+  // 3D Models
+  if (['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend', 'ma', 'mb'].includes(extension)) {
+    return '3d_model';
+  }
+  
+  // Images
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'tiff', 'tga'].includes(extension)) {
+    return 'image';
+  }
+  
+  // Design files
+  if (['psd', 'ai', 'svg'].includes(extension)) {
+    return 'design';
+  }
+  
+  // Project files (zip archives)
+  if (extension === 'zip') {
+    // Check filename for Maya/Unreal indicators
+    const lowerName = filename.toLowerCase();
+    if (lowerName.includes('maya') || lowerName.includes('.ma') || lowerName.includes('.mb')) {
+      return 'maya_project';
+    }
+    if (lowerName.includes('unreal') || lowerName.includes('ue4') || lowerName.includes('ue5')) {
+      return 'unreal_project';
+    }
+    return 'project';
+  }
+  
+  return '3d_model'; // Default fallback
+};
+
+// Function to create icon-based thumbnails
+const createIconThumbnail = (iconType: string, filename: string): string => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 300;
+  canvas.height = 300;
+  const ctx = canvas.getContext('2d');
+  
+  if (!ctx) return '';
+  
+  // Set background
+  const gradient = ctx.createLinearGradient(0, 0, 300, 300);
+  
+  if (iconType === 'maya') {
+    gradient.addColorStop(0, '#00A1C9');
+    gradient.addColorStop(1, '#004F5C');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 300, 300);
+    
+    // Maya icon text
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 32px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('MAYA', 150, 130);
+    ctx.font = '18px Arial';
+    ctx.fillText('Project', 150, 160);
+    
+    // Add Maya-style icon
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(100, 200);
+    ctx.lineTo(150, 180);
+    ctx.lineTo(200, 200);
+    ctx.moveTo(120, 220);
+    ctx.lineTo(180, 220);
+    ctx.stroke();
+    
+  } else if (iconType === 'unreal') {
+    gradient.addColorStop(0, '#0E1128');
+    gradient.addColorStop(1, '#1A1A2E');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 300, 300);
+    
+    // Unreal icon
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 28px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('UNREAL', 150, 130);
+    ctx.font = '18px Arial';
+    ctx.fillText('Engine Project', 150, 160);
+    
+    // Add Unreal-style U symbol
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(150, 200, 25, Math.PI, 0);
+    ctx.moveTo(125, 200);
+    ctx.lineTo(125, 175);
+    ctx.moveTo(175, 200);
+    ctx.lineTo(175, 175);
+    ctx.stroke();
+    
+  } else {
+    // Generic project icon
+    gradient.addColorStop(0, '#6366F1');
+    gradient.addColorStop(1, '#4F46E5');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 300, 300);
+    
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 28px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('PROJECT', 150, 130);
+    ctx.font = '18px Arial';
+    ctx.fillText('Archive', 150, 160);
+    
+    // Generic folder icon
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.fillRect(120, 180, 60, 40);
+    ctx.fillRect(115, 185, 70, 35);
+  }
+  
+  return canvas.toDataURL('image/png');
+};
+
+// Function to create image thumbnail from actual image
+const createImageThumbnail = async (model: any): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 300;
+      canvas.height = 300;
+      const ctx = canvas.getContext('2d');
+      
+      if (!ctx) {
+        reject(new Error('Could not get canvas context'));
+        return;
+      }
+      
+      // Calculate dimensions to maintain aspect ratio
+      const imgAspect = img.width / img.height;
+      let drawWidth = 300;
+      let drawHeight = 300;
+      let offsetX = 0;
+      let offsetY = 0;
+      
+      if (imgAspect > 1) {
+        // Image is wider than tall
+        drawHeight = 300 / imgAspect;
+        offsetY = (300 - drawHeight) / 2;
+      } else {
+        // Image is taller than wide
+        drawWidth = 300 * imgAspect;
+        offsetX = (300 - drawWidth) / 2;
+      }
+      
+      // Fill background with white
+      ctx.fillStyle = '#f8f9fa';
+      ctx.fillRect(0, 0, 300, 300);
+      
+      // Draw the scaled image
+      ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+      
+      resolve(canvas.toDataURL('image/png'));
+    };
+    
+    img.onerror = () => {
+      reject(new Error('Failed to load image'));
+    };
+    
+    // Use the download URL from the model
+    img.src = `/api/models/${model.id}/download`;
+  });
+};
+
+// Function to automatically capture thumbnails for uploaded assets
 const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any, onComplete?: (success: boolean) => void) => {
   try {
-    console.log(`Creating hidden 3D viewer for automatic thumbnail capture: ${model.filename}`);
+    const assetType = getAssetTypeFromFilename(model.filename);
+    console.log(`Creating thumbnail for ${model.filename} (type: ${assetType})`);
     
-    // Create a hidden canvas and 3D viewer
-    const canvas = document.createElement('canvas');
-    canvas.width = 300;
-    canvas.height = 300;
-    canvas.style.position = 'absolute';
-    canvas.style.left = '-9999px';
-    canvas.style.top = '0px';
-    canvas.style.pointerEvents = 'none';
-    // Don't hide with visibility:hidden as it might affect rendering
-    document.body.appendChild(canvas);
+    let dataURL: string = '';
     
-    // Import Three.js and create a basic scene
-    const THREE = await import('three');
-    const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader.js');
-    
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xf0f0f0);
-    
-    const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
-    camera.position.set(3, 2.5, 3);
-    
-    const renderer = new THREE.WebGLRenderer({ canvas, preserveDrawingBuffer: true });
-    renderer.setSize(300, 300);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    
-    // Professional Sketchfab-style lighting for thumbnails
-    const ambientLight = new THREE.AmbientLight(0x87ceeb, 0.4);
-    scene.add(ambientLight);
-    
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
-    keyLight.position.set(8, 12, 6);
-    keyLight.castShadow = true;
-    scene.add(keyLight);
-    
-    const fillLight = new THREE.DirectionalLight(0x87ceeb, 1.2);
-    fillLight.position.set(-6, 4, -8);
-    scene.add(fillLight);
-    
-    const hemiLight = new THREE.HemisphereLight(0x87ceeb, 0xf0e68c, 0.6);
-    scene.add(hemiLight);
-    
-    // Load the model
-    const loader = new FBXLoader();
-    const modelUrl = `/api/models/${model.id}/stream`;
-    
-    loader.load(modelUrl, (fbx) => {
-      console.log('Model loaded for thumbnail capture:', model.filename);
+    if (assetType === 'image') {
+      // For images, create a scaled-down version of the actual image
+      try {
+        dataURL = await createImageThumbnail(model);
+        console.log('Generated image thumbnail from actual image');
+      } catch (error) {
+        console.error('Failed to create image thumbnail, using fallback:', error);
+        // Fallback to a simple image icon
+        const canvas = document.createElement('canvas');
+        canvas.width = 300;
+        canvas.height = 300;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const gradient = ctx.createLinearGradient(0, 0, 300, 300);
+          gradient.addColorStop(0, '#10B981');
+          gradient.addColorStop(1, '#059669');
+          ctx.fillStyle = gradient;
+          ctx.fillRect(0, 0, 300, 300);
+          
+          ctx.fillStyle = 'white';
+          ctx.font = 'bold 32px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText('IMAGE', 150, 130);
+          ctx.font = '18px Arial';
+          ctx.fillText('File', 150, 160);
+          
+          // Simple image icon
+          ctx.strokeStyle = 'white';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(100, 180, 100, 60);
+          ctx.fillRect(110, 190, 20, 20);
+          ctx.beginPath();
+          ctx.moveTo(120, 220);
+          ctx.lineTo(140, 200);
+          ctx.lineTo(160, 210);
+          ctx.lineTo(190, 190);
+          ctx.stroke();
+          
+          dataURL = canvas.toDataURL('image/png');
+        }
+      }
       
-      // Add the model to scene
-      scene.add(fbx);
+    } else if (assetType === 'maya_project') {
+      // For Maya projects, show Maya icon
+      dataURL = createIconThumbnail('maya', model.filename);
+      console.log('Generated Maya project thumbnail');
       
-      // Scale and center the model
-      const box = new THREE.Box3().setFromObject(fbx);
-      const center = box.getCenter(new THREE.Vector3());
-      const size = box.getSize(new THREE.Vector3());
-      const maxDim = Math.max(size.x, size.y, size.z);
-      const scale = 5 / maxDim;
+    } else if (assetType === 'unreal_project') {
+      // For Unreal projects, show Unreal icon
+      dataURL = createIconThumbnail('unreal', model.filename);
+      console.log('Generated Unreal project thumbnail');
       
-      fbx.scale.setScalar(scale);
-      fbx.position.sub(center.multiplyScalar(scale));
+    } else if (assetType === 'project' || assetType === 'design') {
+      // For other projects or design files, show generic project icon
+      dataURL = createIconThumbnail('project', model.filename);
+      console.log('Generated generic project thumbnail');
       
-      // Look at the model
-      camera.lookAt(0, 0, 0);
+    } else if (assetType === '3d_model') {
+      // For 3D models, use the existing Three.js rendering
+      console.log('Creating 3D thumbnail for model:', model.filename);
       
-      // Render the scene
-      renderer.render(scene, camera);
+      // Create a hidden canvas and 3D viewer
+      const canvas = document.createElement('canvas');
+      canvas.width = 300;
+      canvas.height = 300;
+      canvas.style.position = 'absolute';
+      canvas.style.left = '-9999px';
+      canvas.style.top = '0px';
+      canvas.style.pointerEvents = 'none';
+      document.body.appendChild(canvas);
       
-      // Capture the thumbnail with proper timing
-      setTimeout(() => {
-        // Render once more to ensure everything is ready
+      // Import Three.js and create a basic scene
+      const THREE = await import('three');
+      const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader.js');
+      
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xf0f0f0);
+      
+      const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
+      camera.position.set(3, 2.5, 3);
+      
+      const renderer = new THREE.WebGLRenderer({ canvas, preserveDrawingBuffer: true });
+      renderer.setSize(300, 300);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      
+      // Professional Sketchfab-style lighting for thumbnails
+      const ambientLight = new THREE.AmbientLight(0x87ceeb, 0.4);
+      scene.add(ambientLight);
+      
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
+      keyLight.position.set(8, 12, 6);
+      keyLight.castShadow = true;
+      scene.add(keyLight);
+      
+      const fillLight = new THREE.DirectionalLight(0x87ceeb, 1.2);
+      fillLight.position.set(-6, 4, -8);
+      scene.add(fillLight);
+      
+      const hemiLight = new THREE.HemisphereLight(0x87ceeb, 0xf0e68c, 0.6);
+      scene.add(hemiLight);
+      
+      // Load the model
+      const loader = new FBXLoader();
+      const modelUrl = `/api/models/${model.id}/stream`;
+      
+      loader.load(modelUrl, (fbx) => {
+        console.log('3D Model loaded for thumbnail capture:', model.filename);
+        
+        // Add the model to scene
+        scene.add(fbx);
+        
+        // Scale and center the model
+        const box = new THREE.Box3().setFromObject(fbx);
+        const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z);
+        const scale = 5 / maxDim;
+        
+        fbx.scale.setScalar(scale);
+        fbx.position.sub(center.multiplyScalar(scale));
+        
+        // Look at the model
+        camera.lookAt(0, 0, 0);
+        
+        // Render the scene
         renderer.render(scene, camera);
         
-        let dataURL = canvas.toDataURL('image/png');
-        console.log('Captured thumbnail data URL length:', dataURL.length);
-        console.log('Thumbnail data preview:', dataURL.substring(0, 100));
-        
-        // Verify the canvas has content
-        if (dataURL.length < 1000 || dataURL === 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==') {
-          console.error('Thumbnail data too small or blank, generating fallback');
+        // Capture the thumbnail with proper timing
+        setTimeout(() => {
+          // Render once more to ensure everything is ready
+          renderer.render(scene, camera);
           
-          // Create a simple fallback thumbnail
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            // Clear canvas and draw a simple preview
-            ctx.fillStyle = '#4f46e5';
-            ctx.fillRect(0, 0, 300, 300);
+          let dataURL = canvas.toDataURL('image/png');
+          console.log('Captured 3D thumbnail data URL length:', dataURL.length);
+          
+          // Verify the canvas has content
+          if (dataURL.length < 1000 || dataURL === 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==') {
+            console.error('3D thumbnail data too small or blank, generating fallback');
             
-            ctx.fillStyle = 'white';
-            ctx.font = '24px Arial';
-            ctx.textAlign = 'center';
-            ctx.fillText('3D Model', 150, 130);
-            ctx.fillText(model.name || 'Model', 150, 160);
-            ctx.fillText('📦', 150, 200);
-            
-            // Update dataURL to use the fallback
-            dataURL = canvas.toDataURL('image/png');
-            console.log('Generated fallback thumbnail, new length:', dataURL.length);
+            // Create a simple fallback thumbnail
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+              // Clear canvas and draw a simple preview
+              ctx.fillStyle = '#4f46e5';
+              ctx.fillRect(0, 0, 300, 300);
+              
+              ctx.fillStyle = 'white';
+              ctx.font = '24px Arial';
+              ctx.textAlign = 'center';
+              ctx.fillText('3D Model', 150, 130);
+              ctx.fillText(model.name || 'Model', 150, 160);
+              ctx.fillText('📦', 150, 200);
+              
+              // Update dataURL to use the fallback
+              dataURL = canvas.toDataURL('image/png');
+              console.log('Generated fallback 3D thumbnail, new length:', dataURL.length);
+            }
           }
-        }
-        
-        // Send thumbnail to server
-        fetch(`/api/models/${model.id}/thumbnail`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            thumbnailData: dataURL
-          })
-        })
-        .then(response => response.json())
-        .then(result => {
-          console.log(`Automatic thumbnail captured for ${model.filename}:`, result.thumbnailUrl);
           
-          // Clean up
+          // Clean up 3D scene
           document.body.removeChild(canvas);
           renderer.dispose();
           
-          // Update upload progress to show completion and refresh data
-          // Invalidate React Query cache to force fresh data fetch
-          if (typeof queryClient !== 'undefined') {
-            queryClient.invalidateQueries({ queryKey: ['/api/models'] });
-            queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
-            queryClient.refetchQueries({ queryKey: ['/api/models'] });
-            queryClient.refetchQueries({ queryKey: ['/api/assets'] });
-            console.log('Thumbnail captured successfully, all caches refreshed');
-          }
+          // Send thumbnail to server
+          sendThumbnailToServer(model, dataURL, queryClient, onComplete);
           
-          // Notify completion
-          if (onComplete) {
-            onComplete(true);
-          }
-        })
-        .catch(error => {
-          console.error('Failed to save automatic thumbnail:', error);
-          document.body.removeChild(canvas);
-          renderer.dispose();
-          
-          // Notify completion (failed)
-          if (onComplete) {
-            onComplete(false);
-          }
-        });
-      }, 1500); // Give more time for scene setup and rendering
+        }, 1500); // Give more time for scene setup and rendering
+        
+      }, undefined, (error) => {
+        console.error('Failed to load 3D model for thumbnail capture:', error);
+        document.body.removeChild(canvas);
+        renderer.dispose();
+        
+        // Generate fallback thumbnail
+        const fallbackDataURL = createIconThumbnail('project', model.filename);
+        sendThumbnailToServer(model, fallbackDataURL, queryClient, onComplete);
+      });
       
-    }, undefined, (error) => {
-      console.error('Failed to load model for thumbnail capture:', error);
-      document.body.removeChild(canvas);
-      renderer.dispose();
-    });
+      return; // Exit early for 3D models as they handle their own completion
+    }
+    
+    // For non-3D assets, send the generated thumbnail
+    if (dataURL) {
+      sendThumbnailToServer(model, dataURL, queryClient, onComplete);
+    } else {
+      console.error('Failed to generate thumbnail');
+      if (onComplete) onComplete(false);
+    }
     
   } catch (error) {
     console.error('Failed to create automatic thumbnail:', error);
+    if (onComplete) onComplete(false);
   }
+};
+
+// Helper function to send thumbnail to server
+const sendThumbnailToServer = (model: any, dataURL: string, queryClient?: any, onComplete?: (success: boolean) => void) => {
+  fetch(`/api/models/${model.id}/thumbnail`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      thumbnailData: dataURL
+    })
+  })
+  .then(response => response.json())
+  .then(result => {
+    console.log(`Automatic thumbnail captured for ${model.filename}:`, result.thumbnailUrl);
+    
+    // Update upload progress to show completion and refresh data
+    // Invalidate React Query cache to force fresh data fetch
+    if (typeof queryClient !== 'undefined') {
+      queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
+      queryClient.refetchQueries({ queryKey: ['/api/models'] });
+      queryClient.refetchQueries({ queryKey: ['/api/assets'] });
+      console.log('Thumbnail captured successfully, all caches refreshed');
+    }
+    
+    // Notify completion
+    if (onComplete) {
+      onComplete(true);
+    }
+  })
+  .catch(error => {
+    console.error('Failed to save automatic thumbnail:', error);
+    
+    // Notify completion (failed)
+    if (onComplete) {
+      onComplete(false);
+    }
+  });
 };
 
 export function UploadZone({ currentFolderId }: UploadZoneProps) {
