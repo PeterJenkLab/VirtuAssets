@@ -10,6 +10,7 @@ import { z } from "zod";
 import archiver from "archiver";
 import path from "path";
 import fs from "fs";
+import { createCanvas, loadImage } from "canvas";
 
 const upload = multer({ storage: multer.memoryStorage() });
 
@@ -28,6 +29,35 @@ function generateVersionedFilename(baseFilename: string, version: number, extens
 // Helper function to get file extension
 function getFileExtension(filename: string): string {
   return filename.split('.').pop() || '';
+}
+
+// Helper function to resize logo images
+async function resizeLogoImage(buffer: Buffer, maxWidth: number = 200, maxHeight: number = 200): Promise<Buffer> {
+  try {
+    const image = await loadImage(buffer);
+    
+    // Calculate new dimensions while maintaining aspect ratio
+    let { width, height } = image;
+    const ratio = Math.min(maxWidth / width, maxHeight / height);
+    
+    // Only resize if the image is larger than max dimensions
+    if (ratio < 1) {
+      width = Math.round(width * ratio);
+      height = Math.round(height * ratio);
+    }
+    
+    // Create canvas and draw resized image
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0, width, height);
+    
+    // Return as PNG buffer
+    return canvas.toBuffer('image/png');
+  } catch (error) {
+    console.error('Error resizing logo image:', error);
+    // Return original buffer if resizing fails
+    return buffer;
+  }
 }
 
 function generatePluginContent() {
@@ -352,11 +382,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const googleDrive = new GoogleDriveService(req.session.accessToken);
       
+      // Resize logo image if it's too large
+      const resizedBuffer = await resizeLogoImage(req.file.buffer);
+      
       // Upload logo to Google Drive in a dedicated clients folder
       const logoFile = await googleDrive.uploadFile({
         filename: `client_logo_${Date.now()}_${req.file.originalname}`,
-        buffer: req.file.buffer,
-        mimeType: req.file.mimetype,
+        buffer: resizedBuffer,
+        mimeType: 'image/png', // Always save as PNG after resizing
         parentFolderId: '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2' // Use the main asset folder
       });
 
@@ -381,11 +414,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const googleDrive = new GoogleDriveService(req.session.accessToken);
       
+      // Resize logo image if it's too large
+      const resizedBuffer = await resizeLogoImage(req.file.buffer);
+      
       // Upload logo to Google Drive
       const logoFile = await googleDrive.uploadFile({
         filename: `client_logo_${clientId}_${Date.now()}_${req.file.originalname}`,
-        buffer: req.file.buffer,
-        mimeType: req.file.mimetype,
+        buffer: resizedBuffer,
+        mimeType: 'image/png', // Always save as PNG after resizing
         parentFolderId: '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2' // Use the main asset folder
       });
 

@@ -11,7 +11,12 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Grid, List, ArrowLeft, Filter, X, Upload } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useForm } from "react-hook-form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Grid, List, ArrowLeft, Filter, X, Upload, Edit } from "lucide-react";
 import { Link } from "wouter";
 import type { Model, Folder, Asset, Client } from "@shared/schema";
 
@@ -28,6 +33,7 @@ export default function ClientDashboard() {
   const [showUploadZone, setShowUploadZone] = useState(false);
   const [hasAutoSynced, setHasAutoSynced] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -176,6 +182,7 @@ export default function ClientDashboard() {
       const response = await fetch(`/api/clients/${clientId}/logo`, {
         method: 'POST',
         body: formData,
+        credentials: 'include', // Include session cookie
       });
       
       if (!response.ok) {
@@ -214,6 +221,51 @@ export default function ClientDashboard() {
 
   const triggerLogoUpload = () => {
     fileInputRef.current?.click();
+  };
+
+  // Client edit form
+  const form = useForm({
+    defaultValues: {
+      name: currentClient?.name || '',
+      color: currentClient?.color || '#6366F1',
+    },
+  });
+
+  // Update form values when client changes
+  useEffect(() => {
+    if (currentClient) {
+      form.reset({
+        name: currentClient.name,
+        color: currentClient.color || '#6366F1',
+      });
+    }
+  }, [currentClient, form]);
+
+  // Client update mutation
+  const updateClientMutation = useMutation({
+    mutationFn: async (data: { name: string; color: string }) => {
+      const response = await apiRequest('PUT', `/api/clients/${clientId}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/clients'] });
+      toast({
+        title: "Client Updated",
+        description: "Client details have been updated successfully.",
+      });
+      setShowEditDialog(false);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Update Failed",
+        description: error.message || "Failed to update client details.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleUpdateClient = (data: { name: string; color: string }) => {
+    updateClientMutation.mutate(data);
   };
 
   if (!clientId || !currentClient) {
@@ -348,6 +400,15 @@ export default function ClientDashboard() {
                 >
                   <Upload className="w-3 h-3 mr-1" />
                   {uploadingLogo ? 'Uploading...' : 'Update Logo'}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowEditDialog(true)}
+                  className="h-6 px-2 text-xs"
+                >
+                  <Edit className="w-3 h-3 mr-1" />
+                  Edit Client
                 </Button>
               </div>
             </div>
@@ -565,6 +626,72 @@ export default function ClientDashboard() {
           onClose={() => setSelectedModel(null)}
         />
       )}
+
+      {/* Client Edit Dialog */}
+      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Edit Client</DialogTitle>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleUpdateClient)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Client Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter client name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="color"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Brand Color</FormLabel>
+                    <FormControl>
+                      <div className="flex items-center space-x-2">
+                        <Input
+                          type="color"
+                          className="w-12 h-8 p-1 border border-input"
+                          {...field}
+                        />
+                        <Input
+                          type="text"
+                          placeholder="#6366F1"
+                          className="flex-1"
+                          {...field}
+                        />
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowEditDialog(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={updateClientMutation.isPending}
+                >
+                  {updateClientMutation.isPending ? 'Updating...' : 'Update Client'}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 }
