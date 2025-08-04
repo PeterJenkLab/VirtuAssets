@@ -1,4 +1,5 @@
 import { google } from 'googleapis';
+import { Readable } from 'stream';
 import { oauth2Client } from './googleAuth';
 import { Readable } from 'stream';
 
@@ -232,7 +233,6 @@ export class GoogleDriveService {
     const targetParent = modelFolderId;
     
     // Create proper readable stream from buffer using Readable.from()
-    const { Readable } = require('stream');
     const stream = Readable.from(fileBuffer);
     
     const response = await this.drive.files.create({
