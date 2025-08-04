@@ -231,11 +231,7 @@ export class GoogleDriveService {
     
     const targetParent = modelFolderId;
     
-    // Convert buffer to readable stream for Google Drive API
-    const stream = new Readable();
-    stream.push(fileBuffer);
-    stream.push(null); // End of stream
-    
+    // Use buffer directly - Google Drive API handles this better than our manual stream
     const response = await this.drive.files.create({
       resource: {
         name: filename,
@@ -243,7 +239,7 @@ export class GoogleDriveService {
       },
       media: {
         mimeType,
-        body: stream
+        body: fileBuffer
       },
       fields: 'id, name, size, mimeType, createdTime'
     });
