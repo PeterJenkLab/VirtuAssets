@@ -107,11 +107,13 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
 
   const getThumbnail = () => {
     // Check if this model is recently uploaded and might be generating a thumbnail
-    const isGeneratingThumbnail = !model.thumbnailUrl && 
+    // Only show 3D thumbnail generation for actual 3D assets
+    const isGenerating3DThumbnail = !model.thumbnailUrl && 
       model.createdAt && 
-      (new Date().getTime() - new Date(model.createdAt).getTime()) < 300000; // Less than 5 minutes old
+      (new Date().getTime() - new Date(model.createdAt).getTime()) < 300000 && // Less than 5 minutes old
+      (model.assetType === '3d_asset' || !model.assetType); // Only for 3D assets or legacy models without type
     
-    if (isGeneratingThumbnail) {
+    if (isGenerating3DThumbnail) {
       return (
         <div className="w-full h-full bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 flex flex-col items-center justify-center relative">
           <div className="animate-spin w-8 h-8 mb-3">
