@@ -55,12 +55,22 @@ export class DriveSync {
           added++;
           console.log(`Added model: ${driveFile.name}`);
         } else {
-          // Check if existing model needs updates
+          // Check if existing model needs updates or thumbnail
           const dbModel = dbModelMap.get(fileId)!;
-          if (this.needsUpdate(dbModel, driveFile)) {
-            await this.updateModelInDatabase(dbModel.id, driveFile);
+          const needsUpdate = this.needsUpdate(dbModel, driveFile);
+          
+          // Always check for thumbnail updates
+          const existingThumbnail = await this.findExistingThumbnailInDrive(driveFile);
+          const needsThumbnailUpdate = !dbModel.thumbnailUrl && existingThumbnail;
+          
+          if (needsUpdate || needsThumbnailUpdate) {
+            await this.updateModelInDatabase(dbModel.id, driveFile, existingThumbnail);
             updated++;
-            console.log(`Updated model: ${driveFile.name}`);
+            if (needsThumbnailUpdate) {
+              console.log(`Updated model with thumbnail: ${driveFile.name}`);
+            } else {
+              console.log(`Updated model: ${driveFile.name}`);
+            }
           }
         }
       }
@@ -222,18 +232,23 @@ export class DriveSync {
   /**
    * Update an existing model in the database
    */
-  private async updateModelInDatabase(modelId: number, driveFile: GoogleDriveFile): Promise<void> {
-    const updateData = {
+  private async updateModelInDatabase(modelId: number, driveFile: GoogleDriveFile, thumbnailUrl?: string | null): Promise<void> {
+    const updateData: any = {
       name: driveFile.name.replace(/\.fbx$/i, ''),
       filename: driveFile.name,
       size: parseInt(driveFile.size) || 0,
       mimeType: driveFile.mimeType || 'application/octet-stream'
     };
 
+    // Include thumbnail URL if found
+    if (thumbnailUrl) {
+      updateData.thumbnailUrl = thumbnailUrl;
+    }
+
     const updatedModel = await storage.updateAsset(modelId, updateData);
     
     // Generate thumbnail for updated model only if it doesn't exist
-    if (updatedModel) {
+    if (updatedModel && !thumbnailUrl) {
       await this.generateThumbnailIfNeeded(updatedModel);
     }
   }
@@ -287,6 +302,48 @@ export class DriveSync {
       
     } catch (error) {
       console.error(`Failed to generate thumbnail for model ${model.filename}:`, error);
+    }
+  }
+
+  /**
+   * Find existing thumbnail in Google Drive for a given model file
+   */
+  private async findExistingThumbnailInDrive(driveFile: GoogleDriveFile): Promise<string | null> {
+    try {
+      const modelName = driveFile.name.replace(/\.[^/.]+$/, ''); // Remove extension
+      const modelFolderId = driveFile.parents?.[0];
+      
+      if (!modelFolderId) {
+        return null;
+      }
+
+      // Check for thumbnails subfolder
+      const thumbnailsResponse = await this.drive.files.list({
+        q: `'${modelFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='thumbnails'`,
+        fields: 'files(id, name)'
+      });
+      
+      if (thumbnailsResponse.data.files && thumbnailsResponse.data.files.length > 0) {
+        const thumbnailsFolderId = thumbnailsResponse.data.files[0].id;
+        
+        // Look for existing thumbnail file
+        const thumbnailFilesResponse = await this.drive.files.list({
+          q: `'${thumbnailsFolderId}' in parents and name='${modelName}_thumbnail.png'`,
+          fields: 'files(id, name)'
+        });
+        
+        if (thumbnailFilesResponse.data.files && thumbnailFilesResponse.data.files.length > 0) {
+          const thumbnailFileId = thumbnailFilesResponse.data.files[0].id;
+          const thumbnailUrl = `https://drive.google.com/uc?export=download&id=${thumbnailFileId}`;
+          console.log(`Found existing thumbnail for ${driveFile.name}: ${thumbnailUrl}`);
+          return thumbnailUrl;
+        }
+      }
+      
+      return null;
+    } catch (error) {
+      console.log(`No existing thumbnail found for ${driveFile.name}`);
+      return null;
     }
   }
 
