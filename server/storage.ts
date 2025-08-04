@@ -212,6 +212,15 @@ export class MemStorage implements IStorage {
     return this.deleteModel(id);
   }
 
+  // Additional asset methods
+  async getAllAssets(): Promise<Asset[]> {
+    return Array.from(this.models.values());
+  }
+
+  async getAssetsByFilename(filename: string): Promise<Asset[]> {
+    return Array.from(this.models.values()).filter(model => model.filename === filename);
+  }
+
   // Session methods
   async getSession(id: string): Promise<Session | undefined> {
     return this.sessions.get(id);
