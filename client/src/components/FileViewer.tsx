@@ -4,6 +4,7 @@ import { useThumbnailCapture } from "@/hooks/useThumbnailCapture";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Card } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { Settings, Sun, Lightbulb } from "lucide-react";
 import type { Model } from "@shared/schema";
 import virtuLabLogo from "@assets/load1-01_1753460145410.png";
@@ -15,6 +16,7 @@ interface FileViewerProps {
 export function FileViewer({ model }: FileViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadingProgress, setLoadingProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [showLightingControls, setShowLightingControls] = useState(false);
   const [lightingControls, setLightingControls] = useState<any>(null);
@@ -31,6 +33,7 @@ export function FileViewer({ model }: FileViewerProps) {
     if (!containerRef.current) return;
 
     setIsLoading(true);
+    setLoadingProgress(0);
     setError(null);
 
     let cleanup: (() => void) | undefined;
@@ -40,12 +43,16 @@ export function FileViewer({ model }: FileViewerProps) {
         const result = await initializeThreeJS(containerRef.current!, model, {
           onLoad: () => {
             setIsLoading(false);
+            setLoadingProgress(100);
             console.log('3D model loaded successfully');
           },
           onError: (err: string) => {
             setError(err);
             setIsLoading(false);
             console.error('3D model loading failed:', err);
+          },
+          onProgress: (progress: number) => {
+            setLoadingProgress(progress);
           },
           onThumbnailReady: (canvas: HTMLCanvasElement) => {
             // Always capture real 3D thumbnail (will replace any placeholder)
@@ -123,7 +130,7 @@ export function FileViewer({ model }: FileViewerProps) {
       {/* Loading overlay */}
       {isLoading && (
         <div className="absolute inset-0 flex items-center justify-center bg-muted z-10">
-          <div className="text-center">
+          <div className="text-center max-w-sm w-full px-4">
             <div className="animate-spin mb-4">
               <img 
                 src={virtuLabLogo} 
@@ -131,10 +138,16 @@ export function FileViewer({ model }: FileViewerProps) {
                 className="w-16 h-16 mx-auto"
               />
             </div>
-            <p className="text-muted-foreground">Loading 3D Model...</p>
-            <p className="text-sm text-muted-foreground/75 mt-2">
+            <p className="text-muted-foreground mb-2">Loading 3D Model...</p>
+            <p className="text-sm text-muted-foreground/75 mb-4">
               {model.filename}
             </p>
+            <div className="space-y-2">
+              <Progress value={loadingProgress} className="w-full" />
+              <p className="text-sm text-muted-foreground">
+                {loadingProgress.toFixed(1)}%
+              </p>
+            </div>
           </div>
         </div>
       )}

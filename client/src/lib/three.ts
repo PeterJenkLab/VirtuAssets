@@ -11,6 +11,7 @@ declare global {
 interface ThreeJSCallbacks {
   onLoad?: () => void;
   onError?: (error: string) => void;
+  onProgress?: (progress: number) => void;
   onThumbnailReady?: (canvas: HTMLCanvasElement) => void;
 }
 
@@ -249,8 +250,9 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
         },
         (progress: any) => {
           if (progress.total > 0) {
-            const percent = (progress.loaded / progress.total * 100).toFixed(1);
-            console.log('Loading progress:', percent + '%');
+            const percent = (progress.loaded / progress.total) * 100;
+            console.log('Loading progress:', percent.toFixed(1) + '%');
+            callbacks?.onProgress?.(percent);
           }
         },
         (error: any) => {
