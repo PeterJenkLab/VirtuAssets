@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { MoreVertical, CheckCircle, Clock, Download, Star, Share, Trash2, GitBranch, History, Tag as TagIcon } from "lucide-react";
+import { MoreVertical, CheckCircle, Clock, Download, Star, Share, GitBranch, History, Tag as TagIcon } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -24,38 +24,12 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const deleteMutation = useMutation({
-    mutationFn: async () => {
-      await apiRequest('DELETE', `/api/assets/${model.id}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/models'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
-      toast({
-        title: "Asset Deleted",
-        description: `${model.filename} and its folder have been deleted successfully.`,
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Delete Failed",
-        description: error.message || "Failed to delete the asset",
-        variant: "destructive",
-      });
-    },
-  });
 
   const handleDownload = async (e: React.MouseEvent) => {
     e.stopPropagation();
     window.open(`/api/models/${model.id}/download`, '_blank');
   };
 
-  const handleDelete = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (confirm(`Are you sure you want to delete ${model.filename}? This will permanently delete the file and its entire folder from Google Drive. This action cannot be undone.`)) {
-      deleteMutation.mutate();
-    }
-  };
 
   const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -375,15 +349,6 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
                 <Share className="mr-2 h-4 w-4" />
                 Share
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem 
-                className="text-destructive" 
-                onClick={handleDelete}
-                disabled={deleteMutation.isPending}
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -492,15 +457,6 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
           <DropdownMenuItem onClick={handleShare}>
             <Share className="mr-2 h-4 w-4" />
             Share Link
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem 
-            className="text-destructive" 
-            onClick={handleDelete}
-            disabled={deleteMutation.isPending}
-          >
-            <Trash2 className="mr-2 h-4 w-4" />
-            {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
