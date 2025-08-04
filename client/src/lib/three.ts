@@ -36,12 +36,12 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
 
   // Camera setup
   const camera = new THREE.PerspectiveCamera(
-    50, // Slightly narrower FOV for better perspective
+    45, // Better FOV for full model view
     container.clientWidth / container.clientHeight,
     0.1,
     1000
   );
-  camera.position.set(5, 5, 5);
+  camera.position.set(8, 6, 8);
   camera.lookAt(0, 0, 0);
 
   // Enhanced renderer setup
@@ -69,13 +69,17 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
   const OrbitControlsModule = await import('three/addons/controls/OrbitControls.js');
   const OrbitControls = OrbitControlsModule.OrbitControls;
   
-  // Controls
+  // Controls with better distance limits
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
   controls.screenSpacePanning = false;
-  controls.minDistance = 1;
-  controls.maxDistance = 20;
+  controls.minDistance = 2;
+  controls.maxDistance = 30;
+  controls.autoRotate = false;
+  controls.enableZoom = true;
+  controls.enablePan = true;
+  controls.enableRotate = true;
 
   // Professional Sketchfab-style lighting setup
   
@@ -181,10 +185,10 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Position the group at world origin (0,0,0)
           modelGroup.position.set(0, 0, 0);
           
-          // Scale the entire group to fill viewport more
+          // Scale the entire group to fit properly in viewport
           const maxDim = Math.max(size.x, size.y, size.z);
           if (maxDim > 0) {
-            const targetSize = 5; // Larger target size to fill more of the viewport
+            const targetSize = 3; // Better size to prevent cut-off
             const scale = targetSize / maxDim;
             modelGroup.scale.setScalar(scale);
           }
@@ -192,8 +196,8 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           // Add the centered group to scene instead of the raw fbx
           scene.add(modelGroup);
           
-          // Position camera closer for better fill
-          camera.position.set(3, 2.5, 3);
+          // Position camera for optimal model viewing
+          camera.position.set(6, 4, 6);
           camera.lookAt(0, 0, 0);
           
           // Update controls to target center

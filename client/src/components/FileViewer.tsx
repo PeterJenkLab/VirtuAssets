@@ -169,9 +169,27 @@ export function FileViewer({ model }: FileViewerProps) {
         </div>
       )}
 
-      {/* Lighting Controls Panel */}
+      {/* Controls Info and Lighting Panel */}
       {!isLoading && !error && (
         <>
+          {/* 3D Controls Info */}
+          <div className="absolute bottom-4 left-4 z-20 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm rounded-lg p-3 shadow-lg">
+            <div className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+              <div className="flex items-center space-x-2">
+                <span className="text-blue-600 dark:text-blue-400">🖱️</span>
+                <span>Left click + drag to rotate</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <span className="text-green-600 dark:text-green-400">🖱️</span>
+                <span>Right click + drag to pan</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <span className="text-purple-600 dark:text-purple-400">⚄</span>
+                <span>Scroll to zoom</span>
+              </div>
+            </div>
+          </div>
+
           {/* Toggle Button */}
           <Button
             variant="outline"
