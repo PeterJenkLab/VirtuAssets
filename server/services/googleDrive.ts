@@ -145,9 +145,14 @@ export class GoogleDriveService {
   }) {
     const { buffer: fileBuffer, filename, mimeType, parentId, tags, assetType } = options;
     
+    // Validate that we have a buffer to upload
+    if (!fileBuffer) {
+      throw new Error('No file buffer provided for upload');
+    }
+    
     // For simple file uploads (like logos), use parentId directly without model folder structure
     if (parentId && !tags && !assetType) {
-      const stream = Readable.from(fileBuffer!);
+      const stream = Readable.from(fileBuffer);
       
       const response = await this.drive.files.create({
         resource: {

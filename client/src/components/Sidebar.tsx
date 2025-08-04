@@ -438,11 +438,13 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
                   >
                     <div className="flex items-center">
                       {client.logoUrl ? (
-                        <img 
-                          src={client.logoUrl} 
-                          alt={client.name}
-                          className="w-6 h-6 rounded mr-3 object-cover"
-                        />
+                        <div className="w-6 h-6 rounded mr-3 bg-white flex items-center justify-center p-1">
+                          <img 
+                            src={client.logoUrl} 
+                            alt={client.name}
+                            className="max-w-full max-h-full object-contain"
+                          />
+                        </div>
                       ) : (
                         <div 
                           className="w-6 h-6 rounded mr-3 flex items-center justify-center text-xs font-bold text-white" 
