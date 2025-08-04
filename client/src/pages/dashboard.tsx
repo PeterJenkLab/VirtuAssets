@@ -95,7 +95,14 @@ export default function Dashboard() {
       assetType: model.assetType || '3d_model' // Legacy models are 3D models
     }));
     
-    return [...assetItems, ...modelItems];
+    const combined = [...assetItems, ...modelItems];
+    
+    // Sort by creation date (newest first) for proper "Recent" ordering
+    return combined.sort((a, b) => {
+      const dateA = new Date(a.createdAt || a.uploadedAt || 0);
+      const dateB = new Date(b.createdAt || b.uploadedAt || 0);
+      return dateB.getTime() - dateA.getTime();
+    });
   }, [assets, models]);
 
   // Get all unique tags from all items for category filtering
@@ -289,17 +296,147 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Model Grid */}
+        {/* Organized Content Sections */}
         <div className="flex-1 overflow-y-auto">
-          <ModelGrid 
-            folders={folders}
-            models={filteredItems}
-            viewMode={viewMode}
-            isLoading={foldersLoading || modelsLoading || assetsLoading}
-            onFolderClick={handleFolderClick}
-            onModelClick={handleModelClick}
-            onTagClick={handleTagClick}
-          />
+          {/* If filters are active, show filtered results in one section */}
+          {(selectedCategory !== 'all' || selectedAssetType !== 'all' || selectedClientId !== null) ? (
+            <div className="px-6 py-4">
+              <h2 className="text-lg font-semibold mb-4 text-foreground">Filtered Results</h2>
+              <ModelGrid 
+                folders={folders}
+                models={filteredItems}
+                viewMode={viewMode}
+                isLoading={foldersLoading || modelsLoading || assetsLoading}
+                onFolderClick={handleFolderClick}
+                onModelClick={handleModelClick}
+                onTagClick={handleTagClick}
+              />
+            </div>
+          ) : (
+            /* Show organized sections when no filters are active */
+            <div className="space-y-8">
+              {/* Recent Uploads Section */}
+              {allItems.length > 0 && (
+                <section className="px-6 pt-6">
+                  <h2 className="text-xl font-semibold mb-4 text-foreground flex items-center">
+                    Recent Uploads
+                    <Badge variant="secondary" className="ml-2 text-xs">
+                      {Math.min(6, allItems.slice(0, 6).length)}
+                    </Badge>
+                  </h2>
+                  <ModelGrid 
+                    folders={[]}
+                    models={allItems.slice(0, 6)} // Show latest 6 items
+                    viewMode={viewMode}
+                    isLoading={foldersLoading || modelsLoading || assetsLoading}
+                    onFolderClick={handleFolderClick}
+                    onModelClick={handleModelClick}
+                    onTagClick={handleTagClick}
+                  />
+                </section>
+              )}
+
+              {/* 3D Models Section */}
+              {allItems.filter(item => item.assetType === '3d_model').length > 0 && (
+                <section className="px-6">
+                  <h2 className="text-xl font-semibold mb-4 text-foreground flex items-center">
+                    3D Models
+                    <Badge variant="secondary" className="ml-2 text-xs">
+                      {allItems.filter(item => item.assetType === '3d_model').length}
+                    </Badge>
+                  </h2>
+                  <ModelGrid 
+                    folders={[]}
+                    models={allItems.filter(item => item.assetType === '3d_model')}
+                    viewMode={viewMode}
+                    isLoading={foldersLoading || modelsLoading || assetsLoading}
+                    onFolderClick={handleFolderClick}
+                    onModelClick={handleModelClick}
+                    onTagClick={handleTagClick}
+                  />
+                </section>
+              )}
+
+              {/* Design Assets Section */}
+              {allItems.filter(item => item.assetType === 'design_asset').length > 0 && (
+                <section className="px-6">
+                  <h2 className="text-xl font-semibold mb-4 text-foreground flex items-center">
+                    Design Assets
+                    <Badge variant="secondary" className="ml-2 text-xs">
+                      {allItems.filter(item => item.assetType === 'design_asset').length}
+                    </Badge>
+                  </h2>
+                  <ModelGrid 
+                    folders={[]}
+                    models={allItems.filter(item => item.assetType === 'design_asset')}
+                    viewMode={viewMode}
+                    isLoading={foldersLoading || modelsLoading || assetsLoading}
+                    onFolderClick={handleFolderClick}
+                    onModelClick={handleModelClick}
+                    onTagClick={handleTagClick}
+                  />
+                </section>
+              )}
+
+              {/* Project Files Section */}
+              {allItems.filter(item => item.assetType === 'project').length > 0 && (
+                <section className="px-6">
+                  <h2 className="text-xl font-semibold mb-4 text-foreground flex items-center">
+                    Project Files
+                    <Badge variant="secondary" className="ml-2 text-xs">
+                      {allItems.filter(item => item.assetType === 'project').length}
+                    </Badge>
+                  </h2>
+                  <ModelGrid 
+                    folders={[]}
+                    models={allItems.filter(item => item.assetType === 'project')}
+                    viewMode={viewMode}
+                    isLoading={foldersLoading || modelsLoading || assetsLoading}
+                    onFolderClick={handleFolderClick}
+                    onModelClick={handleModelClick}
+                    onTagClick={handleTagClick}
+                  />
+                </section>
+              )}
+
+              {/* All Assets Section - Fallback or if there are mixed/unknown types */}
+              {allItems.length > 6 && (
+                <section className="px-6 pb-6">
+                  <h2 className="text-xl font-semibold mb-4 text-foreground flex items-center">
+                    All Assets
+                    <Badge variant="outline" className="ml-2 text-xs">
+                      {allItems.length} total
+                    </Badge>
+                  </h2>
+                  <ModelGrid 
+                    folders={folders}
+                    models={allItems}
+                    viewMode={viewMode}
+                    isLoading={foldersLoading || modelsLoading || assetsLoading}
+                    onFolderClick={handleFolderClick}
+                    onModelClick={handleModelClick}
+                    onTagClick={handleTagClick}
+                  />
+                </section>
+              )}
+
+              {/* Empty State */}
+              {allItems.length === 0 && !foldersLoading && !modelsLoading && !assetsLoading && (
+                <div className="flex flex-col items-center justify-center py-16 px-6">
+                  <div className="text-center">
+                    <div className="w-24 h-24 mx-auto mb-4 opacity-20">
+                      <Grid className="w-full h-full" />
+                    </div>
+                    <h3 className="text-lg font-medium text-foreground mb-2">No Assets Yet</h3>
+                    <p className="text-muted-foreground mb-4">Start by uploading your first asset to the library.</p>
+                    <Button onClick={handleUploadToggle} className="bg-primary">
+                      Upload Assets
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
