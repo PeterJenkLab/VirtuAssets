@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { 
@@ -15,7 +17,21 @@ import {
   Box,
   Palette,
   FileCode,
-  Layers
+  Layers,
+  ChevronDown,
+  ChevronRight,
+  Car,
+  Building,
+  Users,
+  Wrench,
+  TreePine,
+  Gamepad2,
+  Image,
+  Zap,
+  Paintbrush,
+  Type,
+  Shapes,
+  Target
 } from "lucide-react";
 import type { Model } from "@shared/schema";
 
@@ -29,10 +45,58 @@ const navigationItems = [
 ];
 
 const assetTypeItems = [
-  { icon: Box, label: "3D Models", assetType: "3d_model", href: "/dashboard/3d-models" },
-  { icon: Palette, label: "Design Assets", assetType: "design_asset", href: "/dashboard/design-assets" },
-  { icon: FileCode, label: "Maya Projects", assetType: "maya_project", href: "/dashboard/maya-projects" },
-  { icon: Layers, label: "Unreal Projects", assetType: "unreal_project", href: "/dashboard/unreal-projects" },
+  { 
+    icon: Box, 
+    label: "3D Models", 
+    assetType: "3d_model", 
+    subcategories: [
+      { icon: Car, label: "Vehicles", tag: "vehicle" },
+      { icon: Building, label: "Buildings", tag: "building" },
+      { icon: Users, label: "Characters", tag: "character" },
+      { icon: Wrench, label: "Tools & Equipment", tag: "tool" },
+      { icon: TreePine, label: "Environment", tag: "environment" },
+      { icon: Gamepad2, label: "Game Assets", tag: "weapon" },
+      { icon: Box, label: "Furniture", tag: "furniture" },
+      { icon: Target, label: "Industrial", tag: "industrial" }
+    ]
+  },
+  { 
+    icon: Palette, 
+    label: "Design Assets", 
+    assetType: "design_asset",
+    subcategories: [
+      { icon: Image, label: "Textures", tag: "texture" },
+      { icon: Zap, label: "Icons", tag: "icon" },
+      { icon: Paintbrush, label: "Logos", tag: "logo" },
+      { icon: Type, label: "UI Elements", tag: "ui" },
+      { icon: Shapes, label: "Patterns", tag: "pattern" },
+      { icon: Image, label: "Illustrations", tag: "illustration" },
+      { icon: Palette, label: "Materials", tag: "material" },
+      { icon: Target, label: "Branding", tag: "branding" }
+    ]
+  },
+  { 
+    icon: FileCode, 
+    label: "Maya Projects", 
+    assetType: "maya_project",
+    subcategories: [
+      { icon: Users, label: "Character Rigs", tag: "character" },
+      { icon: TreePine, label: "Environments", tag: "environment" },
+      { icon: Zap, label: "Animations", tag: "animation" },
+      { icon: Target, label: "VFX", tag: "vfx" }
+    ]
+  },
+  { 
+    icon: Layers, 
+    label: "Unreal Projects", 
+    assetType: "unreal_project",
+    subcategories: [
+      { icon: Gamepad2, label: "Game Levels", tag: "game" },
+      { icon: Building, label: "Architectural", tag: "architectural" },
+      { icon: TreePine, label: "Landscapes", tag: "environment" },
+      { icon: Target, label: "Blueprints", tag: "blueprint" }
+    ]
+  },
 ];
 
 // Categories are now dynamic from the models data
@@ -47,6 +111,7 @@ interface SidebarProps {
 
 export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadToggle, onAssetTypeSelect, selectedAssetType = 'all' }: SidebarProps) {
   const [location] = useLocation();
+  const [openSections, setOpenSections] = useState<string[]>(['3d_model', 'design_asset']);
 
   // Get all assets to extract categories and counts
   const { data: assets = [] } = useQuery<any[]>({
@@ -70,14 +135,36 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
     )
   ).sort();
 
-  // Count assets by type
+  // Count assets by type and subcategory
   const assetTypeCounts = assetTypeItems.map(item => {
     const count = allItems.filter(asset => 
       asset.assetType === item.assetType || 
       (item.assetType === '3d_model' && !asset.assetType) // Legacy models
     ).length;
-    return { ...item, count };
+    
+    const subcategoryCounts = item.subcategories?.map(sub => {
+      const subCount = allItems.filter(asset => 
+        (asset.assetType === item.assetType || (item.assetType === '3d_model' && !asset.assetType)) &&
+        asset.tags && asset.tags.includes(sub.tag)
+      ).length;
+      return { ...sub, count: subCount };
+    }) || [];
+    
+    return { ...item, count, subcategoryCounts };
   });
+  
+  const toggleSection = (assetType: string) => {
+    setOpenSections(prev => 
+      prev.includes(assetType) 
+        ? prev.filter(s => s !== assetType)
+        : [...prev, assetType]
+    );
+  };
+  
+  const handleSubcategoryClick = (assetType: string, tag: string) => {
+    onAssetTypeSelect?.(assetType);
+    onCategorySelect?.(tag);
+  };
   
   return (
     <aside className="w-64 sidebar-gradient text-white flex-shrink-0">
@@ -121,26 +208,77 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
               
               {assetTypeCounts.map((item) => {
                 const Icon = item.icon;
+                const isOpen = openSections.includes(item.assetType);
+                const ChevronIcon = isOpen ? ChevronDown : ChevronRight;
+                
                 return (
-                  <button
-                    key={item.assetType}
-                    onClick={() => onAssetTypeSelect?.(item.assetType)}
-                    className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition-colors ${
-                      selectedAssetType === item.assetType
-                        ? 'bg-white/20 text-white' 
-                        : 'text-white/80 hover:bg-white/10 hover:text-white'
-                    }`}
-                  >
-                    <div className="flex items-center">
-                      <Icon className="mr-3 h-4 w-4" />
-                      {item.label}
-                    </div>
-                    {item.count > 0 && (
-                      <Badge variant="secondary" className="bg-white/20 text-white text-xs">
-                        {item.count}
-                      </Badge>
-                    )}
-                  </button>
+                  <Collapsible key={item.assetType} open={isOpen} onOpenChange={() => toggleSection(item.assetType)}>
+                    <CollapsibleTrigger asChild>
+                      <button
+                        className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition-colors ${
+                          selectedAssetType === item.assetType
+                            ? 'bg-white/20 text-white' 
+                            : 'text-white/80 hover:bg-white/10 hover:text-white'
+                        }`}
+                      >
+                        <div className="flex items-center">
+                          <ChevronIcon className="mr-2 h-3 w-3" />
+                          <Icon className="mr-2 h-4 w-4" />
+                          {item.label}
+                        </div>
+                        {item.count > 0 && (
+                          <Badge variant="secondary" className="bg-white/20 text-white text-xs">
+                            {item.count}
+                          </Badge>
+                        )}
+                      </button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="ml-4 mt-1 space-y-1">
+                      {/* All items in this type */}
+                      <button
+                        onClick={() => onAssetTypeSelect?.(item.assetType)}
+                        className={`w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-md transition-colors ${
+                          selectedAssetType === item.assetType && selectedCategory === 'all'
+                            ? 'bg-white/15 text-white' 
+                            : 'text-white/70 hover:bg-white/10 hover:text-white'
+                        }`}
+                      >
+                        <div className="flex items-center">
+                          <Layers className="mr-2 h-3 w-3" />
+                          All {item.label}
+                        </div>
+                        <Badge variant="secondary" className="bg-white/15 text-white text-xs">
+                          {item.count}
+                        </Badge>
+                      </button>
+                      
+                      {/* Subcategories */}
+                      {item.subcategoryCounts?.map((sub) => {
+                        const SubIcon = sub.icon;
+                        return (
+                          <button
+                            key={sub.tag}
+                            onClick={() => handleSubcategoryClick(item.assetType, sub.tag)}
+                            className={`w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-md transition-colors ${
+                              selectedAssetType === item.assetType && selectedCategory === sub.tag
+                                ? 'bg-white/15 text-white' 
+                                : 'text-white/60 hover:bg-white/10 hover:text-white'
+                            }`}
+                          >
+                            <div className="flex items-center">
+                              <SubIcon className="mr-2 h-3 w-3" />
+                              {sub.label}
+                            </div>
+                            {sub.count > 0 && (
+                              <Badge variant="secondary" className="bg-white/10 text-white text-xs">
+                                {sub.count}
+                              </Badge>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </CollapsibleContent>
+                  </Collapsible>
                 );
               })}
             </nav>
