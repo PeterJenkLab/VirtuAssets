@@ -157,6 +157,9 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
       // Use our image proxy endpoint instead of direct Google Drive URLs
       const proxyUrl = `/api/thumbnail/${model.id}`;
       
+      // Get asset type info for badge even when showing real thumbnails
+      const assetInfo = getAssetTypeInfo();
+      
       return (
         <div 
           className="w-full h-full bg-gray-200 dark:bg-gray-700 relative"
@@ -186,6 +189,16 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
               console.log('Image dimensions:', e.currentTarget.naturalWidth, 'x', e.currentTarget.naturalHeight);
             }}
           />
+          {/* Always show asset type badge for consistency */}
+          <div className="absolute top-2 left-2 bg-black/70 backdrop-blur-sm rounded px-2 py-1">
+            <div className="text-xs text-white font-medium">{assetInfo.badge}</div>
+          </div>
+          {/* Version badge if applicable */}
+          {(model.version && model.version > 1) || model.isLatestVersion === false ? (
+            <div className="absolute top-2 right-2">
+              {getVersionBadge()}
+            </div>
+          ) : null}
         </div>
       );
     }
