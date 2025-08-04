@@ -73,95 +73,118 @@ if [ $PROJECT_FOUND -eq 0 ]; then
 fi
 
 echo
-# Collect found projects for selection
-PROJECT_PATHS=()
-PROJECT_NAMES=()
+# Collect found engine installations for selection
+ENGINE_PATHS=()
+ENGINE_VERSIONS=()
 
-# Check common project locations and collect them
-for project_dir in "$HOME/Documents/Unreal Projects" "$HOME/Documents/UnrealProjects" "$HOME/UnrealProjects" "/Users/Shared/Unreal Projects"; do
-    if [ -d "$project_dir" ]; then
-        while IFS= read -r -d '' project; do
-            project_name=$(basename "$project" .uproject)
-            project_path=$(dirname "$project")
-            PROJECT_PATHS+=("$project_path")
-            PROJECT_NAMES+=("$project_name")
-        done < <(find "$project_dir" -maxdepth 2 -name "*.uproject" -print0 2>/dev/null)
+# Check for Unreal Engine installations
+if [[ "$OSTYPE" == "darwin"* ]]; then
+    # macOS
+    for version in 4.27 5.0 5.1 5.2 5.3 5.4 5.5; do
+        UE_PATH="/Users/Shared/Epic Games/UE_$version"
+        if [ -d "$UE_PATH" ]; then
+            ENGINE_PATHS+=("$UE_PATH")
+            ENGINE_VERSIONS+=("$version")
+        fi
+    done
+    
+    # Check Applications folder
+    if [ -d "/Applications/Epic Games" ]; then
+        find "/Applications/Epic Games" -maxdepth 1 -type d -name "UE_*" | while read -r engine_dir; do
+            version=$(basename "$engine_dir" | sed 's/UE_//')
+            ENGINE_PATHS+=("$engine_dir")
+            ENGINE_VERSIONS+=("$version")
+        done
     fi
-done
+else
+    # Linux
+    # Check for source builds
+    if [ -d "$HOME/UnrealEngine" ]; then
+        ENGINE_PATHS+=("$HOME/UnrealEngine")
+        ENGINE_VERSIONS+=("Source Build")
+    fi
+    
+    # Check /opt directory
+    if [ -d "/opt/UnrealEngine" ]; then
+        ENGINE_PATHS+=("$ENGINE_PATH")
+        ENGINE_VERSIONS+=("System Install")
+    fi
+fi
 
-if [ ${#PROJECT_PATHS[@]} -gt 0 ]; then
+if [ ${#ENGINE_PATHS[@]} -gt 0 ]; then
     echo
-    echo "Found ${#PROJECT_PATHS[@]} Unreal project(s):"
-    for i in "${!PROJECT_NAMES[@]}"; do
-        echo "  $((i+1)). ${PROJECT_NAMES[i]}"
+    echo "Found ${#ENGINE_PATHS[@]} Unreal Engine installation(s):"
+    for i in "${!ENGINE_VERSIONS[@]}"; do
+        echo "  $((i+1)). Unreal Engine ${ENGINE_VERSIONS[i]}"
     done
     echo
     echo "Choose installation method:"
-    echo "1. Install to specific project(s) from the list above"
-    echo "2. Install to a custom project path"
-    echo "3. Install to ALL found projects"
+    echo "1. Install to specific engine version(s) from the list above"
+    echo "2. Install to a custom engine path"
+    echo "3. Install to ALL found engine versions"
     echo
     read -p "Your choice (1-3): " INSTALL_CHOICE
 else
-    echo "No projects found. You'll need to enter a custom project path."
+    echo "No Unreal Engine installations found in standard locations."
+    echo "You'll need to enter a custom engine path."
     INSTALL_CHOICE=2
 fi
 
 if [ "$INSTALL_CHOICE" = "1" ]; then
     echo
-    echo "Enter project numbers to install to, separated by commas (e.g., 1,3,4):"
-    read -p "Project numbers: " PROJECT_SELECTION
+    echo "Enter engine numbers to install to, separated by commas (e.g., 1,3,4):"
+    read -p "Engine numbers: " ENGINE_SELECTION
 elif [ "$INSTALL_CHOICE" = "3" ]; then
     echo
-    echo "Installing to ALL found projects...
-    PROJECT_SELECTION="all"
+    echo "Installing to ALL found engine versions..."
+    ENGINE_SELECTION="all"
 else
     echo
-    echo "Please enter the full path to your Unreal Engine project:"
-    echo "(Example: /Users/YourName/Documents/Unreal Projects/MyProject)"
-    read -p "Project Path: " PROJECT_PATH
+    echo "Please enter the full path to your Unreal Engine installation:"
+    echo "(Example: /Users/Shared/Epic Games/UE_5.4)"
+    read -p "Engine Path: " ENGINE_PATH
     # Jump to single install
-    install_to_single_project "$PROJECT_PATH"
+    install_to_single_engine "$ENGINE_PATH"
     exit $?
 fi
 
 # Function definitions
-install_to_single_project() {
-    local TARGET_PATH="$1"
+install_to_single_engine() {
+    local ENGINE_PATH="$1"
     echo
-    echo "Installing to project at: $TARGET_PATH"
+    echo "Installing to engine at: $ENGINE_PATH"
     
-    # Validate project path
-    if [ ! -d "$TARGET_PATH" ]; then
-        echo "Error: Project path does not exist!"
+    # Validate engine path
+    if [ ! -d "$ENGINE_PATH" ]; then
+        echo "Error: Engine path does not exist!"
         return 1
     fi
     
-    # Check if .uproject file exists
-    local UPROJECT_FILE=$(find "$TARGET_PATH" -maxdepth 1 -name "*.uproject" | head -n 1)
-    if [ -z "$UPROJECT_FILE" ]; then
-        echo "Error: No .uproject file found in the specified directory!"
+    # Check if this is a valid Unreal Engine installation
+    if [ ! -d "$ENGINE_PATH/Engine" ]; then
+        echo "Error: This doesn't appear to be a valid Unreal Engine installation!"
+        echo "Expected to find an 'Engine' folder in the specified directory."
         return 1
     fi
     
-    echo "Found project file: $UPROJECT_FILE"
-    do_install "$TARGET_PATH"
+    echo "Found Unreal Engine at: $ENGINE_PATH"
+    do_install "$ENGINE_PATH"
 }
 
-install_to_projects() {
-    if [ "$PROJECT_SELECTION" = "all" ]; then
-        echo "Installing to all projects..."
-        for project_path in "${PROJECT_PATHS[@]}"; do
-            do_install "$project_path"
+install_to_engines() {
+    if [ "$ENGINE_SELECTION" = "all" ]; then
+        echo "Installing to all engines..."
+        for engine_path in "${ENGINE_PATHS[@]}"; do
+            do_install "$engine_path"
         done
     else
-        echo "Installing to selected projects..."
-        IFS=',' read -ra SELECTED <<< "$PROJECT_SELECTION"
+        echo "Installing to selected engines..."
+        IFS=',' read -ra SELECTED <<< "$ENGINE_SELECTION"
         for selection in "${SELECTED[@]}"; do
             selection=$(echo $selection | xargs)  # trim whitespace
-            if [[ $selection =~ ^[0-9]+$ ]] && [ $selection -ge 1 ] && [ $selection -le ${#PROJECT_PATHS[@]} ]; then
+            if [[ $selection =~ ^[0-9]+$ ]] && [ $selection -ge 1 ] && [ $selection -le ${#ENGINE_PATHS[@]} ]; then
                 index=$((selection-1))
-                do_install "${PROJECT_PATHS[index]}"
+                do_install "${ENGINE_PATHS[index]}"
             else
                 echo "Invalid selection: $selection"
             fi
@@ -170,14 +193,14 @@ install_to_projects() {
 }
 
 do_install() {
-    local TARGET_PATH="$1"
+    local ENGINE_PATH="$1"
     echo
-    echo "Installing plugin to: $TARGET_PATH"
+    echo "Installing engine plugin to: $ENGINE_PATH"
 
-    # Create Plugins directory if it doesn't exist
-    local PLUGINS_DIR="$TARGET_PATH/Plugins"
+    # Create Engine Plugins directory if it doesn't exist
+    local PLUGINS_DIR="$ENGINE_PATH/Engine/Plugins/Marketplace"
     if [ ! -d "$PLUGINS_DIR" ]; then
-        echo "Creating Plugins directory..."
+        echo "Creating Engine Plugins directory..."
         mkdir -p "$PLUGINS_DIR"
     fi
     
@@ -204,12 +227,12 @@ do_install() {
     # Set permissions
     chmod -R 755 "$PLUGIN_INSTALL_DIR"
     
-    echo "✓ Plugin installed to: $PLUGIN_INSTALL_DIR"
+    echo "✓ Engine plugin installed to: $PLUGIN_INSTALL_DIR"
 }
 
-# Process project selections
-if [ -n "$PROJECT_SELECTION" ]; then
-    install_to_projects
+# Process engine selections
+if [ -n "$ENGINE_SELECTION" ]; then
+    install_to_engines
 fi
 
 echo
@@ -218,17 +241,16 @@ echo "Installation completed successfully!"
 echo "===================================="
 echo
 echo "Next steps:"
-echo "1. Close Unreal Engine if it's currently running"
-echo "2. Right-click your .uproject file and select \"Generate Xcode Project\" (macOS) or run GenerateProjectFiles (Linux)"
-echo "3. Open the generated project and build"
-echo "4. Launch Unreal Engine"
-echo "5. Go to Edit > Plugins and enable \"Asset Library Plugin\""
-echo "6. Restart Unreal Engine when prompted"
-echo "7. Access the plugin via Window > Asset Library"
+echo "1. Launch Unreal Engine (any project or create a new one)"
+echo "2. Go to Edit > Plugins"
+echo "3. Look for \"Asset Library\" in the Installed or Marketplace category"
+echo "4. Enable the \"Asset Library\" plugin"
+echo "5. Restart Unreal Engine when prompted"
+echo "6. Access the plugin via Window > Asset Library"
 echo
-echo "Note: If you have multiple Unreal Engine versions, make sure to:"
-echo "- Generate project files with the correct engine version"
-echo "- Build and run with the same engine version you want to use"
+echo "Note: As an engine plugin, Asset Library will be available in ALL projects"
+echo "created with the engine version(s) you installed it to."
 echo
-echo "If you installed to multiple projects, repeat steps 1-7 for each project."
+echo "If you installed to multiple engine versions, the plugin will be available"
+echo "in any project using those engine versions."
 echo

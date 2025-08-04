@@ -61,124 +61,116 @@ if %PROJECT_FOUND%==0 (
 )
 
 echo.
-REM Collect found projects for selection
-set PROJECT_COUNT=0
-set PROJECT_PATHS=
-set PROJECT_NAMES=
+REM Collect found engine installations for selection
+set ENGINE_COUNT=0
+set ENGINE_PATHS=
+set ENGINE_VERSIONS=
 
-REM Check common project locations and collect them
-for %%d in ("%USERPROFILE%\Documents\Unreal Projects" "%USERPROFILE%\Documents\UnrealProjects" "C:\Unreal Projects") do (
-    if exist %%d (
-        for /d %%p in ("%%~d\*") do (
-            for %%f in ("%%p\*.uproject") do (
-                set /a PROJECT_COUNT+=1
-                if defined PROJECT_PATHS (
-                    set PROJECT_PATHS=!PROJECT_PATHS!;%%p
-                    set PROJECT_NAMES=!PROJECT_NAMES!;%%~nf
-                ) else (
-                    set PROJECT_PATHS=%%p
-                    set PROJECT_NAMES=%%~nf
-                )
-            )
+REM Check for Unreal Engine installations and collect them
+for %%v in (4.27 5.0 5.1 5.2 5.3 5.4 5.5) do (
+    set "UE_PATH=C:\Program Files\Epic Games\UE_%%v"
+    if exist "!UE_PATH!" (
+        set /a ENGINE_COUNT+=1
+        if defined ENGINE_PATHS (
+            set ENGINE_PATHS=!ENGINE_PATHS!;!UE_PATH!
+            set ENGINE_VERSIONS=!ENGINE_VERSIONS!;%%v
+        ) else (
+            set ENGINE_PATHS=!UE_PATH!
+            set ENGINE_VERSIONS=%%v
         )
     )
 )
 
-if %PROJECT_COUNT% gtr 0 (
+if %ENGINE_COUNT% gtr 0 (
     echo.
-    echo Found %PROJECT_COUNT% Unreal project(s):
+    echo Found %ENGINE_COUNT% Unreal Engine installation(s):
     set /a INDEX=1
-    for %%p in (%PROJECT_NAMES%) do (
-        echo   !INDEX!. %%p
+    for %%v in (%ENGINE_VERSIONS%) do (
+        echo   !INDEX!. Unreal Engine %%v
         set /a INDEX+=1
     )
     echo.
     echo Choose installation method:
-    echo 1. Install to specific project(s) from the list above
-    echo 2. Install to a custom project path
-    echo 3. Install to ALL found projects
+    echo 1. Install to specific engine version(s) from the list above
+    echo 2. Install to a custom engine path
+    echo 3. Install to ALL found engine versions
     echo.
     set /p INSTALL_CHOICE="Your choice (1-3): "
 ) else (
-    echo No projects found. You'll need to enter a custom project path.
+    echo No Unreal Engine installations found in standard locations.
+    echo You'll need to enter a custom engine path.
     set INSTALL_CHOICE=2
 )
 
 if "%INSTALL_CHOICE%"=="1" (
     echo.
-    echo Enter project numbers to install to, separated by commas (e.g., 1,3,4):
-    set /p PROJECT_SELECTION="Project numbers: "
+    echo Enter engine numbers to install to, separated by commas (e.g., 1,3,4):
+    set /p ENGINE_SELECTION="Engine numbers: "
     REM We'll process this selection below
 ) else if "%INSTALL_CHOICE%"=="3" (
     echo.
-    echo Installing to ALL found projects...
-    set PROJECT_SELECTION=all
+    echo Installing to ALL found engine versions...
+    set ENGINE_SELECTION=all
 ) else (
     echo.
-    echo Please enter the full path to your Unreal Engine project:
-    echo (Example: C:\Users\YourName\Documents\Unreal Projects\MyProject)
-    set /p PROJECT_PATH="Project Path: "
+    echo Please enter the full path to your Unreal Engine installation:
+    echo (Example: C:\Program Files\Epic Games\UE_5.4)
+    set /p ENGINE_PATH="Engine Path: "
     goto single_install
 )
 
-REM Process project selections
-if "%PROJECT_SELECTION%"=="all" (
-    echo Installing to all projects...
-    call :install_to_projects "%PROJECT_PATHS%"
+REM Process engine selections
+if "%ENGINE_SELECTION%"=="all" (
+    echo Installing to all engines...
+    call :install_to_engines "%ENGINE_PATHS%"
     goto end_install
-) else if defined PROJECT_SELECTION (
-    echo Installing to selected projects...
-    call :install_to_selected_projects
+) else if defined ENGINE_SELECTION (
+    echo Installing to selected engines...
+    call :install_to_selected_engines
     goto end_install
 )
 
 :single_install
-REM Single project installation (original logic)
-if not exist "%PROJECT_PATH%" (
-    echo Error: Project path does not exist!
+REM Single engine installation
+if not exist "%ENGINE_PATH%" (
+    echo Error: Engine path does not exist!
     pause
     exit /b 1
 )
 
-REM Check if .uproject file exists
-set UPROJECT_FOUND=0
-for %%f in ("%PROJECT_PATH%\*.uproject") do (
-    set UPROJECT_FOUND=1
-    set UPROJECT_FILE=%%f
-)
-
-if %UPROJECT_FOUND%==0 (
-    echo Error: No .uproject file found in the specified directory!
-    echo Please make sure you've entered the correct project path.
+REM Check if this is a valid Unreal Engine installation
+if not exist "%ENGINE_PATH%\Engine" (
+    echo Error: This doesn't appear to be a valid Unreal Engine installation!
+    echo Expected to find an "Engine" folder in the specified directory.
     pause
     exit /b 1
 )
 
-echo Found project file: %UPROJECT_FILE%
-call :install_to_single_project "%PROJECT_PATH%"
+echo Found Unreal Engine at: %ENGINE_PATH%
+call :install_to_single_engine "%ENGINE_PATH%"
 goto end_install
 
 REM Functions for installation
 
-:install_to_single_project
-set "INSTALL_PATH=%~1"
+:install_to_single_engine
+set "ENGINE_PATH=%~1"
 echo.
-echo --- Installing to project at %INSTALL_PATH% ---
-call :do_install "%INSTALL_PATH%"
+echo --- Installing to engine at %ENGINE_PATH% ---
+call :do_install "%ENGINE_PATH%"
 goto :eof
 
-:install_to_projects
+:install_to_engines
 set "ALL_PATHS=%~1"
 for %%p in ("%ALL_PATHS:;=";"%) do (
     call :do_install "%%~p"
 )
 goto :eof
 
-:install_to_selected_projects
-set "PATHS_ARRAY=%PROJECT_PATHS%"
+:install_to_selected_engines
+set "PATHS_ARRAY=%ENGINE_PATHS%"
 set /a CURRENT_INDEX=1
 for %%p in ("%PATHS_ARRAY:;=";"%) do (
-    for %%s in (%PROJECT_SELECTION:,= %) do (
+    for %%s in (%ENGINE_SELECTION:,= %) do (
         if !CURRENT_INDEX!==%%s (
             call :do_install "%%~p"
         )
@@ -188,14 +180,14 @@ for %%p in ("%PATHS_ARRAY:;=";"%) do (
 goto :eof
 
 :do_install
-set "TARGET_PATH=%~1"
+set "ENGINE_PATH=%~1"
 echo.
-echo Installing plugin to: %TARGET_PATH%
+echo Installing engine plugin to: %ENGINE_PATH%
 
-REM Create Plugins directory if it doesn't exist
-set "PLUGINS_DIR=%TARGET_PATH%\Plugins"
+REM Create Engine Plugins directory if it doesn't exist
+set "PLUGINS_DIR=%ENGINE_PATH%\Engine\Plugins\Marketplace"
 if not exist "%PLUGINS_DIR%" (
-    echo Creating Plugins directory...
+    echo Creating Engine Plugins directory...
     mkdir "%PLUGINS_DIR%"
 )
 
@@ -216,8 +208,10 @@ xcopy /s /e /i "%PLUGIN_DIR%*" "%PLUGIN_INSTALL_DIR%" >nul
 REM Remove install files from plugin directory
 del "%PLUGIN_INSTALL_DIR%\install_plugin.bat" 2>nul
 del "%PLUGIN_INSTALL_DIR%\install_plugin.sh" 2>nul
+del "%PLUGIN_INSTALL_DIR%\uninstall_plugin.bat" 2>nul
+del "%PLUGIN_INSTALL_DIR%\uninstall_plugin.sh" 2>nul
 
-echo √ Plugin installed to: %PLUGIN_INSTALL_DIR%
+echo √ Engine plugin installed to: %PLUGIN_INSTALL_DIR%
 goto :eof
 
 :end_install
@@ -227,18 +221,17 @@ echo Installation completed successfully!
 echo ====================================
 echo.
 echo Next steps:
-echo 1. Close Unreal Engine if it's currently running
-echo 2. Right-click your .uproject file and select "Generate Visual Studio project files"
-echo 3. Open the generated solution in Visual Studio and build the project
-echo 4. Launch Unreal Engine
-echo 5. Go to Edit ^> Plugins and enable "Asset Library Plugin"
-echo 6. Restart Unreal Engine when prompted
-echo 7. Access the plugin via Window ^> Asset Library
+echo 1. Launch Unreal Engine (any project or create a new one)
+echo 2. Go to Edit ^> Plugins
+echo 3. Look for "Asset Library" in the Installed or Marketplace category
+echo 4. Enable the "Asset Library" plugin
+echo 5. Restart Unreal Engine when prompted
+echo 6. Access the plugin via Window ^> Asset Library
 echo.
-echo Note: If you have multiple Unreal Engine versions, make sure to:
-echo - Generate project files with the correct engine version
-echo - Build and run with the same engine version you want to use
+echo Note: As an engine plugin, Asset Library will be available in ALL projects
+echo created with the engine version(s) you installed it to.
 echo.
-echo If you installed to multiple projects, repeat steps 1-7 for each project.
+echo If you installed to multiple engine versions, the plugin will be available
+echo in any project using those engine versions.
 echo.
 pause
