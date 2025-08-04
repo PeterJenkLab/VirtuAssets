@@ -63,6 +63,9 @@ interface UploadProgress {
   progress: number;
   status: 'uploading' | 'completed' | 'error' | 'generating-thumbnail';
   modelId?: number;
+  lastProgressUpdate?: number;
+  showStallMessage?: boolean;
+  startTime?: number;
 }
 
 interface DuplicateInfo {
@@ -237,6 +240,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress[]>([]);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [stallCheckInterval, setStallCheckInterval] = useState<NodeJS.Timeout | null>(null);
   const [showTagDialog, setShowTagDialog] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [mainTag, setMainTag] = useState<string>("");
@@ -467,14 +471,22 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
 
   const processFiles = async (filesToUpload: File[]) => {
     // Initialize upload progress
+    const now = Date.now();
     const progressItems: UploadProgress[] = filesToUpload.map(file => ({
       file,
       progress: 0,
       status: 'uploading' as const,
+      lastProgressUpdate: now,
+      showStallMessage: false,
+      startTime: now,
     }));
 
     setUploadProgress(progressItems);
     setShowUploadModal(true);
+    
+    // Start stall detection timer
+    const interval = setInterval(checkForStalls, 2000);
+    setStallCheckInterval(interval);
 
     // Start uploads
     filesToUpload.forEach((file, index) => {
@@ -537,18 +549,48 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     }
   };
 
+  const checkForStalls = () => {
+    setUploadProgress(prev => {
+      const now = Date.now();
+      return prev.map(item => {
+        if (item.status === 'uploading' && item.lastProgressUpdate) {
+          const timeSinceUpdate = now - item.lastProgressUpdate;
+          const shouldShowStallMessage = timeSinceUpdate > 2000 && !item.showStallMessage;
+          
+          if (shouldShowStallMessage) {
+            return { ...item, showStallMessage: true };
+          }
+        }
+        return item;
+      });
+    });
+  };
+
   const uploadFile = async (file: File, index: number, customFilename?: string, overwrite?: boolean) => {
     try {
-      // Simulate progress updates
+      // More realistic progress simulation with stall detection
       const progressInterval = setInterval(() => {
         setUploadProgress(prev => {
           const updated = [...prev];
-          if (updated[index].progress < 90) {
-            updated[index].progress += Math.random() * 10;
+          const item = updated[index];
+          
+          if (item && item.progress < 85) {
+            // More realistic progress curve - faster at start, slower near end
+            const increment = item.progress < 30 ? Math.random() * 15 + 5 :
+                             item.progress < 60 ? Math.random() * 10 + 3 :
+                             Math.random() * 5 + 1;
+            
+            const newProgress = Math.min(item.progress + increment, 85);
+            updated[index] = {
+              ...item,
+              progress: newProgress,
+              lastProgressUpdate: Date.now(),
+              showStallMessage: false // Reset stall message when progress updates
+            };
           }
           return updated;
         });
-      }, 500);
+      }, 800);
 
       await uploadMutation.mutateAsync({ file, customFilename, overwrite });
 
@@ -557,12 +599,22 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
       // Complete the upload
       setUploadProgress(prev => {
         const updated = [...prev];
-        updated[index].progress = 100;
-        updated[index].status = 'completed';
+        updated[index] = {
+          ...updated[index],
+          progress: 100,
+          status: 'completed',
+          showStallMessage: false
+        };
         
         // Check if all uploads are completed
         const allCompleted = updated.every(item => item.status === 'completed' || item.status === 'error');
         if (allCompleted) {
+          // Clear stall detection interval
+          if (stallCheckInterval) {
+            clearInterval(stallCheckInterval);
+            setStallCheckInterval(null);
+          }
+          
           // Auto-close modal after a brief delay
           setTimeout(() => {
             setShowUploadModal(false);
@@ -576,7 +628,11 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     } catch (error) {
       setUploadProgress(prev => {
         const updated = [...prev];
-        updated[index].status = 'error';
+        updated[index] = {
+          ...updated[index],
+          status: 'error',
+          showStallMessage: false
+        };
         return updated;
       });
     }
@@ -630,7 +686,20 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
   const closeUploadModal = () => {
     setShowUploadModal(false);
     setUploadProgress([]);
+    if (stallCheckInterval) {
+      clearInterval(stallCheckInterval);
+      setStallCheckInterval(null);
+    }
   };
+  
+  // Cleanup interval on unmount
+  React.useEffect(() => {
+    return () => {
+      if (stallCheckInterval) {
+        clearInterval(stallCheckInterval);
+      }
+    };
+  }, [stallCheckInterval]);
 
   return (
     <>
