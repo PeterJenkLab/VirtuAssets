@@ -113,46 +113,63 @@ def install_plugin():
     if not installations:
         print("No Maya installations found in standard locations.")
         print("The plugin will be installed for Maya 2025 (default).")
-        selected_version = "2025"
+        selected_versions = ["2025"]
     elif len(installations) == 1:
-        selected_version = installations[0]['version']
-        print(f"Found Maya {selected_version}")
+        selected_versions = [installations[0]['version']]
+        print(f"Found Maya {selected_versions[0]}")
+        print(f"Installing to Maya {selected_versions[0]}")
     else:
         print("\nMultiple Maya versions found:")
         for i, install in enumerate(installations, 1):
             status = "✓ Installed" if install['app_path'] and install['app_path'].exists() else "◯ User directory only"
             print(f"  {i}. Maya {install['version']} {status}")
         
+        print("\nChoose which versions to install the plugin to:")
+        print("Enter version numbers separated by commas (e.g., 1,3,4) or 'all' for all versions")
+        
         while True:
             try:
-                choice = input(f"\nChoose Maya version to install plugin to (1-{len(installations)}): ")
-                index = int(choice) - 1
-                if 0 <= index < len(installations):
-                    selected_version = installations[index]['version']
+                choice = input(f"Your choice (1-{len(installations)}) or 'all': ").strip().lower()
+                
+                if choice == 'all':
+                    selected_versions = [install['version'] for install in installations]
                     break
                 else:
-                    print("Invalid choice. Please try again.")
+                    indices = [int(x.strip()) - 1 for x in choice.split(',')]
+                    if all(0 <= i < len(installations) for i in indices):
+                        selected_versions = [installations[i]['version'] for i in indices]
+                        break
+                    else:
+                        print("Invalid choice. Please try again.")
             except ValueError:
-                print("Please enter a number.")
+                print("Please enter valid numbers separated by commas.")
     
-    print(f"\nInstalling plugin for Maya {selected_version}...")
+    print(f"\nInstalling plugin for Maya versions: {', '.join(selected_versions)}")
     
-    # Get Maya plugins directory for selected version
-    try:
-        plugins_dir = get_maya_plugins_directory(selected_version)
-        print(f"Maya plugins directory: {plugins_dir}")
-    except Exception as e:
-        print(f"Error finding Maya plugins directory: {e}")
+    # Install to all selected versions
+    success_count = 0
+    for version in selected_versions:
+        print(f"\n--- Installing to Maya {version} ---")
+        try:
+            plugins_dir = get_maya_plugins_directory(version)
+            print(f"Maya {version} plugins directory: {plugins_dir}")
+            
+            # Copy plugin file
+            destination = plugins_dir / "model_library_plugin.py"
+            shutil.copy2(plugin_file, destination)
+            print(f"✓ Plugin copied to: {destination}")
+            success_count += 1
+            
+        except Exception as e:
+            print(f"✗ Error installing to Maya {version}: {e}")
+    
+    if success_count == 0:
+        print("\nInstallation failed for all selected versions.")
         return False
-    
-    # Copy plugin file
-    try:
-        destination = plugins_dir / "model_library_plugin.py"
-        shutil.copy2(plugin_file, destination)
-        print(f"✓ Plugin copied to: {destination}")
-    except Exception as e:
-        print(f"Error copying plugin: {e}")
-        return False
+    elif success_count < len(selected_versions):
+        print(f"\nPartial success: Installed to {success_count} of {len(selected_versions)} versions.")
+    else:
+        print(f"\n✓ Successfully installed to all {success_count} Maya versions!")
     
     # Installation complete
     print("\n" + "=" * 40)
@@ -160,11 +177,15 @@ def install_plugin():
     print("=" * 40)
     
     print("\nNext steps:")
-    print(f"1. Open Maya {selected_version}")
+    if len(selected_versions) == 1:
+        print(f"1. Open Maya {selected_versions[0]}")
+    else:
+        print(f"1. Open any of the Maya versions you installed to: {', '.join(selected_versions)}")
     print("2. Go to Windows > Settings/Preferences > Plug-in Manager")
     print("3. Find 'model_library_plugin.py' in the list")
     print("4. Check both 'Loaded' and 'Auto Load' boxes")
     print("5. You should see a new 'Model Library' menu in Maya's menu bar")
+    print("\nNote: Repeat steps 1-5 for each Maya version you want to use the plugin with.")
     
     print("\nConfiguration:")
     print("- Open the Model Library from the menu")

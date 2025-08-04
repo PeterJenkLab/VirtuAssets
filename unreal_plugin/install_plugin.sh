@@ -73,57 +73,149 @@ if [ $PROJECT_FOUND -eq 0 ]; then
 fi
 
 echo
-# Ask user for project path
-echo "Please enter the full path to your Unreal Engine project:"
-echo "(Example: /Users/YourName/Documents/Unreal Projects/MyProject)"
-read -p "Project Path: " PROJECT_PATH
+# Collect found projects for selection
+PROJECT_PATHS=()
+PROJECT_NAMES=()
 
-# Validate project path
-if [ ! -d "$PROJECT_PATH" ]; then
-    echo "Error: Project path does not exist!"
-    exit 1
+# Check common project locations and collect them
+for project_dir in "$HOME/Documents/Unreal Projects" "$HOME/Documents/UnrealProjects" "$HOME/UnrealProjects" "/Users/Shared/Unreal Projects"; do
+    if [ -d "$project_dir" ]; then
+        while IFS= read -r -d '' project; do
+            project_name=$(basename "$project" .uproject)
+            project_path=$(dirname "$project")
+            PROJECT_PATHS+=("$project_path")
+            PROJECT_NAMES+=("$project_name")
+        done < <(find "$project_dir" -maxdepth 2 -name "*.uproject" -print0 2>/dev/null)
+    fi
+done
+
+if [ ${#PROJECT_PATHS[@]} -gt 0 ]; then
+    echo
+    echo "Found ${#PROJECT_PATHS[@]} Unreal project(s):"
+    for i in "${!PROJECT_NAMES[@]}"; do
+        echo "  $((i+1)). ${PROJECT_NAMES[i]}"
+    done
+    echo
+    echo "Choose installation method:"
+    echo "1. Install to specific project(s) from the list above"
+    echo "2. Install to a custom project path"
+    echo "3. Install to ALL found projects"
+    echo
+    read -p "Your choice (1-3): " INSTALL_CHOICE
+else
+    echo "No projects found. You'll need to enter a custom project path."
+    INSTALL_CHOICE=2
 fi
 
-# Check if .uproject file exists
-UPROJECT_FILE=$(find "$PROJECT_PATH" -maxdepth 1 -name "*.uproject" | head -n 1)
-if [ -z "$UPROJECT_FILE" ]; then
-    echo "Error: No .uproject file found in the specified directory!"
-    echo "Please make sure you've entered the correct project path."
-    exit 1
+if [ "$INSTALL_CHOICE" = "1" ]; then
+    echo
+    echo "Enter project numbers to install to, separated by commas (e.g., 1,3,4):"
+    read -p "Project numbers: " PROJECT_SELECTION
+elif [ "$INSTALL_CHOICE" = "3" ]; then
+    echo
+    echo "Installing to ALL found projects...
+    PROJECT_SELECTION="all"
+else
+    echo
+    echo "Please enter the full path to your Unreal Engine project:"
+    echo "(Example: /Users/YourName/Documents/Unreal Projects/MyProject)"
+    read -p "Project Path: " PROJECT_PATH
+    # Jump to single install
+    install_to_single_project "$PROJECT_PATH"
+    exit $?
 fi
 
-echo "Found project file: $UPROJECT_FILE"
+# Function definitions
+install_to_single_project() {
+    local TARGET_PATH="$1"
+    echo
+    echo "Installing to project at: $TARGET_PATH"
+    
+    # Validate project path
+    if [ ! -d "$TARGET_PATH" ]; then
+        echo "Error: Project path does not exist!"
+        return 1
+    fi
+    
+    # Check if .uproject file exists
+    local UPROJECT_FILE=$(find "$TARGET_PATH" -maxdepth 1 -name "*.uproject" | head -n 1)
+    if [ -z "$UPROJECT_FILE" ]; then
+        echo "Error: No .uproject file found in the specified directory!"
+        return 1
+    fi
+    
+    echo "Found project file: $UPROJECT_FILE"
+    do_install "$TARGET_PATH"
+}
 
-# Create Plugins directory if it doesn't exist
-PLUGINS_DIR="$PROJECT_PATH/Plugins"
-if [ ! -d "$PLUGINS_DIR" ]; then
-    echo "Creating Plugins directory..."
-    mkdir -p "$PLUGINS_DIR"
+install_to_projects() {
+    if [ "$PROJECT_SELECTION" = "all" ]; then
+        echo "Installing to all projects..."
+        for project_path in "${PROJECT_PATHS[@]}"; do
+            do_install "$project_path"
+        done
+    else
+        echo "Installing to selected projects..."
+        IFS=',' read -ra SELECTED <<< "$PROJECT_SELECTION"
+        for selection in "${SELECTED[@]}"; do
+            selection=$(echo $selection | xargs)  # trim whitespace
+            if [[ $selection =~ ^[0-9]+$ ]] && [ $selection -ge 1 ] && [ $selection -le ${#PROJECT_PATHS[@]} ]; then
+                index=$((selection-1))
+                do_install "${PROJECT_PATHS[index]}"
+            else
+                echo "Invalid selection: $selection"
+            fi
+        done
+    fi
+}
+
+do_install() {
+    local TARGET_PATH="$1"
+    echo
+    echo "Installing plugin to: $TARGET_PATH"
+
+    # Create Plugins directory if it doesn't exist
+    local PLUGINS_DIR="$TARGET_PATH/Plugins"
+    if [ ! -d "$PLUGINS_DIR" ]; then
+        echo "Creating Plugins directory..."
+        mkdir -p "$PLUGINS_DIR"
+    fi
+    
+    # Create plugin directory
+    local PLUGIN_INSTALL_DIR="$PLUGINS_DIR/$PLUGIN_NAME"
+    if [ -d "$PLUGIN_INSTALL_DIR" ]; then
+        echo "Plugin directory already exists. Removing old version..."
+        rm -rf "$PLUGIN_INSTALL_DIR"
+    fi
+    
+    echo "Creating plugin directory..."
+    mkdir -p "$PLUGIN_INSTALL_DIR"
+    
+    # Copy plugin files
+    echo "Copying plugin files..."
+    cp -r "$PLUGIN_DIR"/* "$PLUGIN_INSTALL_DIR/" 2>/dev/null
+    
+    # Remove install files from plugin directory
+    rm -f "$PLUGIN_INSTALL_DIR/install_plugin.bat"
+    rm -f "$PLUGIN_INSTALL_DIR/install_plugin.sh"
+    rm -f "$PLUGIN_INSTALL_DIR/uninstall_plugin.bat"
+    rm -f "$PLUGIN_INSTALL_DIR/uninstall_plugin.sh"
+    
+    # Set permissions
+    chmod -R 755 "$PLUGIN_INSTALL_DIR"
+    
+    echo "✓ Plugin installed to: $PLUGIN_INSTALL_DIR"
+}
+
+# Process project selections
+if [ -n "$PROJECT_SELECTION" ]; then
+    install_to_projects
 fi
-
-# Create plugin directory
-PLUGIN_INSTALL_DIR="$PLUGINS_DIR/$PLUGIN_NAME"
-if [ -d "$PLUGIN_INSTALL_DIR" ]; then
-    echo "Plugin directory already exists. Removing old version..."
-    rm -rf "$PLUGIN_INSTALL_DIR"
-fi
-
-echo "Creating plugin directory..."
-mkdir -p "$PLUGIN_INSTALL_DIR"
-
-# Copy plugin files
-echo "Copying plugin files..."
-cp -r "$PLUGIN_DIR"/* "$PLUGIN_INSTALL_DIR/"
-
-# Remove install files from plugin directory
-rm -f "$PLUGIN_INSTALL_DIR/install_plugin.bat"
-rm -f "$PLUGIN_INSTALL_DIR/install_plugin.sh"
-
-# Set permissions
-chmod -R 755 "$PLUGIN_INSTALL_DIR"
 
 echo
+echo "===================================="
 echo "Installation completed successfully!"
+echo "===================================="
 echo
 echo "Next steps:"
 echo "1. Close Unreal Engine if it's currently running"
@@ -138,5 +230,5 @@ echo "Note: If you have multiple Unreal Engine versions, make sure to:"
 echo "- Generate project files with the correct engine version"
 echo "- Build and run with the same engine version you want to use"
 echo
-echo "Plugin installed to: $PLUGIN_INSTALL_DIR"
+echo "If you installed to multiple projects, repeat steps 1-7 for each project."
 echo
