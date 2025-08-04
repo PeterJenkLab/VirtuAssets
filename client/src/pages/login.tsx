@@ -48,7 +48,7 @@ export default function Login() {
           </div>
           <CardTitle className="text-2xl font-bold">Asset Library</CardTitle>
           <CardDescription>
-            Manage your assets and integrate with Maya 2024/2025
+            Organize, preview, and share your digital assets
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
