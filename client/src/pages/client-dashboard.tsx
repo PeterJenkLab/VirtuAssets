@@ -249,15 +249,22 @@ export default function ClientDashboard() {
 
           {/* Client Info with Logo */}
           <div className="flex items-center space-x-4">
-            {currentClient.logoUrl && (
-              <div className="w-16 h-16 rounded-lg overflow-hidden bg-white shadow-sm border">
+            <div className="w-16 h-16 rounded-lg overflow-hidden bg-white shadow-sm border">
+              {currentClient.logoUrl ? (
                 <img 
                   src={currentClient.logoUrl} 
                   alt={`${currentClient.name} logo`}
                   className="w-full h-full object-contain"
                 />
-              </div>
-            )}
+              ) : (
+                <div 
+                  className="w-full h-full flex items-center justify-center text-2xl font-bold text-white"
+                  style={{ backgroundColor: currentClient.color || '#6366F1' }}
+                >
+                  {currentClient.name.charAt(0).toUpperCase()}
+                </div>
+              )}
+            </div>
             <div>
               <h1 className="text-3xl font-bold text-foreground">{currentClient.name}</h1>
               <p className="text-muted-foreground">Client Asset Library</p>
