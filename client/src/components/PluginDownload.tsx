@@ -13,7 +13,8 @@ import {
   Apple, 
   Smartphone,
   FileText,
-  Settings
+  Settings,
+  Trash2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -47,6 +48,15 @@ export function PluginDownload({ serverUrl }: PluginDownloadProps) {
     const link = document.createElement('a');
     link.href = '/api/plugin/download';
     link.download = 'model_library_plugin.zip';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const downloadUninstaller = () => {
+    const link = document.createElement('a');
+    link.href = '/api/plugin/download-uninstaller';
+    link.download = 'maya_plugin_uninstaller.zip';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -218,6 +228,42 @@ export function PluginDownload({ serverUrl }: PluginDownloadProps) {
                 <li>• Check internet connection</li>
                 <li>• Try demo mode first</li>
               </ul>
+            </div>
+          </div>
+        </div>
+
+        <Separator />
+
+        {/* Uninstall Section */}
+        <div className="space-y-4">
+          <h3 className="text-lg font-semibold">Uninstall Plugin</h3>
+          
+          <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
+            <div className="flex items-start gap-3">
+              <Trash2 className="h-5 w-5 text-destructive mt-0.5" />
+              <div className="space-y-3 flex-1">
+                <div>
+                  <h4 className="font-medium text-destructive mb-1">Remove Maya Plugin</h4>
+                  <p className="text-sm text-muted-foreground">
+                    Download the uninstaller to completely remove the plugin from your Maya installation.
+                  </p>
+                </div>
+                
+                <Button 
+                  onClick={downloadUninstaller} 
+                  variant="destructive" 
+                  size="sm"
+                  className="flex items-center gap-2"
+                >
+                  <Download className="h-4 w-4" />
+                  Download Uninstaller
+                </Button>
+                
+                <div className="text-xs text-muted-foreground space-y-1">
+                  <p><strong>Windows:</strong> Run uninstall_plugin.bat as administrator</p>
+                  <p><strong>macOS/Linux:</strong> Run chmod +x uninstall_plugin.sh && ./uninstall_plugin.sh</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>

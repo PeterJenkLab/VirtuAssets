@@ -1634,6 +1634,125 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Maya plugin uninstaller download endpoint
+  app.get("/api/plugin/download-uninstaller", (req, res) => {
+    try {
+      // Set headers for ZIP download
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', 'attachment; filename="maya_plugin_uninstaller.zip"');
+      
+      // Create ZIP archive
+      const archive = archiver('zip', {
+        zlib: { level: 9 } // Maximum compression
+      });
+      
+      // Handle archive events
+      archive.on('warning', (err) => {
+        console.warn('Archive warning:', err);
+      });
+      
+      archive.on('error', (err) => {
+        console.error('Archive error:', err);
+        res.status(500).json({ error: "Failed to create uninstaller archive" });
+      });
+      
+      // Pipe archive to response
+      archive.pipe(res);
+      
+      // Add uninstaller files
+      const uninstallBat = path.join(process.cwd(), 'maya_plugin', 'uninstall_plugin.bat');
+      const uninstallSh = path.join(process.cwd(), 'maya_plugin', 'uninstall_plugin.sh');
+      
+      if (fs.existsSync(uninstallBat)) {
+        archive.file(uninstallBat, { name: 'uninstall_plugin.bat' });
+      }
+      
+      if (fs.existsSync(uninstallSh)) {
+        archive.file(uninstallSh, { name: 'uninstall_plugin.sh' });
+      }
+      
+      // Add instructions
+      const instructions = `Maya Plugin Uninstaller
+
+Instructions:
+- Windows: Run uninstall_plugin.bat as administrator
+- macOS/Linux: Run chmod +x uninstall_plugin.sh && ./uninstall_plugin.sh
+
+This will remove the Model Library plugin from your Maya installation.
+`;
+      archive.append(instructions, { name: 'UNINSTALL_INSTRUCTIONS.txt' });
+      
+      // Finalize archive
+      archive.finalize();
+      
+    } catch (error) {
+      console.error('Maya uninstaller download error:', error);
+      res.status(500).json({ error: "Failed to download Maya uninstaller" });
+    }
+  });
+
+  // Unreal Engine plugin uninstaller download endpoint
+  app.get("/api/unreal-plugin/download-uninstaller", (req, res) => {
+    try {
+      // Set headers for ZIP download
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', 'attachment; filename="AssetLibrary_UnrealPlugin_Uninstaller.zip"');
+      
+      // Create ZIP archive
+      const archive = archiver('zip', {
+        zlib: { level: 9 } // Maximum compression
+      });
+      
+      // Handle archive events
+      archive.on('warning', (err) => {
+        console.warn('Archive warning:', err);
+      });
+      
+      archive.on('error', (err) => {
+        console.error('Archive error:', err);
+        res.status(500).json({ error: "Failed to create uninstaller archive" });
+      });
+      
+      // Pipe archive to response
+      archive.pipe(res);
+      
+      // Add uninstaller files
+      const uninstallBat = path.join(process.cwd(), 'unreal_plugin', 'uninstall_plugin.bat');
+      const uninstallSh = path.join(process.cwd(), 'unreal_plugin', 'uninstall_plugin.sh');
+      
+      if (fs.existsSync(uninstallBat)) {
+        archive.file(uninstallBat, { name: 'uninstall_plugin.bat' });
+      }
+      
+      if (fs.existsSync(uninstallSh)) {
+        archive.file(uninstallSh, { name: 'uninstall_plugin.sh' });
+      }
+      
+      // Add instructions
+      const instructions = `Asset Library Plugin Uninstaller for Unreal Engine
+
+Instructions:
+- Windows: Run uninstall_plugin.bat as administrator
+- macOS/Linux: Run chmod +x uninstall_plugin.sh && ./uninstall_plugin.sh
+
+This will remove the Asset Library plugin from your Unreal Engine project.
+
+Important:
+- Close Unreal Engine before running the uninstaller
+- Regenerate project files after uninstalling
+- Clean and rebuild your project
+`;
+      archive.append(instructions, { name: 'UNINSTALL_INSTRUCTIONS.txt' });
+      
+      // Finalize archive
+      archive.finalize();
+      
+    } catch (error) {
+      console.error('Unreal uninstaller download error:', error);
+      res.status(500).json({ error: "Failed to download Unreal uninstaller" });
+    }
+  });
+
   app.get("/api/models/:id/download", requireAuth, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);

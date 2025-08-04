@@ -3,7 +3,7 @@ import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Download, ExternalLink, Code, Settings, Play, CheckCircle } from "lucide-react";
+import { Download, ExternalLink, Code, Settings, Play, CheckCircle, Trash2 } from "lucide-react";
 
 export default function UnrealPlugin() {
   const [isDownloading, setIsDownloading] = useState(false);
@@ -28,6 +28,26 @@ export default function UnrealPlugin() {
       console.error('Download failed:', error);
     } finally {
       setIsDownloading(false);
+    }
+  };
+
+  const handleDownloadUninstaller = async () => {
+    try {
+      const response = await fetch('/api/unreal-plugin/download-uninstaller');
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = 'AssetLibrary_UnrealPlugin_Uninstaller.zip';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      }
+    } catch (error) {
+      console.error('Uninstaller download failed:', error);
     }
   };
 
@@ -209,6 +229,47 @@ export default function UnrealPlugin() {
                   </li>
                 ))}
               </ul>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Uninstall Section */}
+        <div className="mb-12">
+          <h2 className="text-2xl font-semibold mb-6">Uninstall Plugin</h2>
+          <Card className="border-destructive/20 bg-destructive/5">
+            <CardContent className="p-6">
+              <div className="flex items-start space-x-4">
+                <div className="p-2 bg-destructive/10 rounded-lg text-destructive">
+                  <Trash2 className="h-5 w-5" />
+                </div>
+                <div className="flex-1 space-y-4">
+                  <div>
+                    <h3 className="font-medium text-lg mb-2">Remove Plugin from Project</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Download the uninstaller to completely remove the Asset Library plugin from your Unreal Engine project.
+                    </p>
+                  </div>
+                  
+                  <Button 
+                    onClick={handleDownloadUninstaller}
+                    variant="destructive"
+                    className="flex items-center space-x-2"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>Download Uninstaller</span>
+                  </Button>
+                  
+                  <div className="bg-background/50 rounded-lg p-4 space-y-2">
+                    <h4 className="font-medium text-sm">Uninstall Instructions:</h4>
+                    <ul className="text-sm text-muted-foreground space-y-1">
+                      <li><strong>Windows:</strong> Run uninstall_plugin.bat as administrator</li>
+                      <li><strong>macOS/Linux:</strong> Run chmod +x uninstall_plugin.sh && ./uninstall_plugin.sh</li>
+                      <li>Follow the prompts to enter your project path</li>
+                      <li>Regenerate project files and rebuild after uninstall</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>
