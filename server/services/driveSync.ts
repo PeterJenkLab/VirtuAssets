@@ -163,6 +163,40 @@ export class DriveSync {
 
     const modelName = driveFile.name.replace(/\.fbx$/i, '');
     
+    // Check if thumbnail already exists in Google Drive
+    let existingThumbnailUrl = null;
+    
+    try {
+      // Look for existing thumbnail in the model's folder
+      const modelFolderId = driveFile.parents?.[0];
+      
+      if (modelFolderId) {
+        // Check for thumbnails subfolder
+        const thumbnailsResponse = await this.drive.files.list({
+          q: `'${modelFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='thumbnails'`,
+          fields: 'files(id, name)'
+        });
+        
+        if (thumbnailsResponse.data.files && thumbnailsResponse.data.files.length > 0) {
+          const thumbnailsFolderId = thumbnailsResponse.data.files[0].id;
+          
+          // Look for existing thumbnail file
+          const thumbnailFilesResponse = await this.drive.files.list({
+            q: `'${thumbnailsFolderId}' in parents and name='${modelName}_thumbnail.png'`,
+            fields: 'files(id, name)'
+          });
+          
+          if (thumbnailFilesResponse.data.files && thumbnailFilesResponse.data.files.length > 0) {
+            const thumbnailFileId = thumbnailFilesResponse.data.files[0].id;
+            existingThumbnailUrl = `https://drive.google.com/uc?export=download&id=${thumbnailFileId}`;
+            console.log(`Found existing thumbnail for ${driveFile.name}: ${existingThumbnailUrl}`);
+          }
+        }
+      }
+    } catch (error) {
+      console.log(`No existing thumbnail found for ${driveFile.name}`);
+    }
+    
     const insertAsset: InsertAsset = {
       name: modelName,
       filename: driveFile.name,
@@ -171,7 +205,7 @@ export class DriveSync {
       size: parseInt(driveFile.size) || 0,
       mimeType: driveFile.mimeType || 'application/octet-stream',
       assetType: '3d_asset',
-      thumbnailUrl: null,
+      thumbnailUrl: existingThumbnailUrl, // Use existing thumbnail if found
       uploadedBy: null, // Unknown uploader
       tags: null,
       polygons: null,
