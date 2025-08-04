@@ -2,9 +2,13 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AssetPreview } from "./AssetPreview";
-import { Download, Star, Share, X, ZoomIn, ZoomOut, RotateCcw, Maximize } from "lucide-react";
-import type { Model } from "@shared/schema";
+import { Download, Star, Share, X, ZoomIn, ZoomOut, RotateCcw, Maximize, Edit2 } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import type { Model, Client } from "@shared/schema";
 
 interface ModelPreviewProps {
   model: Model;
@@ -13,6 +17,16 @@ interface ModelPreviewProps {
 
 export function ModelPreview({ model, onClose }: ModelPreviewProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isEditingClient, setIsEditingClient] = useState(false);
+  const [selectedClientId, setSelectedClientId] = useState<number | null>(model.clientId || null);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  // Get clients data for selection
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ['/api/clients'],
+    enabled: true,
+  });
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -35,6 +49,44 @@ export function ModelPreview({ model, onClose }: ModelPreviewProps) {
 
   const handleDownload = () => {
     window.open(`/api/models/${model.id}/download`, '_blank');
+  };
+
+  // Mutation to update asset client assignment
+  const updateAssetMutation = useMutation({
+    mutationFn: async ({ assetId, clientId }: { assetId: number; clientId: number | null }) => {
+      const response = await apiRequest('PUT', `/api/assets/${assetId}`, {
+        clientId
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Asset client assignment updated successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+      setIsEditingClient(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update asset client assignment",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSaveClientAssignment = () => {
+    updateAssetMutation.mutate({
+      assetId: model.id,
+      clientId: selectedClientId
+    });
+  };
+
+  const handleCancelEdit = () => {
+    setSelectedClientId(model.clientId || null);
+    setIsEditingClient(false);
   };
 
   const mockTextureFiles = [
@@ -123,6 +175,99 @@ export function ModelPreview({ model, onClose }: ModelPreviewProps) {
                   </div>
                 )}
               </div>
+            </div>
+
+            {/* Client Assignment */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-lg font-medium">Client Assignment</h3>
+                {!isEditingClient && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setIsEditingClient(true)}
+                    className="h-8 px-2"
+                  >
+                    <Edit2 className="h-3 w-3" />
+                  </Button>
+                )}
+              </div>
+              
+              {isEditingClient ? (
+                <div className="space-y-3">
+                  <Select value={selectedClientId?.toString() || 'none'} onValueChange={(value) => setSelectedClientId(value === 'none' ? null : parseInt(value))}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select client" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No Client</SelectItem>
+                      {clients.map((client) => (
+                        <SelectItem key={client.id} value={client.id.toString()}>
+                          <div className="flex items-center">
+                            {client.logoUrl ? (
+                              <img 
+                                src={client.logoUrl} 
+                                alt={client.name}
+                                className="w-4 h-4 rounded mr-2 object-cover"
+                              />
+                            ) : (
+                              <div 
+                                className="w-4 h-4 rounded mr-2 flex items-center justify-center text-xs font-bold text-white" 
+                                style={{ backgroundColor: client.color || '#3b82f6' }}
+                              >
+                                {client.name.charAt(0).toUpperCase()}
+                              </div>
+                            )}
+                            {client.name}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <div className="flex space-x-2">
+                    <Button
+                      onClick={handleSaveClientAssignment}
+                      disabled={updateAssetMutation.isPending}
+                      size="sm"
+                      className="flex-1"
+                    >
+                      {updateAssetMutation.isPending ? 'Saving...' : 'Save'}
+                    </Button>
+                    <Button
+                      onClick={handleCancelEdit}
+                      variant="outline"
+                      size="sm"
+                      className="flex-1"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center space-x-2">
+                  {model.clientId ? (
+                    <>
+                      {clients.find(c => c.id === model.clientId)?.logoUrl ? (
+                        <img 
+                          src={clients.find(c => c.id === model.clientId)?.logoUrl} 
+                          alt={clients.find(c => c.id === model.clientId)?.name}
+                          className="w-5 h-5 rounded object-cover"
+                        />
+                      ) : (
+                        <div 
+                          className="w-5 h-5 rounded flex items-center justify-center text-xs font-bold text-white" 
+                          style={{ backgroundColor: clients.find(c => c.id === model.clientId)?.color || '#3b82f6' }}
+                        >
+                          {clients.find(c => c.id === model.clientId)?.name?.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      <span className="text-sm">{clients.find(c => c.id === model.clientId)?.name || 'Unknown Client'}</span>
+                    </>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">No client assigned</span>
+                  )}
+                </div>
+              )}
             </div>
             
             {/* Tags */}

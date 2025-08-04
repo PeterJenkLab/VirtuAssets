@@ -959,6 +959,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Asset update route
+  app.put("/api/assets/:id", requireAuth, async (req: any, res) => {
+    try {
+      const assetId = parseInt(req.params.id);
+      const updateData = req.body;
+      
+      const updatedAsset = await storage.updateAsset(assetId, updateData);
+      if (!updatedAsset) {
+        return res.status(404).json({ error: "Asset not found" });
+      }
+      
+      res.json(updatedAsset);
+    } catch (error) {
+      console.error("Error updating asset:", error);
+      res.status(500).json({ error: "Failed to update asset" });
+    }
+  });
+
   // Legacy model routes (for backward compatibility)
   app.get("/api/models", requireAuth, async (req: any, res) => {
     try {
