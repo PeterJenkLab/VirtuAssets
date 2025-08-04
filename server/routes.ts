@@ -710,16 +710,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.log('Found orphaned file:', fileInfo.data);
           
           // Create proper folder structure for this file
-          const response = await driveService.uploadFile(
-            null, // No buffer needed, file already exists
-            'Modern_1_2025.fbx',
-            'application/octet-stream',
-            null, // Will create proper structure
-            ['vehicle', 'tool'],
-            '3d_model',
-            true, // Move existing file
-            fileId
-          );
+          const response = await driveService.uploadFile({
+            buffer: null, // No buffer needed, file already exists
+            filename: 'Modern_1_2025.fbx',
+            mimeType: 'application/octet-stream',
+            parentId: null, // Will create proper structure
+            tags: ['vehicle', 'tool'],
+            assetType: '3d_model'
+          });
           
           res.json({
             success: true,
@@ -1302,14 +1300,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         parentFolderId = folder?.googleFolderId;
       }
       
-      const googleFile = await driveService.uploadFile(
-        req.file.buffer,
-        actualFilename,
-        req.file.mimetype,
-        parentFolderId,
-        parsedTags,
-        assetTypeInfo.assetType
-      );
+      const googleFile = await driveService.uploadFile({
+        buffer: req.file.buffer,
+        filename: actualFilename,
+        mimeType: req.file.mimetype,
+        parentId: parentFolderId,
+        tags: parsedTags,
+        assetType: assetTypeInfo.assetType
+      });
       
       console.log('Google Drive upload successful:', googleFile);
       
