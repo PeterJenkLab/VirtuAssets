@@ -16,6 +16,7 @@ export const clients = pgTable("clients", {
   name: text("name").notNull(),
   description: text("description"),
   color: text("color").default("#3b82f6"), // Default blue color
+  logoUrl: text("logo_url"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

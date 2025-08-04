@@ -119,6 +119,7 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
   const [openSections, setOpenSections] = useState<string[]>(['3d_model', 'design_asset']);
   const [showNewClientForm, setShowNewClientForm] = useState(false);
   const [newClientName, setNewClientName] = useState('');
+  const [newClientLogo, setNewClientLogo] = useState<File | null>(null);
 
   // Get all assets to extract categories and counts
   const { data: assets = [] } = useQuery<any[]>({
@@ -183,6 +184,24 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
     if (!newClientName.trim()) return;
     
     try {
+      let logoUrl = null;
+      
+      // Upload logo if provided
+      if (newClientLogo) {
+        const logoFormData = new FormData();
+        logoFormData.append('logo', newClientLogo);
+        
+        const logoResponse = await fetch('/api/clients/upload-logo', {
+          method: 'POST',
+          body: logoFormData,
+        });
+        
+        if (logoResponse.ok) {
+          const logoResult = await logoResponse.json();
+          logoUrl = logoResult.logoUrl;
+        }
+      }
+      
       const response = await fetch('/api/clients', {
         method: 'POST',
         headers: {
@@ -190,12 +209,14 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
         },
         body: JSON.stringify({ 
           name: newClientName.trim(),
-          color: '#3b82f6' 
+          color: '#3b82f6',
+          logoUrl 
         }),
       });
       
       if (response.ok) {
         setNewClientName('');
+        setNewClientLogo(null);
         setShowNewClientForm(false);
         refetchClients();
       }
@@ -347,6 +368,12 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
                   className="w-full px-2 py-1 text-sm bg-white/10 border border-white/20 rounded text-white placeholder-white/50 focus:outline-none focus:bg-white/20"
                   onKeyPress={(e) => e.key === 'Enter' && handleCreateClient()}
                 />
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setNewClientLogo(e.target.files?.[0] || null)}
+                  className="w-full px-2 py-1 text-xs bg-white/10 border border-white/20 rounded text-white file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-blue-600 file:text-white hover:file:bg-blue-700"
+                />
                 <div className="flex space-x-1">
                   <button
                     onClick={handleCreateClient}
@@ -355,7 +382,11 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
                     Add
                   </button>
                   <button
-                    onClick={() => setShowNewClientForm(false)}
+                    onClick={() => {
+                      setShowNewClientForm(false);
+                      setNewClientName('');
+                      setNewClientLogo(null);
+                    }}
                     className="px-2 py-1 text-xs bg-white/10 hover:bg-white/20 text-white rounded transition-colors"
                   >
                     Cancel
@@ -398,10 +429,20 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
                     }`}
                   >
                     <div className="flex items-center">
-                      <div 
-                        className="w-3 h-3 rounded-full mr-3" 
-                        style={{ backgroundColor: client.color || '#3b82f6' }}
-                      />
+                      {client.logoUrl ? (
+                        <img 
+                          src={client.logoUrl} 
+                          alt={client.name}
+                          className="w-6 h-6 rounded mr-3 object-cover"
+                        />
+                      ) : (
+                        <div 
+                          className="w-6 h-6 rounded mr-3 flex items-center justify-center text-xs font-bold text-white" 
+                          style={{ backgroundColor: client.color || '#3b82f6' }}
+                        >
+                          {client.name.charAt(0).toUpperCase()}
+                        </div>
+                      )}
                       <span className="truncate">{client.name}</span>
                     </div>
                     {clientAssetCount > 0 && (

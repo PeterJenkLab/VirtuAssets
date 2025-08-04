@@ -865,10 +865,20 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
                     onClick={() => setSelectedClientId(client.id)}
                   >
                     <div className="flex items-center">
-                      <div 
-                        className="w-3 h-3 rounded-full mr-3" 
-                        style={{ backgroundColor: client.color || '#3b82f6' }}
-                      />
+                      {client.logoUrl ? (
+                        <img 
+                          src={client.logoUrl} 
+                          alt={client.name}
+                          className="w-5 h-5 rounded mr-3 object-cover"
+                        />
+                      ) : (
+                        <div 
+                          className="w-5 h-5 rounded mr-3 flex items-center justify-center text-xs font-bold text-white" 
+                          style={{ backgroundColor: client.color || '#3b82f6' }}
+                        >
+                          {client.name.charAt(0).toUpperCase()}
+                        </div>
+                      )}
                       {client.name}
                     </div>
                   </div>

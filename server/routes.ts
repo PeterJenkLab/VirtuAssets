@@ -318,6 +318,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Client logo upload
+  app.post("/api/clients/upload-logo", requireAuth, upload.single('logo'), async (req: any, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No logo file provided" });
+      }
+
+      const googleDrive = new GoogleDriveService(req.session.accessToken);
+      
+      // Upload logo to Google Drive in a dedicated clients folder
+      const logoFile = await googleDrive.uploadFile({
+        filename: `client_logo_${Date.now()}_${req.file.originalname}`,
+        buffer: req.file.buffer,
+        mimeType: req.file.mimetype,
+        parentFolderId: '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2' // Use the main asset folder
+      });
+
+      // Make the logo publicly viewable
+      const logoUrl = `https://drive.google.com/uc?id=${logoFile.id}`;
+
+      res.json({ logoUrl });
+    } catch (error) {
+      console.error("Error uploading client logo:", error);
+      res.status(500).json({ error: "Failed to upload logo" });
+    }
+  });
+
   // Google Drive debug route
   app.get("/api/debug/drive-contents", requireAuth, async (req: any, res) => {
     try {
