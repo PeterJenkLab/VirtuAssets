@@ -175,6 +175,43 @@ export class MemStorage implements IStorage {
     this.models.delete(id);
   }
 
+  // Asset methods (delegate to model methods since assets = models)
+  async getAsset(id: number): Promise<Asset | undefined> {
+    return this.getModel(id);
+  }
+
+  async getAssetByGoogleId(googleFileId: string): Promise<Asset | undefined> {
+    return this.getModelByGoogleId(googleFileId);
+  }
+
+  async getAssetByFilename(filename: string, folderId: number | null): Promise<Asset | undefined> {
+    return this.getModelByFilename(filename, folderId);
+  }
+
+  async getAssetsByFolder(folderId: number | null): Promise<Asset[]> {
+    return this.getModelsByFolder(folderId);
+  }
+
+  async getAssetsByType(assetType: string): Promise<Asset[]> {
+    return Array.from(this.models.values()).filter(model => model.assetType === assetType);
+  }
+
+  async searchAssets(query: string): Promise<Asset[]> {
+    return this.searchModels(query);
+  }
+
+  async createAsset(insertAsset: InsertAsset): Promise<Asset> {
+    return this.createModel(insertAsset);
+  }
+
+  async updateAsset(id: number, updateAsset: Partial<InsertAsset>): Promise<Asset | undefined> {
+    return this.updateModel(id, updateAsset);
+  }
+
+  async deleteAsset(id: number): Promise<void> {
+    return this.deleteModel(id);
+  }
+
   // Session methods
   async getSession(id: string): Promise<Session | undefined> {
     return this.sessions.get(id);
