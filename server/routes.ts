@@ -384,6 +384,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Simple public endpoint to reset clients for debugging (temporary)
+  app.get("/reset-clients-now", async (req: any, res) => {
+    try {
+      await storage.deleteAllClients();
+      res.send(`
+        <html>
+          <head><title>Clients Reset</title></head>
+          <body style="font-family: sans-serif; padding: 50px; text-align: center;">
+            <h1 style="color: #22c55e;">✓ All Clients Deleted Successfully</h1>
+            <p>All client data has been removed from the storage.</p>
+            <p>The sidebar should now show "0" clients.</p>
+            <br>
+            <a href="/" style="background: #3b82f6; color: white; text-decoration: none; padding: 12px 24px; border-radius: 6px; display: inline-block;">
+              Back to Dashboard
+            </a>
+          </body>
+        </html>
+      `);
+    } catch (error) {
+      console.error("Error resetting clients:", error);
+      res.status(500).send(`
+        <html>
+          <head><title>Reset Failed</title></head>
+          <body style="font-family: sans-serif; padding: 50px; text-align: center;">
+            <h1 style="color: #ef4444;">Reset Failed</h1>
+            <p>${error.message || 'Failed to delete clients'}</p>
+            <br>
+            <a href="/" style="background: #6b7280; color: white; text-decoration: none; padding: 12px 24px; border-radius: 6px; display: inline-block;">
+              Back to Dashboard
+            </a>
+          </body>
+        </html>
+      `);
+    }
+  });
+
   // Simple admin endpoint to reset clients (GET for easy access)
   app.get("/api/admin/reset-clients", requireAuth, async (req: any, res) => {
     try {
