@@ -43,6 +43,12 @@ export const assets = pgTable("assets", {
   thumbnailUrl: text("thumbnail_url"),
   uploadedBy: integer("uploaded_by").references(() => users.id),
   tags: text("tags").array(),
+  // Version tracking fields
+  version: integer("version").default(1).notNull(), // Version number (1, 2, 3...)
+  baseFilename: text("base_filename").notNull(), // Original filename without version suffix
+  parentAssetId: integer("parent_asset_id").references(() => assets.id), // Reference to the original asset
+  isLatestVersion: boolean("is_latest_version").default(true).notNull(), // Is this the latest version of this asset
+  versionNotes: text("version_notes"), // Optional notes about this version
   // 3D model specific fields
   polygons: integer("polygons"),
   vertices: integer("vertices"),

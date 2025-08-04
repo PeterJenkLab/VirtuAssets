@@ -2,7 +2,10 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, FileIcon, Calendar, HardDrive } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { AlertTriangle, FileIcon, Calendar, HardDrive, GitBranch, Plus, RefreshCw } from "lucide-react";
 import type { Model } from "@shared/schema";
 
 interface DuplicateDialogProps {
@@ -11,7 +14,7 @@ interface DuplicateDialogProps {
   existingModel: Model;
   suggestedName: string;
   onOverwrite: () => void;
-  onVersion: () => void;
+  onVersion: (versionNotes?: string) => void;
   onCancel: () => void;
 }
 
@@ -33,14 +36,20 @@ export function DuplicateDialog({
   onCancel 
 }: DuplicateDialogProps) {
   const [selectedAction, setSelectedAction] = useState<'overwrite' | 'version' | null>(null);
+  const [versionNotes, setVersionNotes] = useState("");
 
   const handleConfirm = () => {
     if (selectedAction === 'overwrite') {
       onOverwrite();
     } else if (selectedAction === 'version') {
-      onVersion();
+      onVersion(versionNotes || undefined);
     }
   };
+
+  // Extract version info from existing model
+  const currentVersion = existingModel.version || 1;
+  const baseFilename = existingModel.baseFilename || existingModel.name;
+  const nextVersion = currentVersion + 1;
 
   return (
     <Dialog open={isOpen} onOpenChange={() => onCancel()}>
@@ -53,9 +62,18 @@ export function DuplicateDialog({
         </DialogHeader>
         
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            A file with the name <strong>{file.name}</strong> already exists in this location.
-          </p>
+          <div className="p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-lg">
+            <div className="flex items-center space-x-2 mb-2">
+              <GitBranch className="h-4 w-4 text-amber-600" />
+              <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                File Version Conflict
+              </p>
+            </div>
+            <p className="text-sm text-amber-700 dark:text-amber-300">
+              A file with the base name <strong>{baseFilename}</strong> already exists.
+              Current version: <strong>v{currentVersion}</strong>
+            </p>
+          </div>
           
           {/* File Comparison */}
           <div className="grid grid-cols-2 gap-4 p-4 bg-muted/50 rounded-lg">
@@ -79,7 +97,7 @@ export function DuplicateDialog({
             <div>
               <h4 className="font-medium text-sm mb-2 flex items-center">
                 <FileIcon className="h-4 w-4 mr-1" />
-                Existing File
+                Current Version (v{currentVersion})
               </h4>
               <div className="space-y-1 text-xs text-muted-foreground">
                 <div className="flex items-center">
@@ -90,6 +108,11 @@ export function DuplicateDialog({
                   <Calendar className="h-3 w-3 mr-1" />
                   {existingModel.createdAt && new Date(existingModel.createdAt).toLocaleDateString()}
                 </div>
+                {existingModel.versionNotes && (
+                  <div className="mt-2 p-2 bg-muted/30 rounded text-xs">
+                    <strong>Notes:</strong> {existingModel.versionNotes}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -106,13 +129,16 @@ export function DuplicateDialog({
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="font-medium text-sm">Replace existing file</h4>
+                  <div className="flex items-center space-x-2 mb-1">
+                    <RefreshCw className="h-4 w-4" />
+                    <h4 className="font-medium text-sm">Replace current version</h4>
+                  </div>
                   <p className="text-xs text-muted-foreground">
-                    The existing file will be permanently deleted and replaced
+                    Replace v{currentVersion} with the new file (original will be lost)
                   </p>
                 </div>
                 <Badge variant={selectedAction === 'overwrite' ? 'destructive' : 'secondary'}>
-                  Overwrite
+                  Replace v{currentVersion}
                 </Badge>
               </div>
             </div>
@@ -127,15 +153,34 @@ export function DuplicateDialog({
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="font-medium text-sm">Keep both files</h4>
+                  <div className="flex items-center space-x-2 mb-1">
+                    <Plus className="h-4 w-4" />
+                    <h4 className="font-medium text-sm">Create new version</h4>
+                  </div>
                   <p className="text-xs text-muted-foreground">
-                    Save as: <strong>{suggestedName}</strong>
+                    Save as v{nextVersion}, keeping v{currentVersion}
                   </p>
                 </div>
                 <Badge variant={selectedAction === 'version' ? 'default' : 'secondary'}>
-                  Version
+                  Create v{nextVersion}
                 </Badge>
               </div>
+              
+              {selectedAction === 'version' && (
+                <div className="mt-3 pt-3 border-t border-border space-y-2">
+                  <Label htmlFor="version-notes" className="text-xs font-medium">
+                    Version Notes (Optional)
+                  </Label>
+                  <Textarea
+                    id="version-notes"
+                    placeholder="Describe what changed in this version..."
+                    value={versionNotes}
+                    onChange={(e) => setVersionNotes(e.target.value)}
+                    className="min-h-[60px] text-xs"
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -149,8 +194,8 @@ export function DuplicateDialog({
             disabled={!selectedAction}
             variant={selectedAction === 'overwrite' ? 'destructive' : 'default'}
           >
-            {selectedAction === 'overwrite' ? 'Replace File' : 
-             selectedAction === 'version' ? 'Keep Both' : 'Continue'}
+            {selectedAction === 'overwrite' ? `Replace v${currentVersion}` : 
+             selectedAction === 'version' ? `Create v${nextVersion}` : 'Continue'}
           </Button>
         </DialogFooter>
       </DialogContent>

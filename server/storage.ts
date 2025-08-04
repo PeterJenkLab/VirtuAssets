@@ -1,6 +1,6 @@
 import { users, folders, assets, models, sessions, clients, type User, type InsertUser, type Folder, type InsertFolder, type Asset, type InsertAsset, type Model, type InsertModel, type Session, type InsertSession, type Client, type InsertClient } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, ilike, or, isNull } from "drizzle-orm";
+import { eq, and, ilike, or, isNull, desc } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -36,6 +36,13 @@ export interface IStorage {
   createAsset(asset: InsertAsset): Promise<Asset>;
   updateAsset(id: number, asset: Partial<InsertAsset>): Promise<Asset | undefined>;
   deleteAsset(id: number): Promise<void>;
+  
+  // Version management methods
+  getAssetVersions(baseFilename: string, folderId: number | null): Promise<Asset[]>;
+  getLatestAssetVersion(baseFilename: string, folderId: number | null): Promise<Asset | undefined>;
+  getNextVersionNumber(baseFilename: string, folderId: number | null): Promise<number>;
+  markAsOldVersion(id: number): Promise<void>;
+  getAssetsByBaseFilename(baseFilename: string, folderId: number | null): Promise<Asset[]>;
   
   // Legacy model methods (for backward compatibility)
   getModel(id: number): Promise<Model | undefined>;
@@ -267,6 +274,43 @@ export class MemStorage implements IStorage {
     return Array.from(this.models.values()).filter(model => model.filename === filename);
   }
 
+  // Version management methods
+  async getAssetVersions(baseFilename: string, folderId: number | null): Promise<Asset[]> {
+    return Array.from(this.models.values())
+      .filter(asset => asset.baseFilename === baseFilename && asset.folderId === folderId)
+      .sort((a, b) => (a.version || 1) - (b.version || 1));
+  }
+
+  async getLatestAssetVersion(baseFilename: string, folderId: number | null): Promise<Asset | undefined> {
+    return Array.from(this.models.values())
+      .find(asset => 
+        asset.baseFilename === baseFilename && 
+        asset.folderId === folderId && 
+        asset.isLatestVersion === true
+      );
+  }
+
+  async getNextVersionNumber(baseFilename: string, folderId: number | null): Promise<number> {
+    const versions = await this.getAssetVersions(baseFilename, folderId);
+    if (versions.length === 0) {
+      return 1;
+    }
+    const maxVersion = Math.max(...versions.map(v => v.version || 1));
+    return maxVersion + 1;
+  }
+
+  async markAsOldVersion(id: number): Promise<void> {
+    const asset = this.models.get(id);
+    if (asset) {
+      this.models.set(id, { ...asset, isLatestVersion: false });
+    }
+  }
+
+  async getAssetsByBaseFilename(baseFilename: string, folderId: number | null): Promise<Asset[]> {
+    return Array.from(this.models.values())
+      .filter(asset => asset.baseFilename === baseFilename && asset.folderId === folderId);
+  }
+
   // Session methods
   async getSession(id: string): Promise<Session | undefined> {
     return this.sessions.get(id);
@@ -430,6 +474,49 @@ export class DatabaseStorage implements IStorage {
 
   async deleteAsset(id: number): Promise<void> {
     await db.delete(assets).where(eq(assets.id, id));
+  }
+
+  // Version management methods
+  async getAssetVersions(baseFilename: string, folderId: number | null): Promise<Asset[]> {
+    return await db.select().from(assets).where(
+      and(
+        eq(assets.baseFilename, baseFilename),
+        eq(assets.folderId, folderId)
+      )
+    ).orderBy(assets.version);
+  }
+
+  async getLatestAssetVersion(baseFilename: string, folderId: number | null): Promise<Asset | undefined> {
+    const [asset] = await db.select().from(assets).where(
+      and(
+        eq(assets.baseFilename, baseFilename),
+        eq(assets.folderId, folderId),
+        eq(assets.isLatestVersion, true)
+      )
+    );
+    return asset || undefined;
+  }
+
+  async getNextVersionNumber(baseFilename: string, folderId: number | null): Promise<number> {
+    const versions = await this.getAssetVersions(baseFilename, folderId);
+    if (versions.length === 0) {
+      return 1;
+    }
+    const maxVersion = Math.max(...versions.map(v => v.version || 1));
+    return maxVersion + 1;
+  }
+
+  async markAsOldVersion(id: number): Promise<void> {
+    await db.update(assets).set({ isLatestVersion: false }).where(eq(assets.id, id));
+  }
+
+  async getAssetsByBaseFilename(baseFilename: string, folderId: number | null): Promise<Asset[]> {
+    return await db.select().from(assets).where(
+      and(
+        eq(assets.baseFilename, baseFilename),
+        eq(assets.folderId, folderId)
+      )
+    );
   }
 
   // Legacy model methods (for backward compatibility)

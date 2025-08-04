@@ -13,21 +13,21 @@ import fs from "fs";
 
 const upload = multer({ storage: multer.memoryStorage() });
 
+// Helper function to extract base filename (without version suffix)
+function getBaseFilename(filename: string): string {
+  // Remove version suffix like _v1, _v2, etc.
+  const nameWithoutExt = filename.replace(/\.[^/.]+$/, "");
+  return nameWithoutExt.replace(/_v\d+$/, "");
+}
+
 // Helper function to generate versioned filename
-function generateVersionedFilename(originalFilename: string, existingModels: any[]): string {
-  const nameWithoutExt = originalFilename.replace(/\.[^/.]+$/, "");
-  const extension = originalFilename.split('.').pop();
-  
-  const existingVersions = existingModels
-    .filter(model => model.filename.startsWith(nameWithoutExt))
-    .map(model => {
-      const match = model.filename.match(new RegExp(`${nameWithoutExt}(?:_v(\\d+))?\\.${extension}$`));
-      return match ? (match[1] ? parseInt(match[1]) : 1) : 0;
-    })
-    .filter(version => version > 0);
-  
-  const nextVersion = existingVersions.length > 0 ? Math.max(...existingVersions) + 1 : 2;
-  return `${nameWithoutExt}_v${nextVersion}.${extension}`;
+function generateVersionedFilename(baseFilename: string, version: number, extension: string): string {
+  return `${baseFilename}_v${version}.${extension}`;
+}
+
+// Helper function to get file extension
+function getFileExtension(filename: string): string {
+  return filename.split('.').pop() || '';
 }
 
 function generatePluginContent() {
@@ -1104,7 +1104,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      const { folderId, customFilename, overwrite, tags } = req.body;
+      const { folderId, customFilename, overwrite, tags, createNewVersion, versionNotes } = req.body;
       
       // Parse tags if provided
       const parsedTags = tags ? JSON.parse(tags) : [];
@@ -1112,21 +1112,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Use custom filename if provided (for versioning or overwrite)
       const finalFilename = customFilename || req.file.originalname;
       const shouldOverwrite = overwrite === 'true';
+      const shouldCreateNewVersion = createNewVersion === 'true';
       
       // Detect asset type based on file extension and MIME type
       const assetTypeInfo = detectAssetType(finalFilename, req.file.mimetype);
       console.log('Detected asset type:', assetTypeInfo);
       
-      // Check for duplicates if not overwriting
-      if (!shouldOverwrite) {
-        const existingAsset = await storage.getAssetByFilename(finalFilename, folderId ? parseInt(folderId) : null);
-        if (existingAsset) {
-          return res.status(409).json({ 
-            error: "File already exists",
-            exists: true,
-            asset: existingAsset,
-            message: `A file named "${finalFilename}" already exists in this location. Use a different name or choose to overwrite.`
-          });
+      // Get base filename and version info
+      const baseFilename = getBaseFilename(finalFilename);
+      const extension = getFileExtension(finalFilename);
+      
+      // Check for existing assets with same base filename
+      const existingVersions = await storage.getAssetVersions(baseFilename, folderId ? parseInt(folderId) : null);
+      const latestVersion = await storage.getLatestAssetVersion(baseFilename, folderId ? parseInt(folderId) : null);
+      
+      // Determine version number and filename
+      let versionNumber = 1;
+      let actualFilename = finalFilename;
+      
+      if (existingVersions.length > 0) {
+        if (shouldOverwrite && latestVersion) {
+          // Overwrite latest version
+          versionNumber = latestVersion.version || 1;
+          actualFilename = latestVersion.filename;
+        } else if (shouldCreateNewVersion || !customFilename) {
+          // Create new version
+          versionNumber = await storage.getNextVersionNumber(baseFilename, folderId ? parseInt(folderId) : null);
+          actualFilename = generateVersionedFilename(baseFilename, versionNumber, extension);
+        } else {
+          // Check for exact filename match
+          const exactMatch = await storage.getAssetByFilename(finalFilename, folderId ? parseInt(folderId) : null);
+          if (exactMatch) {
+            return res.status(409).json({ 
+              error: "File already exists",
+              exists: true,
+              asset: exactMatch,
+              suggestedName: generateVersionedFilename(baseFilename, await storage.getNextVersionNumber(baseFilename, folderId ? parseInt(folderId) : null), extension),
+              message: `A file named "${finalFilename}" already exists in this location.`
+            });
+          }
         }
       }
       
@@ -1134,17 +1158,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const driveService = new GoogleDriveService(req.session.accessToken);
       
       // If overwriting, delete the existing file from Google Drive first
-      if (shouldOverwrite) {
-        const existingAsset = await storage.getAssetByFilename(finalFilename, folderId ? parseInt(folderId) : null);
-        if (existingAsset) {
-          try {
-            await driveService.deleteFile(existingAsset.googleFileId);
-            await storage.deleteAsset(existingAsset.id);
-            console.log('Existing file overwritten:', existingAsset.filename);
-          } catch (deleteError) {
-            console.warn('Warning: Failed to delete existing file:', deleteError);
-          }
+      if (shouldOverwrite && latestVersion) {
+        try {
+          await driveService.deleteFile(latestVersion.googleFileId);
+          await storage.deleteAsset(latestVersion.id);
+          console.log('Existing file overwritten:', latestVersion.filename);
+        } catch (deleteError) {
+          console.warn('Warning: Failed to delete existing file:', deleteError);
         }
+      } else if (shouldCreateNewVersion && latestVersion) {
+        // Mark the previous latest version as no longer latest
+        await storage.markAsOldVersion(latestVersion.id);
       }
       
       // If folderId is provided, get the Google folder ID from storage
@@ -1156,7 +1180,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const googleFile = await driveService.uploadFile(
         req.file.buffer,
-        finalFilename,
+        actualFilename,
         req.file.mimetype,
         parentFolderId,
         parsedTags,
@@ -1165,10 +1189,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log('Google Drive upload successful:', googleFile);
       
-      // Save asset to storage
+      // Save asset to storage with version information
       const asset = await storage.createAsset({
-        name: finalFilename.replace(/\.[^/.]+$/, ""),
-        filename: finalFilename,
+        name: baseFilename,
+        filename: actualFilename,
         googleFileId: googleFile.id,
         googleFolderId: googleFile.modelFolderId, // Store the asset folder ID
         folderId: folderId ? parseInt(folderId) : null,
@@ -1177,6 +1201,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         assetType: assetTypeInfo.assetType,
         uploadedBy: req.user.id,
         tags: parsedTags,
+        // Version tracking fields
+        version: versionNumber,
+        baseFilename: baseFilename,
+        parentAssetId: existingVersions.length > 0 && existingVersions[0] ? existingVersions[0].id : null,
+        isLatestVersion: true,
+        versionNotes: versionNotes || null,
         // 3D model specific fields
         polygons: assetTypeInfo.assetType === '3d_model' ? null : undefined,
         vertices: assetTypeInfo.assetType === '3d_model' ? null : undefined,
@@ -1345,6 +1375,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Failed to save thumbnail:", error);
       res.status(500).json({ error: "Failed to save thumbnail" });
+    }
+  });
+
+  // GET /api/assets/:id/versions - Get all versions of an asset
+  app.get("/api/assets/:id/versions", requireAuth, async (req: any, res) => {
+    try {
+      const assetId = parseInt(req.params.id);
+      const asset = await storage.getAsset(assetId);
+      
+      if (!asset) {
+        return res.status(404).json({ error: "Asset not found" });
+      }
+      
+      const baseFilename = asset.baseFilename || asset.name;
+      const versions = await storage.getAssetVersions(baseFilename, asset.folderId);
+      
+      res.json(versions);
+    } catch (error) {
+      console.error('Error fetching asset versions:', error);
+      res.status(500).json({ error: "Failed to fetch asset versions" });
+    }
+  });
+
+  // POST /api/assets/:id/promote - Promote a version to be the latest
+  app.post("/api/assets/:id/promote", requireAuth, async (req: any, res) => {
+    try {
+      const assetId = parseInt(req.params.id);
+      const asset = await storage.getAsset(assetId);
+      
+      if (!asset) {
+        return res.status(404).json({ error: "Asset not found" });
+      }
+      
+      const baseFilename = asset.baseFilename || asset.name;
+      
+      // Mark all versions as not latest
+      const allVersions = await storage.getAssetVersions(baseFilename, asset.folderId);
+      for (const version of allVersions) {
+        await storage.markAsOldVersion(version.id);
+      }
+      
+      // Mark the selected version as latest
+      await storage.updateAsset(assetId, { isLatestVersion: true });
+      
+      res.json({ success: true, message: "Version promoted to latest" });
+    } catch (error) {
+      console.error('Error promoting asset version:', error);
+      res.status(500).json({ error: "Failed to promote asset version" });
     }
   });
 

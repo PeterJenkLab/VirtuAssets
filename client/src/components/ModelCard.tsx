@@ -1,10 +1,12 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreVertical, CheckCircle, Clock, Download, Star, Share, Trash2 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { MoreVertical, CheckCircle, Clock, Download, Star, Share, Trash2, GitBranch, History, Tag as TagIcon } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { VersionManager } from "./VersionManager";
 import type { Model } from "@shared/schema";
 import virtuLabLogo from "@assets/load1-01_1753460145410.png";
 
@@ -16,6 +18,7 @@ interface ModelCardProps {
 }
 
 export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardProps) {
+  const [showVersionManager, setShowVersionManager] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -68,6 +71,27 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
         Ready
       </Badge>
     );
+  };
+
+  const getVersionBadge = () => {
+    const version = model.version || 1;
+    const isLatest = model.isLatestVersion !== false; // Default to true if not specified
+    
+    if (isLatest) {
+      return (
+        <Badge className="bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700">
+          <GitBranch className="w-3 h-3 mr-1" />
+          v{version} (Latest)
+        </Badge>
+      );
+    } else {
+      return (
+        <Badge variant="outline" className="text-amber-700 border-amber-300 dark:text-amber-400 dark:border-amber-600">
+          <History className="w-3 h-3 mr-1" />
+          v{version}
+        </Badge>
+      );
+    }
   };
 
   const getThumbnail = () => {
@@ -229,6 +253,11 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
           <div className="absolute top-2 right-2 bg-black/60 backdrop-blur-sm rounded px-2 py-1">
             <div className="text-xs text-white font-medium">{assetInfo.badge}</div>
           </div>
+          {(model.version && model.version > 1) || model.isLatestVersion === false ? (
+            <div className="absolute top-2 left-2">
+              {getVersionBadge()}
+            </div>
+          ) : null}
         </div>
       );
     }
@@ -244,6 +273,11 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
         <div className="absolute top-2 right-2 bg-white/80 dark:bg-gray-800/80 rounded px-2 py-1">
           <div className="text-xs text-gray-600 dark:text-gray-300 font-medium">{assetInfo.badge}</div>
         </div>
+        {(model.version && model.version > 1) || model.isLatestVersion === false ? (
+          <div className="absolute top-2 left-2">
+            {getVersionBadge()}
+          </div>
+        ) : null}
       </div>
     );
   };
@@ -257,9 +291,17 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
         </div>
         <div className="flex-1 min-w-0">
           <h3 className="font-medium text-foreground truncate">{model.name}</h3>
-          <p className="text-sm text-muted-foreground mb-1">
-            {formatFileSize(model.size)} • {model.createdAt && new Date(model.createdAt).toLocaleDateString()}
-          </p>
+          <div className="flex items-center space-x-2 mb-1">
+            <p className="text-sm text-muted-foreground">
+              {formatFileSize(model.size)} • {model.createdAt && new Date(model.createdAt).toLocaleDateString()}
+            </p>
+            {(model.version && model.version > 1) || model.isLatestVersion === false ? getVersionBadge() : null}
+          </div>
+          {model.versionNotes && (
+            <p className="text-xs text-muted-foreground italic mb-1" title={model.versionNotes}>
+              📝 {model.versionNotes.length > 50 ? model.versionNotes.substring(0, 50) + '...' : model.versionNotes}
+            </p>
+          )}
           {/* Tags for list view */}
           {model.tags && model.tags.length > 0 && (
             <div className="flex flex-wrap gap-1">
@@ -300,6 +342,16 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
               <DropdownMenuItem 
                 onClick={(e) => {
                   e.stopPropagation();
+                  setShowVersionManager(true);
+                }}
+              >
+                <GitBranch className="mr-2 h-4 w-4" />
+                Manage Versions
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem 
+                onClick={(e) => {
+                  e.stopPropagation();
                   if (model.googleFileId) {
                     window.open(`https://drive.google.com/file/d/${model.googleFileId}/view`, '_blank');
                   }
@@ -312,6 +364,7 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
                 <Share className="mr-2 h-4 w-4" />
                 Share
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem 
                 className="text-destructive" 
                 onClick={handleDelete}
@@ -335,9 +388,17 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
       </div>
       <div className="p-4">
         <h3 className="font-medium text-card-foreground truncate mb-1">{model.name}</h3>
-        <p className="text-sm text-muted-foreground mb-2">
-          {formatFileSize(model.size)} • {model.createdAt && new Date(model.createdAt).toLocaleDateString()}
-        </p>
+        <div className="flex items-center justify-between mb-2">
+          <p className="text-sm text-muted-foreground">
+            {formatFileSize(model.size)} • {model.createdAt && new Date(model.createdAt).toLocaleDateString()}
+          </p>
+          {(model.version && model.version > 1) || model.isLatestVersion === false ? getVersionBadge() : null}
+        </div>
+        {model.versionNotes && (
+          <p className="text-xs text-muted-foreground italic mb-2 p-2 bg-muted/30 rounded" title={model.versionNotes}>
+            📝 {model.versionNotes.length > 80 ? model.versionNotes.substring(0, 80) + '...' : model.versionNotes}
+          </p>
+        )}
         
         {/* Tags */}
         {model.tags && model.tags.length > 0 && (
@@ -363,11 +424,17 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
           </div>
         )}
         
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {getStatusBadge()}
           {model.thumbnailUrl && (
             <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-700">
               3D Preview
+            </Badge>
+          )}
+          {model.baseFilename && model.baseFilename !== model.name && (
+            <Badge variant="outline" className="text-xs">
+              <TagIcon className="w-3 h-3 mr-1" />
+              {model.baseFilename}
             </Badge>
           )}
         </div>
@@ -390,6 +457,16 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
           <DropdownMenuItem 
             onClick={(e) => {
               e.stopPropagation();
+              setShowVersionManager(true);
+            }}
+          >
+            <GitBranch className="mr-2 h-4 w-4" />
+            Manage Versions
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem 
+            onClick={(e) => {
+              e.stopPropagation();
               if (model.googleFolderId) {
                 window.open(`https://drive.google.com/drive/folders/${model.googleFolderId}`, '_blank');
               } else if (model.googleFileId) {
@@ -405,6 +482,7 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
             <Share className="mr-2 h-4 w-4" />
             Share
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuItem 
             className="text-destructive" 
             onClick={handleDelete}
@@ -415,6 +493,13 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      
+      {/* Version Manager Dialog */}
+      <VersionManager
+        isOpen={showVersionManager}
+        model={model}
+        onClose={() => setShowVersionManager(false)}
+      />
     </div>
   );
 }

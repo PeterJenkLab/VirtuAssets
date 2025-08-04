@@ -270,10 +270,12 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
   });
 
   const uploadMutation = useMutation({
-    mutationFn: async ({ file, customFilename, overwrite }: { 
+    mutationFn: async ({ file, customFilename, overwrite, createNewVersion, versionNotes }: { 
       file: File; 
       customFilename?: string; 
-      overwrite?: boolean 
+      overwrite?: boolean;
+      createNewVersion?: boolean;
+      versionNotes?: string;
     }) => {
       console.log('Starting upload for file:', file.name, 'Size:', file.size);
       
@@ -287,6 +289,12 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
       }
       if (overwrite) {
         formData.append('overwrite', 'true');
+      }
+      if (createNewVersion) {
+        formData.append('createNewVersion', 'true');
+      }
+      if (versionNotes) {
+        formData.append('versionNotes', versionNotes);
       }
       
       // Add tags if selected - main tag first, then additional tags
@@ -566,7 +574,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     });
   };
 
-  const uploadFile = async (file: File, index: number, customFilename?: string, overwrite?: boolean) => {
+  const uploadFile = async (file: File, index: number, customFilename?: string, overwrite?: boolean, createNewVersion?: boolean, versionNotes?: string) => {
     try {
       // More realistic progress simulation with stall detection
       const progressInterval = setInterval(() => {
@@ -592,7 +600,13 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
         });
       }, 800);
 
-      await uploadMutation.mutateAsync({ file, customFilename, overwrite });
+      await uploadMutation.mutateAsync({ 
+        file, 
+        customFilename, 
+        overwrite,
+        createNewVersion,
+        versionNotes
+      });
 
       clearInterval(progressInterval);
       
@@ -642,36 +656,54 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     if (!duplicateInfo) return;
     
     setDuplicateInfo(null);
-    await processFiles([duplicateInfo.file]);
     
-    // Update the first file to overwrite
-    setUploadProgress(prev => {
-      const updated = [...prev];
-      if (updated.length > 0) {
-        uploadFile(duplicateInfo.file, 0, undefined, true);
-      }
-      return updated;
-    });
+    // Initialize upload progress
+    const now = Date.now();
+    const progressItems: UploadProgress[] = [{
+      file: duplicateInfo.file,
+      progress: 0,
+      status: 'uploading' as const,
+      lastProgressUpdate: now,
+      showStallMessage: false,
+      startTime: now,
+    }];
+
+    setUploadProgress(progressItems);
+    setShowUploadModal(true);
+    
+    // Start stall detection timer
+    const interval = setInterval(checkForStalls, 2000);
+    setStallCheckInterval(interval);
+
+    // Upload with overwrite
+    await uploadFile(duplicateInfo.file, 0, undefined, true);
   };
 
-  const handleDuplicateVersion = async () => {
+  const handleDuplicateVersion = async (versionNotes?: string) => {
     if (!duplicateInfo) return;
     
-    const versionedFile = new File([duplicateInfo.file], duplicateInfo.suggestedName, {
-      type: duplicateInfo.file.type
-    });
-    
     setDuplicateInfo(null);
-    await processFiles([versionedFile]);
     
-    // Update the first file to use versioned name
-    setUploadProgress(prev => {
-      const updated = [...prev];
-      if (updated.length > 0) {
-        uploadFile(duplicateInfo.file, 0, duplicateInfo.suggestedName);
-      }
-      return updated;
-    });
+    // Initialize upload progress
+    const now = Date.now();
+    const progressItems: UploadProgress[] = [{
+      file: duplicateInfo.file,
+      progress: 0,
+      status: 'uploading' as const,
+      lastProgressUpdate: now,
+      showStallMessage: false,
+      startTime: now,
+    }];
+
+    setUploadProgress(progressItems);
+    setShowUploadModal(true);
+    
+    // Start stall detection timer
+    const interval = setInterval(checkForStalls, 2000);
+    setStallCheckInterval(interval);
+
+    // Upload as new version
+    await uploadFile(duplicateInfo.file, 0, undefined, false, true, versionNotes);
   };
 
   const handleDuplicateCancel = () => {
