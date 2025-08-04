@@ -7,6 +7,72 @@ echo
 PLUGIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_NAME="AssetLibrary"
 
+# Detect Unreal Engine installations
+echo "Scanning for Unreal Engine installations..."
+UE_FOUND=0
+UE_VERSIONS=()
+
+# Check common Unreal Engine locations
+if [[ "$OSTYPE" == "darwin"* ]]; then
+    # macOS
+    for version in 4.27 5.0 5.1 5.2 5.3 5.4 5.5; do
+        UE_PATH="/Users/Shared/Epic Games/UE_$version"
+        if [ -d "$UE_PATH" ]; then
+            echo "Found Unreal Engine $version at $UE_PATH"
+            UE_VERSIONS+=("$version")
+            ((UE_FOUND++))
+        fi
+    done
+    
+    # Check Applications folder
+    if [ -d "/Applications/Epic Games" ]; then
+        echo "Found Epic Games folder in Applications"
+        ((UE_FOUND++))
+    fi
+else
+    # Linux
+    # Check for source builds
+    if [ -d "$HOME/UnrealEngine" ]; then
+        echo "Found Unreal Engine source build at $HOME/UnrealEngine"
+        ((UE_FOUND++))
+    fi
+    
+    # Check /opt directory
+    if [ -d "/opt/UnrealEngine" ]; then
+        echo "Found Unreal Engine at /opt/UnrealEngine"
+        ((UE_FOUND++))
+    fi
+fi
+
+if [ $UE_FOUND -eq 0 ]; then
+    echo "No Unreal Engine installations found in standard locations."
+    echo "Please make sure Unreal Engine is installed."
+else
+    echo "Found $UE_FOUND Unreal Engine installation(s)"
+fi
+
+echo
+echo "Scanning for Unreal projects..."
+PROJECT_FOUND=0
+
+# Check common project locations
+for project_dir in "$HOME/Documents/Unreal Projects" "$HOME/Documents/UnrealProjects" "$HOME/UnrealProjects" "/Users/Shared/Unreal Projects"; do
+    if [ -d "$project_dir" ]; then
+        echo "Checking $project_dir..."
+        find "$project_dir" -maxdepth 2 -name "*.uproject" 2>/dev/null | while read -r project; do
+            project_name=$(basename "$project" .uproject)
+            project_path=$(dirname "$project")
+            echo "  Found project: $project_name at $project_path"
+            ((PROJECT_FOUND++))
+        done
+    fi
+done
+
+if [ $PROJECT_FOUND -eq 0 ]; then
+    echo "No Unreal projects found in common locations."
+fi
+
+echo
 # Ask user for project path
 echo "Please enter the full path to your Unreal Engine project:"
 echo "(Example: /Users/YourName/Documents/Unreal Projects/MyProject)"
@@ -67,6 +133,10 @@ echo "4. Launch Unreal Engine"
 echo "5. Go to Edit > Plugins and enable \"Asset Library Plugin\""
 echo "6. Restart Unreal Engine when prompted"
 echo "7. Access the plugin via Window > Asset Library"
+echo
+echo "Note: If you have multiple Unreal Engine versions, make sure to:"
+echo "- Generate project files with the correct engine version"
+echo "- Build and run with the same engine version you want to use"
 echo
 echo "Plugin installed to: $PLUGIN_INSTALL_DIR"
 echo

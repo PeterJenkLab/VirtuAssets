@@ -9,14 +9,65 @@ import sys
 import platform
 from pathlib import Path
 
-def get_maya_plugins_directory():
-    """Get the Maya plugins directory for the current user"""
+def detect_maya_installations():
+    """Detect installed Maya versions"""
+    
+    system = platform.system()
+    installations = []
+    
+    # Maya versions to check (from oldest to newest)
+    maya_versions = ['2020', '2022', '2023', '2024', '2025', '2026']
+    
+    for version in maya_versions:
+        if system == "Windows":
+            # Check for Maya installation
+            maya_install = Path(f"C:/Program Files/Autodesk/Maya{version}")
+            # Check for user preferences directory
+            plugin_dir = Path.home() / "Documents" / "maya" / version / "plug-ins"
+            
+        elif system == "Darwin":  # macOS
+            # Check for Maya installation
+            maya_install = Path(f"/Applications/Autodesk/maya{version}")
+            # Check for user preferences directory
+            plugin_dir = Path.home() / "Library" / "Preferences" / "Autodesk" / "maya" / version / "plug-ins"
+            
+        else:  # Linux
+            # Check for Maya installation
+            maya_install = Path(f"/usr/autodesk/maya{version}")
+            # Check for user preferences directory  
+            plugin_dir = Path.home() / "maya" / version / "plug-ins"
+        
+        # Consider Maya installed if either the application or user directory exists
+        if maya_install.exists() or plugin_dir.parent.exists():
+            installations.append({
+                'version': version,
+                'app_path': maya_install if maya_install.exists() else None,
+                'plugin_dir': plugin_dir,
+                'user_dir_exists': plugin_dir.parent.exists()
+            })
+    
+    return installations
+
+def get_maya_plugins_directory(version=None):
+    """Get the Maya plugins directory for the specified version"""
     
     home = Path.home()
     system = platform.system()
     
-    # Maya versions to check
-    maya_versions = ['2025', '2024']
+    if version:
+        # Use specified version
+        if system == "Windows":
+            plugin_dir = home / "Documents" / "maya" / version / "plug-ins"
+        elif system == "Darwin":  # macOS
+            plugin_dir = home / "Library" / "Preferences" / "Autodesk" / "maya" / version / "plug-ins"
+        else:  # Linux
+            plugin_dir = home / "maya" / version / "plug-ins"
+        
+        plugin_dir.mkdir(parents=True, exist_ok=True)
+        return plugin_dir
+    
+    # Auto-detect (fallback to old behavior)
+    maya_versions = ['2025', '2024', '2023', '2022', '2020']
     
     for version in maya_versions:
         if system == "Windows":
@@ -55,9 +106,40 @@ def install_plugin():
         print(f"Expected location: {plugin_file}")
         return False
     
-    # Get Maya plugins directory
+    # Detect Maya installations
+    print("Scanning for Maya installations...")
+    installations = detect_maya_installations()
+    
+    if not installations:
+        print("No Maya installations found in standard locations.")
+        print("The plugin will be installed for Maya 2025 (default).")
+        selected_version = "2025"
+    elif len(installations) == 1:
+        selected_version = installations[0]['version']
+        print(f"Found Maya {selected_version}")
+    else:
+        print("\nMultiple Maya versions found:")
+        for i, install in enumerate(installations, 1):
+            status = "✓ Installed" if install['app_path'] and install['app_path'].exists() else "◯ User directory only"
+            print(f"  {i}. Maya {install['version']} {status}")
+        
+        while True:
+            try:
+                choice = input(f"\nChoose Maya version to install plugin to (1-{len(installations)}): ")
+                index = int(choice) - 1
+                if 0 <= index < len(installations):
+                    selected_version = installations[index]['version']
+                    break
+                else:
+                    print("Invalid choice. Please try again.")
+            except ValueError:
+                print("Please enter a number.")
+    
+    print(f"\nInstalling plugin for Maya {selected_version}...")
+    
+    # Get Maya plugins directory for selected version
     try:
-        plugins_dir = get_maya_plugins_directory()
+        plugins_dir = get_maya_plugins_directory(selected_version)
         print(f"Maya plugins directory: {plugins_dir}")
     except Exception as e:
         print(f"Error finding Maya plugins directory: {e}")
@@ -78,7 +160,7 @@ def install_plugin():
     print("=" * 40)
     
     print("\nNext steps:")
-    print("1. Open Maya 2024 or 2025")
+    print(f"1. Open Maya {selected_version}")
     print("2. Go to Windows > Settings/Preferences > Plug-in Manager")
     print("3. Find 'model_library_plugin.py' in the list")
     print("4. Check both 'Loaded' and 'Auto Load' boxes")

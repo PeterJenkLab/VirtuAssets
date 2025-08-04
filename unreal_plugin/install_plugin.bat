@@ -1,4 +1,5 @@
 @echo off
+setlocal enabledelayedexpansion
 echo Installing Asset Library Plugin for Unreal Engine...
 echo.
 
@@ -6,6 +7,60 @@ REM Get current directory
 set PLUGIN_DIR=%~dp0
 set PLUGIN_NAME=AssetLibrary
 
+REM Detect Unreal Engine installations
+echo Scanning for Unreal Engine installations...
+set UE_FOUND=0
+set UE_VERSIONS=
+
+REM Check Epic Games Launcher installations
+for %%v in (4.27 5.0 5.1 5.2 5.3 5.4 5.5) do (
+    set "UE_PATH=C:\Program Files\Epic Games\UE_%%v"
+    if exist "!UE_PATH!" (
+        echo Found Unreal Engine %%v at !UE_PATH!
+        set /a UE_FOUND+=1
+        if defined UE_VERSIONS (
+            set UE_VERSIONS=!UE_VERSIONS! %%v
+        ) else (
+            set UE_VERSIONS=%%v
+        )
+    )
+)
+
+REM Check for custom installations
+if exist "C:\UnrealEngine" (
+    echo Found custom Unreal Engine installation at C:\UnrealEngine
+    set /a UE_FOUND+=1
+)
+
+if %UE_FOUND%==0 (
+    echo No Unreal Engine installations found in standard locations.
+    echo Please make sure Unreal Engine is installed.
+) else (
+    echo Found %UE_FOUND% Unreal Engine installation(s)
+)
+
+echo.
+echo Scanning for Unreal projects...
+set PROJECT_FOUND=0
+
+REM Check common project locations
+for %%d in ("%USERPROFILE%\Documents\Unreal Projects" "%USERPROFILE%\Documents\UnrealProjects" "C:\Unreal Projects") do (
+    if exist %%d (
+        echo Checking %%d...
+        for /d %%p in ("%%~d\*") do (
+            for %%f in ("%%p\*.uproject") do (
+                echo   Found project: %%~nf at %%p
+                set /a PROJECT_FOUND+=1
+            )
+        )
+    )
+)
+
+if %PROJECT_FOUND%==0 (
+    echo No Unreal projects found in common locations.
+)
+
+echo.
 REM Ask user for project path
 echo Please enter the full path to your Unreal Engine project:
 echo (Example: C:\Users\YourName\Documents\Unreal Projects\MyProject)
@@ -70,6 +125,10 @@ echo 4. Launch Unreal Engine
 echo 5. Go to Edit ^> Plugins and enable "Asset Library Plugin"
 echo 6. Restart Unreal Engine when prompted
 echo 7. Access the plugin via Window ^> Asset Library
+echo.
+echo Note: If you have multiple Unreal Engine versions, make sure to:
+echo - Generate project files with the correct engine version
+echo - Build and run with the same engine version you want to use
 echo.
 echo Plugin installed to: %PLUGIN_INSTALL_DIR%
 echo.
