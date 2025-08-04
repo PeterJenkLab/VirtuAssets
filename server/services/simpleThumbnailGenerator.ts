@@ -47,10 +47,10 @@ export class SimpleThumbnailGenerator {
       ctx.font = '16px Arial';
       ctx.fillText(displayName, 200, 190);
 
-      // Add "3D Model" label
+      // Add "3D Asset" label
       ctx.fillStyle = '#9ca3af';
       ctx.font = '14px Arial';
-      ctx.fillText('3D Model', 200, 220);
+      ctx.fillText('3D Asset', 200, 220);
 
       // Save the thumbnail
       const buffer = canvas.toBuffer('image/png');

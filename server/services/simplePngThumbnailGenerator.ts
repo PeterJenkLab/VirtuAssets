@@ -166,8 +166,8 @@ export class SimplePngThumbnailGenerator {
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, width, height);
     
-    // Draw 3D model based on filename/ID
-    this.drawRealistic3DModel(ctx, width, height, filename, modelId);
+    // Draw 3D asset based on filename/ID
+    this.drawRealistic3DAsset(ctx, width, height, filename, modelId);
     
     // Add professional labels
     this.addLabels(ctx, width, height, filename);
@@ -226,7 +226,7 @@ export class SimplePngThumbnailGenerator {
   </pattern>
   <rect width="${width}" height="${height}" fill="url(#grid)" opacity="0.5"/>
   
-  <!-- 3D Model -->
+  <!-- 3D Asset -->
   <g transform="translate(${width/2}, ${height/2 - 30})" filter="url(#shadow)">
     ${this.generateModelSVG(modelType)}
   </g>
@@ -269,7 +269,7 @@ export class SimplePngThumbnailGenerator {
       <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
         <rect width="${width}" height="${height}" fill="#f1f5f9"/>
         <rect x="150" y="100" width="100" height="100" fill="#64748b" stroke="#334155" stroke-width="2"/>
-        <text x="200" y="250" text-anchor="middle" font-family="Arial" font-size="14" fill="#334155">3D Model</text>
+        <text x="200" y="250" text-anchor="middle" font-family="Arial" font-size="14" fill="#334155">3D Asset</text>
         <text x="200" y="270" text-anchor="middle" font-family="Arial" font-size="12" fill="#64748b">${filename}</text>
       </svg>
     `;
@@ -351,9 +351,9 @@ export class SimplePngThumbnailGenerator {
   }
   
   /**
-   * Draw realistic 3D model for Canvas
+   * Draw realistic 3D asset for Canvas
    */
-  private static drawRealistic3DModel(ctx: any, width: number, height: number, filename: string, modelId: number): void {
+  private static drawRealistic3DAsset(ctx: any, width: number, height: number, filename: string, modelId: number): void {
     const centerX = width / 2;
     const centerY = height / 2 - 30;
     const modelType = this.getModelTypeFromFilename(filename);

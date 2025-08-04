@@ -716,7 +716,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             mimeType: 'application/octet-stream',
             parentId: null, // Will create proper structure
             tags: ['vehicle', 'tool'],
-            assetType: '3d_model'
+            assetType: '3d_asset'
           });
           
           res.json({
@@ -797,7 +797,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Step 2: Create main asset type folders if they don't exist
       const mainFolders = [
-        { name: '3D_Models', type: '3d_model' },
+        { name: '3D_Assets', type: '3d_asset' },
         { name: 'Design_Assets', type: 'design_asset' },
         { name: 'Maya_Projects', type: 'maya_project' },
         { name: 'Unreal_Projects', type: 'unreal_project' }
@@ -1329,10 +1329,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         parentAssetId: existingVersions.length > 0 && existingVersions[0] ? existingVersions[0].id : null,
         isLatestVersion: true,
         versionNotes: versionNotes || null,
-        // 3D model specific fields
-        polygons: assetTypeInfo.assetType === '3d_model' ? null : undefined,
-        vertices: assetTypeInfo.assetType === '3d_model' ? null : undefined,
-        textureCount: assetTypeInfo.assetType === '3d_model' ? null : undefined,
+        // 3D asset specific fields
+        polygons: assetTypeInfo.assetType === '3d_asset' ? null : undefined,
+        vertices: assetTypeInfo.assetType === '3d_asset' ? null : undefined,
+        textureCount: assetTypeInfo.assetType === '3d_asset' ? null : undefined,
         // Design asset specific fields
         dimensions: assetTypeInfo.assetType === 'design_asset' ? null : undefined,
         colorMode: assetTypeInfo.assetType === 'design_asset' ? null : undefined,
@@ -1342,7 +1342,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         thumbnailUrl: null
       });
       
-      const needsThumbnailCapture = assetTypeInfo.assetType === '3d_model';
+      const needsThumbnailCapture = assetTypeInfo.assetType === '3d_asset';
       console.log(`${assetTypeInfo.assetType} uploaded successfully: ${finalFilename}${needsThumbnailCapture ? ' - 3D thumbnail will be captured when viewed' : ''}`);
       
       // Return asset with type info and thumbnail flag
@@ -1578,7 +1578,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Stream route for 3D model preview (returns file stream for Three.js)
+  // Stream route for 3D asset preview (returns file stream for Three.js)
   app.get("/api/models/:id/stream", requireAuth, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);

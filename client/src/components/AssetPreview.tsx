@@ -17,7 +17,7 @@ export function AssetPreview({ model }: AssetPreviewProps) {
     const extension = model.filename.split('.').pop()?.toLowerCase();
     
     if (['fbx', 'obj', 'gltf', 'glb', '3ds', 'dae', 'blend'].includes(extension || '')) {
-      return '3d_model';
+      return '3d_asset';
     }
     
     if (['png', 'jpg', 'jpeg', 'gif', 'bmp', 'tiff', 'webp', 'svg', 'psd', 'ai'].includes(extension || '')) {
@@ -32,8 +32,8 @@ export function AssetPreview({ model }: AssetPreviewProps) {
       return 'unreal_project';
     }
     
-    // Default to 3d_model for backward compatibility
-    return '3d_model';
+    // Default to 3d_asset for backward compatibility
+    return '3d_asset';
   };
 
   const assetType = getAssetType(model);
@@ -43,7 +43,7 @@ export function AssetPreview({ model }: AssetPreviewProps) {
     case 'design_asset':
       return <ImageViewer model={model} />;
     
-    case '3d_model':
+    case '3d_asset':
       return <FileViewer model={model} />;
     
     case 'maya_project':

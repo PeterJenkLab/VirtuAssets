@@ -73,13 +73,13 @@ export class GoogleDriveService {
     
     // Map asset types to main folder names
     const mainFolderNames = {
-      '3d_model': '3D_Models',
+      '3d_asset': '3D_Assets',
       'design_asset': 'Design_Assets', 
       'maya_project': 'Maya_Projects',
       'unreal_project': 'Unreal_Projects'
     };
     
-    const folderName = mainFolderNames[assetType as keyof typeof mainFolderNames] || '3D_Models';
+    const folderName = mainFolderNames[assetType as keyof typeof mainFolderNames] || '3D_Assets';
     
     try {
       // Check if main folder exists
@@ -404,7 +404,7 @@ export class GoogleDriveService {
       
       // Ensure main asset type folders exist
       const mainFolders = [
-        { name: '3D_Models', type: '3d_model' },
+        { name: '3D_Assets', type: '3d_asset' },
         { name: 'Design_Assets', type: 'design_asset' },
         { name: 'Maya_Projects', type: 'maya_project' },
         { name: 'Unreal_Projects', type: 'unreal_project' }

@@ -1,5 +1,5 @@
 export interface AssetTypeInfo {
-  assetType: '3d_model' | 'design_asset' | 'maya_project' | 'unreal_project';
+  assetType: '3d_asset' | 'design_asset' | 'maya_project' | 'unreal_project';
   category: string;
   subCategory?: string;
 }
@@ -7,10 +7,10 @@ export interface AssetTypeInfo {
 export function detectAssetType(filename: string, mimeType: string): AssetTypeInfo {
   const extension = filename.toLowerCase().split('.').pop() || '';
   
-  // 3D Model files
+  // 3D Asset files
   if (['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend', 'ma', 'mb'].includes(extension)) {
     return {
-      assetType: '3d_model',
+      assetType: '3d_asset',
       category: 'model',
       subCategory: detectModelSubCategory(filename)
     };
@@ -120,8 +120,8 @@ export function getAssetCategoryFolder(assetType: string, mainTag?: string, subC
 
 export function getMainAssetTypeFolder(assetType: string): string {
   switch (assetType) {
-    case '3d_model':
-      return '3D_Models';
+    case '3d_asset':
+      return '3D_Assets';
     case 'design_asset':
       return 'Design_Assets';
     case 'maya_project':
@@ -129,14 +129,14 @@ export function getMainAssetTypeFolder(assetType: string): string {
     case 'unreal_project':
       return 'Unreal_Projects';
     default:
-      return '3D_Models';
+      return '3D_Assets';
   }
 }
 
 function getAssetTypeSuffix(assetType: string): string {
   switch (assetType) {
-    case '3d_model':
-      return 'Models';
+    case '3d_asset':
+      return 'Assets';
     case 'design_asset':
       return 'Assets';
     case 'maya_project':
@@ -149,7 +149,7 @@ function getAssetTypeSuffix(assetType: string): string {
 
 function getSubFolderFromCategory(assetType: string, subCategory?: string): string {
   switch (assetType) {
-    case '3d_model':
+    case '3d_asset':
       if (subCategory === 'machine') return 'Machine_Models';
       if (subCategory === 'vehicle') return 'Vehicle_Models';  
       if (subCategory === 'building') return 'Building_Models';

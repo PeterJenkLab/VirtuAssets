@@ -111,7 +111,7 @@ export function ShareDialog({ isOpen, item, onClose }: ShareDialogProps) {
             <div className="flex-1">
               <p className="font-medium text-sm">{item.name}</p>
               <p className="text-xs text-muted-foreground">
-                {'assetType' in item ? item.assetType?.replace('_', ' ') : '3D Model'}
+                {'assetType' in item ? item.assetType?.replace('_', ' ') : '3D Asset'}
               </p>
             </div>
           </div>

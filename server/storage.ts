@@ -541,7 +541,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createModel(insertModel: InsertModel): Promise<Model> {
-    return this.createAsset({ ...insertModel, assetType: '3d_model' });
+    return this.createAsset({ ...insertModel, assetType: '3d_asset' });
   }
 
   async updateModel(id: number, updateModel: Partial<InsertModel>): Promise<Model | undefined> {

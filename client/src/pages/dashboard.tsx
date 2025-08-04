@@ -92,7 +92,7 @@ export default function Dashboard() {
       !assets.some(asset => asset.id === model.id)
     ).map(model => ({
       ...model,
-      assetType: model.assetType || '3d_model' // Legacy models are 3D models
+      assetType: model.assetType || '3d_asset' // Legacy models are 3D assets
     }));
     
     const combined = [...assetItems, ...modelItems];
@@ -337,17 +337,17 @@ export default function Dashboard() {
               )}
 
               {/* 3D Models Section */}
-              {allItems.filter(item => item.assetType === '3d_model').length > 0 && (
+              {allItems.filter(item => item.assetType === '3d_asset').length > 0 && (
                 <section className="px-6">
                   <h2 className="text-xl font-semibold mb-4 text-foreground flex items-center">
-                    3D Models
+                    3D Assets
                     <Badge variant="secondary" className="ml-2 text-xs">
-                      {allItems.filter(item => item.assetType === '3d_model').length}
+                      {allItems.filter(item => item.assetType === '3d_asset').length}
                     </Badge>
                   </h2>
                   <ModelGrid 
                     folders={[]}
-                    models={allItems.filter(item => item.assetType === '3d_model')}
+                    models={allItems.filter(item => item.assetType === '3d_asset')}
                     viewMode={viewMode}
                     isLoading={foldersLoading || modelsLoading || assetsLoading}
                     onFolderClick={handleFolderClick}

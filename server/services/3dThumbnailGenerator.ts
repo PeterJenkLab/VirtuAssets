@@ -4,7 +4,7 @@ import { GoogleDriveService } from './googleDrive';
 
 export class ThreeDThumbnailGenerator {
   /**
-   * Generate a 3D model thumbnail by rendering the actual FBX file
+   * Generate a 3D asset thumbnail by rendering the actual FBX file
    */
   static async generate3DThumbnail(
     modelId: number, 
@@ -50,7 +50,7 @@ export class ThreeDThumbnailGenerator {
           writeStream.on('error', reject);
         });
         
-        // Use headless browser approach to render 3D model
+        // Use headless browser approach to render 3D asset
         await this.renderFBXThumbnail(tempFilePath, fullThumbnailPath);
         
         return thumbnailPath;
@@ -77,7 +77,7 @@ export class ThreeDThumbnailGenerator {
    */
   private static async renderFBXThumbnail(fbxPath: string, outputPath: string): Promise<void> {
     // For now, we'll create a server-side rendered thumbnail using canvas
-    // This will render the actual 3D model geometry
+    // This will render the actual 3D asset geometry
     
     const Canvas = require('canvas');
     const { createCanvas } = Canvas;

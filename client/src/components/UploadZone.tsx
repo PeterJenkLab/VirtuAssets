@@ -15,7 +15,7 @@ import virtuLabLogo from "@assets/load1-01_1753460145410.png";
 
 // Asset-specific tags organized by category
 const ASSET_TAGS = {
-  "3d_models": [
+  "3d_assets": [
     "machine", "vehicle", "building", "character", "weapon", "furniture", 
     "environment", "tool", "equipment", "architecture", "industrial", "construction"
   ],
@@ -31,14 +31,14 @@ const ASSET_TAGS = {
 
 // Get common tags based on detected asset type
 const getCommonTagsForAssetType = (files: File[]) => {
-  if (!files.length) return ASSET_TAGS["3d_models"];
+  if (!files.length) return ASSET_TAGS["3d_assets"];
   
   const firstFile = files[0];
   const extension = firstFile.name.toLowerCase().split('.').pop() || '';
   
-  // 3D Models
+  // 3D Assets
   if (['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend', 'ma', 'mb'].includes(extension)) {
-    return ASSET_TAGS["3d_models"];
+    return ASSET_TAGS["3d_assets"];
   }
   
   // Design Assets
@@ -51,7 +51,7 @@ const getCommonTagsForAssetType = (files: File[]) => {
     return ASSET_TAGS["projects"];
   }
   
-  return ASSET_TAGS["3d_models"]; // Default
+  return ASSET_TAGS["3d_assets"]; // Default
 };
 
 interface UploadZoneProps {
@@ -78,9 +78,9 @@ interface DuplicateInfo {
 const getAssetTypeFromFilename = (filename: string): string => {
   const extension = filename.toLowerCase().split('.').pop() || '';
   
-  // 3D Models
+  // 3D Assets
   if (['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend', 'ma', 'mb'].includes(extension)) {
-    return '3d_model';
+    return '3d_asset';
   }
   
   // Images
@@ -106,7 +106,7 @@ const getAssetTypeFromFilename = (filename: string): string => {
     return 'project';
   }
   
-  return '3d_model'; // Default fallback
+  return '3d_asset'; // Default fallback
 };
 
 // Function to create icon-based thumbnails
@@ -312,8 +312,8 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any, o
       dataURL = createIconThumbnail('project', model.filename);
       console.log('Generated generic project thumbnail');
       
-    } else if (assetType === '3d_model') {
-      // For 3D models, use the existing Three.js rendering
+    } else if (assetType === '3d_asset') {
+      // For 3D assets, use the existing Three.js rendering
       console.log('Creating 3D thumbnail for model:', model.filename);
       
       // Create a hidden canvas and 3D viewer
@@ -362,7 +362,7 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any, o
       const modelUrl = `/api/models/${model.id}/stream`;
       
       loader.load(modelUrl, (fbx) => {
-        console.log('3D Model loaded for thumbnail capture:', model.filename);
+        console.log('3D Asset loaded for thumbnail capture:', model.filename);
         
         // Add the model to scene
         scene.add(fbx);
@@ -405,7 +405,7 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any, o
               ctx.fillStyle = 'white';
               ctx.font = '24px Arial';
               ctx.textAlign = 'center';
-              ctx.fillText('3D Model', 150, 130);
+              ctx.fillText('3D Asset', 150, 130);
               ctx.fillText(model.name || 'Model', 150, 160);
               ctx.fillText('📦', 150, 200);
               
@@ -425,7 +425,7 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any, o
         }, 1500); // Give more time for scene setup and rendering
         
       }, undefined, (error) => {
-        console.error('Failed to load 3D model for thumbnail capture:', error);
+        console.error('Failed to load 3D asset for thumbnail capture:', error);
         document.body.removeChild(canvas);
         renderer.dispose();
         
@@ -434,7 +434,7 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any, o
         sendThumbnailToServer(model, fallbackDataURL, queryClient, onComplete);
       });
       
-      return; // Exit early for 3D models as they handle their own completion
+      return; // Exit early for 3D assets as they handle their own completion
     }
     
     // For non-3D assets, send the generated thumbnail
@@ -500,7 +500,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [mainTag, setMainTag] = useState<string>("");
   const [newTag, setNewTag] = useState("");
-  const [currentAssetType, setCurrentAssetType] = useState<string>("3d_models");
+  const [currentAssetType, setCurrentAssetType] = useState<string>("3d_assets");
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [duplicateInfo, setDuplicateInfo] = useState<DuplicateInfo | null>(null);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
@@ -679,7 +679,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     if (validFiles.length === 0) {
       toast({
         title: "Invalid file type",
-        description: "Please select supported file types: 3D models (FBX, OBJ), images (PNG, JPG), design files (PSD, AI), or project archives (ZIP).",
+        description: "Please select supported file types: 3D assets (FBX, OBJ), images (PNG, JPG), design files (PSD, AI), or project archives (ZIP).",
         variant: "destructive",
       });
       return;
@@ -759,12 +759,12 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
 
   // Tag management functions
   const getAssetTypeFromFiles = (files: File[]): string => {
-    if (!files.length) return "3d_models";
+    if (!files.length) return "3d_assets";
     
     const extension = files[0].name.toLowerCase().split('.').pop() || '';
     
     if (['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend', 'ma', 'mb'].includes(extension)) {
-      return "3d_models";
+      return "3d_assets";
     }
     if (['png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'tiff', 'tga', 'bmp'].includes(extension)) {
       return "design_assets";
@@ -773,11 +773,11 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
       return "projects";
     }
     
-    return "3d_models";
+    return "3d_assets";
   };
 
   const getAssetFolderName = (tag: string, assetType: string): string => {
-    if (assetType === "3d_models") {
+    if (assetType === "3d_assets") {
       return `${tag.charAt(0).toUpperCase() + tag.slice(1)}_Models`;
     }
     if (assetType === "design_assets") {
@@ -1004,7 +1004,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
           <h3 className="text-lg font-medium text-foreground mb-2">Drop files here to upload</h3>
           <p className="text-muted-foreground mb-2">or click to select files from your computer</p>
           <p className="text-xs text-muted-foreground mb-4">
-            Supports: 3D Models (FBX, OBJ), Images (PNG, JPG), Design Files (PSD, AI), Projects (ZIP)
+            Supports: 3D Assets (FBX, OBJ), Images (PNG, JPG), Design Files (PSD, AI), Projects (ZIP)
           </p>
           <Button>
             Select Files
@@ -1110,7 +1110,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
               ) : (
                 <div className="space-y-3">
                   <div className="text-xs text-muted-foreground font-medium">
-                    {currentAssetType === "3d_models" && "3D Asset Categories:"}
+                    {currentAssetType === "3d_assets" && "3D Asset Categories:"}
                     {currentAssetType === "design_assets" && "Design Asset Categories:"}
                     {currentAssetType === "projects" && "Project Categories:"}
                   </div>
@@ -1156,7 +1156,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
             {/* Common Additional Tags */}
             <div className="space-y-2">
               <Label className="text-sm font-medium">
-                {currentAssetType === "3d_models" && "Additional 3D Asset Tags:"}
+                {currentAssetType === "3d_assets" && "Additional 3D Asset Tags:"}
                 {currentAssetType === "design_assets" && "Additional Design Tags:"}
                 {currentAssetType === "projects" && "Additional Project Tags:"}
               </Label>

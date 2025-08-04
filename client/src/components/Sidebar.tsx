@@ -50,8 +50,8 @@ const navigationItems = [
 const assetTypeItems = [
   { 
     icon: Box, 
-    label: "3D Models", 
-    assetType: "3d_model", 
+    label: "3D Assets", 
+    assetType: "3d_asset", 
     subcategories: [
       { icon: Car, label: "Vehicles", tag: "vehicle" },
       { icon: Building, label: "Buildings", tag: "building" },
@@ -158,12 +158,12 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
   const assetTypeCounts = assetTypeItems.map(item => {
     const count = allItems.filter(asset => 
       asset.assetType === item.assetType || 
-      (item.assetType === '3d_model' && !asset.assetType) // Legacy models
+      (item.assetType === '3d_asset' && !asset.assetType) // Legacy models
     ).length;
     
     const subcategoryCounts = item.subcategories?.map(sub => {
       const subCount = allItems.filter(asset => 
-        (asset.assetType === item.assetType || (item.assetType === '3d_model' && !asset.assetType)) &&
+        (asset.assetType === item.assetType || (item.assetType === '3d_asset' && !asset.assetType)) &&
         asset.tags && asset.tags.includes(sub.tag)
       ).length;
       return { ...sub, count: subCount };

@@ -144,7 +144,7 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
       
       if (!response.ok) {
         if (response.status === 401) {
-          throw new Error('Please log in to view 3D models');
+          throw new Error('Please log in to view 3D assets');
         }
         throw new Error(`Failed to load model: ${response.status} ${response.statusText}`);
       }
@@ -264,7 +264,7 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           URL.revokeObjectURL(blobUrl);
           console.error('Error loading FBX model:', error);
           // DO NOT add any placeholder shapes on error - just show error
-          callbacks?.onError?.(`Failed to load 3D model: ${error.message || 'Unknown error'}`);
+          callbacks?.onError?.(`Failed to load 3D asset: ${error.message || 'Unknown error'}`);
         }
       );
     } catch (error: any) {

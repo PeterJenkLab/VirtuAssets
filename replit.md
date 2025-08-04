@@ -1,7 +1,7 @@
 # Asset Library Application
 
 ## Overview
-This is a full-stack web application designed for managing and viewing digital assets, leveraging Google Drive for storage. It provides a library-style interface for organizing, searching, previewing, and collaborating on digital assets, including 3D models, design files, and project archives. Key capabilities include Google authentication, robust SVG-based thumbnail generation for 3D model previews, and automated, intelligent asset organization within a designated shared Google Drive folder. The application aims to streamline digital asset workflows for teams by providing a centralized, accessible, and visually rich platform.
+This is a full-stack web application designed for managing and viewing digital assets, leveraging Google Drive for storage. It provides a library-style interface for organizing, searching, previewing, and collaborating on digital assets, including 3D assets, design files, and project archives. Key capabilities include Google authentication, robust SVG-based thumbnail generation for 3D asset previews, and automated, intelligent asset organization within a designated shared Google Drive folder. The application aims to streamline digital asset workflows for teams by providing a centralized, accessible, and visually rich platform.
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
@@ -22,8 +22,8 @@ Preferred communication style: Simple, everyday language.
 - **Database**: PostgreSQL with Drizzle ORM for type-safe operations, hosted on Neon Database with connection pooling.
 - **Authentication**: Google OAuth 2.0 for secure login and session management, with automatic token refresh.
 - **File Storage**: Google Drive API for cloud storage, configured to use a specific shared folder (`1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2`) with domain-restricted access (`@thevirtulab.com`).
-- **Asset Management**: Automatic and intelligent folder organization based on asset type and selected tags. Supports multiple asset types (3D models, design assets, project files) with smart, context-aware tag categories.
-- **Thumbnail Generation**: Robust SVG-based thumbnail system for 3D model previews, with smart model detection, multiple fallback systems, and dynamic graphical elements.
+- **Asset Management**: Automatic and intelligent folder organization based on asset type and selected tags. Supports multiple asset types (3D assets, design assets, project files) with smart, context-aware tag categories.
+- **Thumbnail Generation**: Robust SVG-based thumbnail system for 3D asset previews, with smart asset detection, multiple fallback systems, and dynamic graphical elements.
 
 ### Core Features
 - **Authentication**: Secure Google OAuth 2.0 with session-based management.

@@ -189,7 +189,7 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
           isImage: false
         };
       } else {
-        // 3D Model or default
+        // 3D Asset or default
         return { 
           icon: '🎯', 
           label: extension.toUpperCase(), 

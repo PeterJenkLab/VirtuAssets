@@ -4,7 +4,7 @@ import { GoogleDriveService } from './googleDrive';
 
 export class AdvancedThumbnailGenerator {
   /**
-   * Generate realistic 3D model preview using server-side rendering
+   * Generate realistic 3D asset preview using server-side rendering
    */
   static async generateAdvanced3DThumbnail(
     modelId: number, 
@@ -69,8 +69,8 @@ export class AdvancedThumbnailGenerator {
     // Add subtle grid pattern
     this.drawGrid(ctx, width, height);
     
-    // Draw realistic 3D model representation
-    this.drawRealistic3DModel(ctx, width, height, modelId);
+    // Draw realistic 3D asset representation
+    this.drawRealistic3DAsset(ctx, width, height, modelId);
     
     // Add professional labeling
     this.addProfessionalLabels(ctx, width, height, filename);
@@ -110,9 +110,9 @@ export class AdvancedThumbnailGenerator {
   }
   
   /**
-   * Draw a realistic 3D model based on model ID
+   * Draw a realistic 3D asset based on model ID
    */
-  private static drawRealistic3DModel(ctx: any, width: number, height: number, modelId: number): void {
+  private static drawRealistic3DAsset(ctx: any, width: number, height: number, modelId: number): void {
     const centerX = width / 2;
     const centerY = height / 2 - 30;
     

@@ -39,7 +39,7 @@ export const assets = pgTable("assets", {
   clientId: integer("client_id").references(() => clients.id),
   size: integer("size").notNull(),
   mimeType: text("mime_type").notNull(),
-  assetType: text("asset_type").notNull(), // '3d_model', 'design_asset', 'maya_project', 'unreal_project'
+  assetType: text("asset_type").notNull(), // '3d_asset', 'design_asset', 'maya_project', 'unreal_project'
   thumbnailUrl: text("thumbnail_url"),
   uploadedBy: integer("uploaded_by").references(() => users.id),
   tags: text("tags").array(),
@@ -49,7 +49,7 @@ export const assets = pgTable("assets", {
   parentAssetId: integer("parent_asset_id").references(() => assets.id), // Reference to the original asset
   isLatestVersion: boolean("is_latest_version").default(true).notNull(), // Is this the latest version of this asset
   versionNotes: text("version_notes"), // Optional notes about this version
-  // 3D model specific fields
+  // 3D asset specific fields
   polygons: integer("polygons"),
   vertices: integer("vertices"),
   textureCount: integer("texture_count"),

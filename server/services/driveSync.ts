@@ -36,8 +36,8 @@ export class DriveSync {
       const driveFiles = await this.getAllFBXFilesFromDrive();
       console.log(`Found ${driveFiles.length} FBX files in Drive`);
 
-      // Get all 3D model assets from database
-      const dbModels = await storage.getAssetsByType('3d_model');
+      // Get all 3D asset files from database
+      const dbModels = await storage.getAssetsByType('3d_asset');
       console.log(`Found ${dbModels.length} models in database`);
 
       // Create maps for easier lookup
@@ -170,7 +170,7 @@ export class DriveSync {
       folderId: null, // Root folder for now
       size: parseInt(driveFile.size) || 0,
       mimeType: driveFile.mimeType || 'application/octet-stream',
-      assetType: '3d_model',
+      assetType: '3d_asset',
       thumbnailUrl: null,
       uploadedBy: null, // Unknown uploader
       tags: null,
