@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { MoreVertical, CheckCircle, Clock, Download, Star, Share, GitBranch, History, Tag as TagIcon } from "lucide-react";
+import { MoreVertical, CheckCircle, Clock, Download, Star, Share, GitBranch, History, Tag as TagIcon, Trash2 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -24,6 +24,29 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      const endpoint = 'assetType' in model ? `/api/assets/${model.id}` : `/api/models/${model.id}`;
+      const response = await apiRequest('DELETE', endpoint);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
+      toast({
+        title: "Asset Deleted",
+        description: `${model.name} has been successfully deleted.`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Delete Failed",
+        description: error.message || "Failed to delete asset",
+        variant: "destructive",
+      });
+    },
+  });
+
 
   const handleDownload = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -34,6 +57,13 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
   const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
     setShowShareDialog(true);
+  };
+
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (window.confirm(`Are you sure you want to delete "${model.name}"? This action cannot be undone.`)) {
+      deleteMutation.mutate();
+    }
   };
 
   const formatFileSize = (bytes: number) => {
@@ -457,6 +487,15 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
           <DropdownMenuItem onClick={handleShare}>
             <Share className="mr-2 h-4 w-4" />
             Share Link
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem 
+            onClick={handleDelete}
+            className="text-destructive focus:text-destructive"
+            disabled={deleteMutation.isPending}
+          >
+            <Trash2 className="mr-2 h-4 w-4" />
+            {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
