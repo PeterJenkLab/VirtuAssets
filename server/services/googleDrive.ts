@@ -1,7 +1,6 @@
 import { google } from 'googleapis';
 import { Readable } from 'stream';
 import { oauth2Client } from './googleAuth';
-import { Readable } from 'stream';
 
 export class GoogleDriveService {
   public drive: any; // Made public for debugging
@@ -136,7 +135,34 @@ export class GoogleDriveService {
     }
   }
 
-  async uploadFile(fileBuffer: Buffer, filename: string, mimeType: string, parentId?: string, tags?: string[], assetType?: string) {
+  async uploadFile(options: {
+    buffer?: Buffer;
+    filename: string;
+    mimeType: string;
+    parentId?: string;
+    tags?: string[];
+    assetType?: string;
+  }) {
+    const { buffer: fileBuffer, filename, mimeType, parentId, tags, assetType } = options;
+    
+    // For simple file uploads (like logos), use parentId directly without model folder structure
+    if (parentId && !tags && !assetType) {
+      const stream = Readable.from(fileBuffer!);
+      
+      const response = await this.drive.files.create({
+        resource: {
+          name: filename,
+          parents: [parentId]
+        },
+        media: {
+          mimeType,
+          body: stream
+        },
+        fields: 'id, name, size, mimeType, createdTime'
+      });
+      
+      return response.data;
+    }
     const rootFolderId = await this.ensureRootFolder();
     console.log(`Upload to root folder: ${rootFolderId}, tags: ${JSON.stringify(tags)}, assetType: ${assetType}`);
     
@@ -268,10 +294,10 @@ export class GoogleDriveService {
       });
       
       console.log(`ROOT FOLDER CONTENTS (what user sees): ${rootContents.data.files.length} items`);
-      rootContents.data.files.forEach((file, index) => {
+      rootContents.data.files.forEach((file: any, index: number) => {
         console.log(`  ${index + 1}. ${file.name} (${file.mimeType})`);
         console.log(`     - ID: ${file.id}`);
-        console.log(`     - Owners: ${JSON.stringify(file.owners?.map(o => o.emailAddress))}`);
+        console.log(`     - Owners: ${JSON.stringify(file.owners?.map((o: any) => o.emailAddress))}`);
       });
       
       // Check if our uploaded file's parent folder is visible
@@ -299,7 +325,7 @@ export class GoogleDriveService {
           console.log(`   Actual parent: ${JSON.stringify(parentFolder.data.parents)}`);
         }
         
-      } catch (parentError) {
+      } catch (parentError: any) {
         console.error(`❌ CANNOT ACCESS PARENT FOLDER: ${parentError.message}`);
       }
       
@@ -360,7 +386,7 @@ export class GoogleDriveService {
       });
       console.log(`Folder verified: ${folderInfo.data.name} (ID: ${folderId})`);
       return true;
-    } catch (error) {
+    } catch (error: any) {
       console.log(`Folder not found or not accessible: ${folderId} - ${error.message}`);
       return false;
     }
@@ -435,5 +461,53 @@ export class GoogleDriveService {
       orderBy: 'name'
     });
     return response.data.files;
+  }
+
+  async createShareLink(fileId: string, type: 'viewer' | 'commenter' = 'viewer'): Promise<string> {
+    try {
+      // Create permission for anyone with link to view
+      await this.drive.permissions.create({
+        fileId: fileId,
+        requestBody: {
+          role: type,
+          type: 'anyone'
+        }
+      });
+
+      // Get the shareable link
+      const response = await this.drive.files.get({
+        fileId: fileId,
+        fields: 'webViewLink'
+      });
+
+      return response.data.webViewLink || '';
+    } catch (error) {
+      console.error('Error creating share link:', error);
+      throw new Error('Failed to create share link');
+    }
+  }
+
+  async createFolderShareLink(folderId: string): Promise<string> {
+    try {
+      // Create permission for anyone with link to view the folder
+      await this.drive.permissions.create({
+        fileId: folderId,
+        requestBody: {
+          role: 'reader',
+          type: 'anyone'
+        }
+      });
+
+      // Get the shareable folder link
+      const response = await this.drive.files.get({
+        fileId: folderId,
+        fields: 'webViewLink'
+      });
+
+      return response.data.webViewLink || '';
+    } catch (error) {
+      console.error('Error creating folder share link:', error);
+      throw new Error('Failed to create folder share link');
+    }
   }
 }

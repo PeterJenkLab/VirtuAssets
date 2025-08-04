@@ -390,7 +390,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         filename: `client_logo_${Date.now()}_${req.file.originalname}`,
         buffer: resizedBuffer,
         mimeType: 'image/png', // Always save as PNG after resizing
-        parentFolderId: '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2' // Use the main asset folder
+        parentId: '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2' // Use the main asset folder
       });
 
       // Make the logo publicly viewable
@@ -422,7 +422,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         filename: `client_logo_${clientId}_${Date.now()}_${req.file.originalname}`,
         buffer: resizedBuffer,
         mimeType: 'image/png', // Always save as PNG after resizing
-        parentFolderId: '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2' // Use the main asset folder
+        parentId: '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2' // Use the main asset folder
       });
 
       // Make the logo publicly viewable
@@ -439,6 +439,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating client logo:", error);
       res.status(500).json({ error: "Failed to update client logo" });
+    }
+  });
+
+  // Share routes
+  app.post("/api/models/:id/share", requireAuth, async (req: any, res) => {
+    try {
+      const modelId = parseInt(req.params.id);
+      const model = await storage.getModel(modelId);
+      
+      if (!model) {
+        return res.status(404).json({ error: "Asset not found" });
+      }
+
+      const googleDrive = new GoogleDriveService(req.session.accessToken);
+      const shareLink = await googleDrive.createShareLink(model.googleFileId, 'viewer');
+      
+      res.json({ shareLink });
+    } catch (error) {
+      console.error("Error creating share link:", error);
+      res.status(500).json({ error: "Failed to create share link" });
+    }
+  });
+
+  app.post("/api/assets/:id/share", requireAuth, async (req: any, res) => {
+    try {
+      const assetId = parseInt(req.params.id);
+      const asset = await storage.getAsset(assetId);
+      
+      if (!asset) {
+        return res.status(404).json({ error: "Asset not found" });
+      }
+
+      const googleDrive = new GoogleDriveService(req.session.accessToken);
+      const shareLink = await googleDrive.createShareLink(asset.googleFileId, 'viewer');
+      
+      res.json({ shareLink });
+    } catch (error) {
+      console.error("Error creating share link:", error);
+      res.status(500).json({ error: "Failed to create share link" });
+    }
+  });
+
+  app.post("/api/folders/:id/share", requireAuth, async (req: any, res) => {
+    try {
+      const folderId = req.params.id;
+      const googleDrive = new GoogleDriveService(req.session.accessToken);
+      const shareLink = await googleDrive.createFolderShareLink(folderId);
+      
+      res.json({ shareLink });
+    } catch (error) {
+      console.error("Error creating folder share link:", error);
+      res.status(500).json({ error: "Failed to create folder share link" });
     }
   });
 

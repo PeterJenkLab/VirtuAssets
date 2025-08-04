@@ -7,6 +7,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { VersionManager } from "./VersionManager";
+import { ShareDialog } from "./ShareDialog";
 import type { Model } from "@shared/schema";
 import virtuLabLogo from "@assets/load1-01_1753460145410.png";
 
@@ -19,6 +20,7 @@ interface ModelCardProps {
 
 export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardProps) {
   const [showVersionManager, setShowVersionManager] = useState(false);
+  const [showShareDialog, setShowShareDialog] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -53,6 +55,11 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
     if (confirm(`Are you sure you want to delete ${model.filename}? This will permanently delete the file and its entire folder from Google Drive. This action cannot be undone.`)) {
       deleteMutation.mutate();
     }
+  };
+
+  const handleShare = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setShowShareDialog(true);
   };
 
   const formatFileSize = (bytes: number) => {
@@ -339,6 +346,10 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
                 <Download className="mr-2 h-4 w-4" />
                 Download
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleShare}>
+                <Share className="mr-2 h-4 w-4" />
+                Share Link
+              </DropdownMenuItem>
               <DropdownMenuItem 
                 onClick={(e) => {
                   e.stopPropagation();
@@ -478,9 +489,9 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
             <Star className="mr-2 h-4 w-4" />
             View in Google Drive
           </DropdownMenuItem>
-          <DropdownMenuItem>
+          <DropdownMenuItem onClick={handleShare}>
             <Share className="mr-2 h-4 w-4" />
-            Share
+            Share Link
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem 
@@ -499,6 +510,13 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
         isOpen={showVersionManager}
         model={model}
         onClose={() => setShowVersionManager(false)}
+      />
+      
+      {/* Share Dialog */}
+      <ShareDialog
+        isOpen={showShareDialog}
+        item={model}
+        onClose={() => setShowShareDialog(false)}
       />
     </div>
   );
