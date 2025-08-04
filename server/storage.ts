@@ -16,6 +16,7 @@ export interface IStorage {
   createClient(client: InsertClient): Promise<Client>;
   updateClient(id: number, client: Partial<InsertClient>): Promise<Client | undefined>;
   deleteClient(id: number): Promise<void>;
+  deleteAllClients(): Promise<void>;
 
   // Folder methods
   getFolder(id: number): Promise<Folder | undefined>;
@@ -135,6 +136,10 @@ export class MemStorage implements IStorage {
 
   async deleteClient(id: number): Promise<void> {
     this.clients.delete(id);
+  }
+
+  async deleteAllClients(): Promise<void> {
+    this.clients.clear();
   }
 
   // Folder methods
@@ -385,6 +390,10 @@ export class DatabaseStorage implements IStorage {
 
   async deleteClient(id: number): Promise<void> {
     await db.delete(clients).where(eq(clients.id, id));
+  }
+
+  async deleteAllClients(): Promise<void> {
+    await db.delete(clients);
   }
 
   // Folder methods
