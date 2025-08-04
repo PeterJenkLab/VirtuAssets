@@ -11,6 +11,14 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const clients = pgTable("clients", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  color: text("color").default("#3b82f6"), // Default blue color
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const folders = pgTable("folders", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
@@ -27,6 +35,7 @@ export const assets = pgTable("assets", {
   googleFileId: text("google_file_id").notNull().unique(),
   googleFolderId: text("google_folder_id"), // The asset's container folder in Google Drive
   folderId: integer("folder_id").references(() => folders.id),
+  clientId: integer("client_id").references(() => clients.id),
   size: integer("size").notNull(),
   mimeType: text("mime_type").notNull(),
   assetType: text("asset_type").notNull(), // '3d_model', 'design_asset', 'maya_project', 'unreal_project'
@@ -62,6 +71,11 @@ export const insertUserSchema = createInsertSchema(users).omit({
   createdAt: true,
 });
 
+export const insertClientSchema = createInsertSchema(clients).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertFolderSchema = createInsertSchema(folders).omit({
   id: true,
   createdAt: true,
@@ -79,6 +93,8 @@ export const insertSessionSchema = createInsertSchema(sessions);
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
+export type Client = typeof clients.$inferSelect;
+export type InsertClient = z.infer<typeof insertClientSchema>;
 export type Folder = typeof folders.$inferSelect;
 export type InsertFolder = z.infer<typeof insertFolderSchema>;
 export type Asset = typeof assets.$inferSelect;

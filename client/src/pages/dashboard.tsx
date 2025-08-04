@@ -20,6 +20,7 @@ export default function Dashboard() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedAssetType, setSelectedAssetType] = useState<string>('all');
+  const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [showUploadZone, setShowUploadZone] = useState(false);
 
   const { data: folders = [], isLoading: foldersLoading } = useQuery<Folder[]>({
@@ -80,7 +81,7 @@ export default function Dashboard() {
     return Array.from(tags).sort();
   }, [allItems]);
 
-  // Filter items by selected category and asset type
+  // Filter items by selected category, asset type, and client
   const filteredItems = useMemo(() => {
     let filtered = allItems;
     
@@ -96,8 +97,13 @@ export default function Dashboard() {
       );
     }
     
+    // Filter by client
+    if (selectedClientId !== null) {
+      filtered = filtered.filter(item => item.clientId === selectedClientId);
+    }
+    
     return filtered;
-  }, [allItems, selectedCategory, selectedAssetType]);
+  }, [allItems, selectedCategory, selectedAssetType, selectedClientId]);
 
   const handleFolderClick = (folderId: number) => {
     setCurrentFolderId(folderId);
@@ -124,6 +130,10 @@ export default function Dashboard() {
     setSelectedCategory('all'); // Reset category when changing asset type
   };
 
+  const handleClientSelect = (clientId: number | null) => {
+    setSelectedClientId(clientId);
+  };
+
 
 
   const breadcrumbs = [
@@ -139,6 +149,8 @@ export default function Dashboard() {
       onUploadToggle={handleUploadToggle}
       onAssetTypeSelect={handleAssetTypeSelect}
       selectedAssetType={selectedAssetType}
+      onClientSelect={handleClientSelect}
+      selectedClientId={selectedClientId}
     >
       <div className="h-full flex flex-col">
         {/* Breadcrumb & Actions */}
@@ -235,12 +247,13 @@ export default function Dashboard() {
         )}
 
         {/* Filter Stats */}
-        {(selectedCategory !== 'all' || selectedAssetType !== 'all') && (
+        {(selectedCategory !== 'all' || selectedAssetType !== 'all' || selectedClientId !== null) && (
           <div className="px-6 py-2 bg-muted/30 border-b">
             <p className="text-sm text-muted-foreground">
               Showing {filteredItems.length} of {allItems.length} assets
               {selectedAssetType !== 'all' && ` (${selectedAssetType.replace('_', ' ')})`}
               {selectedCategory !== 'all' && ` in "${selectedCategory}" category`}
+              {selectedClientId !== null && ` for selected client`}
               {filteredItems.length === 0 && (
                 <span className="ml-2">- No assets found with these filters</span>
               )}

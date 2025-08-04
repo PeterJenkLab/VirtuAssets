@@ -31,9 +31,11 @@ import {
   Paintbrush,
   Type,
   Shapes,
-  Target
+  Target,
+  Briefcase,
+  Plus
 } from "lucide-react";
-import type { Model } from "@shared/schema";
+import type { Model, Client } from "@shared/schema";
 
 const navigationItems = [
   { icon: Home, label: "All Assets", active: true, href: "/dashboard" },
@@ -107,11 +109,15 @@ interface SidebarProps {
   onUploadToggle?: () => void;
   onAssetTypeSelect?: (assetType: string) => void;
   selectedAssetType?: string;
+  onClientSelect?: (clientId: number | null) => void;
+  selectedClientId?: number | null;
 }
 
-export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadToggle, onAssetTypeSelect, selectedAssetType = 'all' }: SidebarProps) {
+export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadToggle, onAssetTypeSelect, selectedAssetType = 'all', onClientSelect, selectedClientId = null }: SidebarProps) {
   const [location] = useLocation();
   const [openSections, setOpenSections] = useState<string[]>(['3d_model', 'design_asset']);
+  const [showNewClientForm, setShowNewClientForm] = useState(false);
+  const [newClientName, setNewClientName] = useState('');
 
   // Get all assets to extract categories and counts
   const { data: assets = [] } = useQuery<any[]>({
@@ -122,6 +128,12 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
   // Get legacy models for backward compatibility
   const { data: models = [] } = useQuery<Model[]>({
     queryKey: ['/api/models'],
+    enabled: true,
+  });
+
+  // Get clients data
+  const { data: clients = [], refetch: refetchClients } = useQuery<Client[]>({
+    queryKey: ['/api/clients'],
     enabled: true,
   });
 
@@ -164,6 +176,31 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
   const handleSubcategoryClick = (assetType: string, tag: string) => {
     onAssetTypeSelect?.(assetType);
     onCategorySelect?.(tag);
+  };
+
+  const handleCreateClient = async () => {
+    if (!newClientName.trim()) return;
+    
+    try {
+      const response = await fetch('/api/clients', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          name: newClientName.trim(),
+          color: '#3b82f6' 
+        }),
+      });
+      
+      if (response.ok) {
+        setNewClientName('');
+        setShowNewClientForm(false);
+        refetchClients();
+      }
+    } catch (error) {
+      console.error('Failed to create client:', error);
+    }
   };
   
   return (
@@ -279,6 +316,99 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
                       })}
                     </CollapsibleContent>
                   </Collapsible>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Clients */}
+          <div className="pt-6">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-medium text-white/70 dark:text-gray-300 uppercase tracking-wide">
+                Clients
+              </h3>
+              <button
+                onClick={() => setShowNewClientForm(!showNewClientForm)}
+                className="text-white/60 hover:text-white transition-colors"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+            
+            {/* Add Client Form */}
+            {showNewClientForm && (
+              <div className="mb-3 space-y-2">
+                <input
+                  type="text"
+                  value={newClientName}
+                  onChange={(e) => setNewClientName(e.target.value)}
+                  placeholder="Client name"
+                  className="w-full px-2 py-1 text-sm bg-white/10 border border-white/20 rounded text-white placeholder-white/50 focus:outline-none focus:bg-white/20"
+                  onKeyPress={(e) => e.key === 'Enter' && handleCreateClient()}
+                />
+                <div className="flex space-x-1">
+                  <button
+                    onClick={handleCreateClient}
+                    className="px-2 py-1 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors"
+                  >
+                    Add
+                  </button>
+                  <button
+                    onClick={() => setShowNewClientForm(false)}
+                    className="px-2 py-1 text-xs bg-white/10 hover:bg-white/20 text-white rounded transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+            
+            <nav className="space-y-1">
+              {/* All Clients Option */}
+              <button
+                onClick={() => onClientSelect?.(null)}
+                className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition-colors ${
+                  selectedClientId === null
+                    ? 'bg-white/20 text-white' 
+                    : 'text-white/80 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <div className="flex items-center">
+                  <Briefcase className="mr-3 h-4 w-4" />
+                  All Clients
+                </div>
+                <Badge variant="secondary" className="bg-white/20 text-white text-xs">
+                  {allItems.length}
+                </Badge>
+              </button>
+              
+              {/* Individual Clients */}
+              {clients.map((client) => {
+                const clientAssetCount = allItems.filter(item => item.clientId === client.id).length;
+                
+                return (
+                  <button
+                    key={client.id}
+                    onClick={() => onClientSelect?.(client.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition-colors ${
+                      selectedClientId === client.id
+                        ? 'bg-white/20 text-white' 
+                        : 'text-white/80 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <div className="flex items-center">
+                      <div 
+                        className="w-3 h-3 rounded-full mr-3" 
+                        style={{ backgroundColor: client.color || '#3b82f6' }}
+                      />
+                      <span className="truncate">{client.name}</span>
+                    </div>
+                    {clientAssetCount > 0 && (
+                      <Badge variant="secondary" className="bg-white/20 text-white text-xs">
+                        {clientAssetCount}
+                      </Badge>
+                    )}
+                  </button>
                 );
               })}
             </nav>

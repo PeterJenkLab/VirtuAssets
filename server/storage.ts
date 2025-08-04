@@ -1,4 +1,4 @@
-import { users, folders, assets, models, sessions, type User, type InsertUser, type Folder, type InsertFolder, type Asset, type InsertAsset, type Model, type InsertModel, type Session, type InsertSession } from "@shared/schema";
+import { users, folders, assets, models, sessions, clients, type User, type InsertUser, type Folder, type InsertFolder, type Asset, type InsertAsset, type Model, type InsertModel, type Session, type InsertSession, type Client, type InsertClient } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, ilike, or, isNull } from "drizzle-orm";
 
@@ -9,6 +9,13 @@ export interface IStorage {
   getUserByGoogleId(googleId: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, user: Partial<InsertUser>): Promise<User | undefined>;
+
+  // Client methods
+  getClient(id: number): Promise<Client | undefined>;
+  getAllClients(): Promise<Client[]>;
+  createClient(client: InsertClient): Promise<Client>;
+  updateClient(id: number, client: Partial<InsertClient>): Promise<Client | undefined>;
+  deleteClient(id: number): Promise<void>;
 
   // Folder methods
   getFolder(id: number): Promise<Folder | undefined>;
@@ -24,6 +31,7 @@ export interface IStorage {
   getAssetByFilename(filename: string, folderId: number | null): Promise<Asset | undefined>;
   getAssetsByFolder(folderId: number | null): Promise<Asset[]>;
   getAssetsByType(assetType: string): Promise<Asset[]>;
+  getAssetsByClient(clientId: number | null): Promise<Asset[]>;
   searchAssets(query: string): Promise<Asset[]>;
   createAsset(asset: InsertAsset): Promise<Asset>;
   updateAsset(id: number, asset: Partial<InsertAsset>): Promise<Asset | undefined>;
@@ -48,11 +56,13 @@ export interface IStorage {
 
 export class MemStorage implements IStorage {
   private users: Map<number, User> = new Map();
+  private clients: Map<number, Client> = new Map();
   private folders: Map<number, Folder> = new Map();
   private models: Map<number, Model> = new Map();
   private sessions: Map<string, Session> = new Map();
   
   private userIdCounter = 1;
+  private clientIdCounter = 1;
   private folderIdCounter = 1;
   private modelIdCounter = 1;
 
@@ -86,6 +96,38 @@ export class MemStorage implements IStorage {
     const updated = { ...user, ...updateUser };
     this.users.set(id, updated);
     return updated;
+  }
+
+  // Client methods
+  async getClient(id: number): Promise<Client | undefined> {
+    return this.clients.get(id);
+  }
+
+  async getAllClients(): Promise<Client[]> {
+    return Array.from(this.clients.values());
+  }
+
+  async createClient(insertClient: InsertClient): Promise<Client> {
+    const client: Client = {
+      ...insertClient,
+      id: this.clientIdCounter++,
+      createdAt: new Date(),
+    };
+    this.clients.set(client.id, client);
+    return client;
+  }
+
+  async updateClient(id: number, updateClient: Partial<InsertClient>): Promise<Client | undefined> {
+    const client = this.clients.get(id);
+    if (!client) return undefined;
+    
+    const updated = { ...client, ...updateClient };
+    this.clients.set(id, updated);
+    return updated;
+  }
+
+  async deleteClient(id: number): Promise<void> {
+    this.clients.delete(id);
   }
 
   // Folder methods
@@ -196,6 +238,10 @@ export class MemStorage implements IStorage {
     return Array.from(this.models.values()).filter(model => model.assetType === assetType);
   }
 
+  async getAssetsByClient(clientId: number | null): Promise<Asset[]> {
+    return Array.from(this.models.values()).filter(model => model.clientId === clientId);
+  }
+
   async searchAssets(query: string): Promise<Asset[]> {
     return this.searchModels(query);
   }
@@ -273,6 +319,30 @@ export class DatabaseStorage implements IStorage {
     return user || undefined;
   }
 
+  // Client methods
+  async getClient(id: number): Promise<Client | undefined> {
+    const [client] = await db.select().from(clients).where(eq(clients.id, id));
+    return client || undefined;
+  }
+
+  async getAllClients(): Promise<Client[]> {
+    return await db.select().from(clients);
+  }
+
+  async createClient(insertClient: InsertClient): Promise<Client> {
+    const [client] = await db.insert(clients).values(insertClient).returning();
+    return client;
+  }
+
+  async updateClient(id: number, updateClient: Partial<InsertClient>): Promise<Client | undefined> {
+    const [client] = await db.update(clients).set(updateClient).where(eq(clients.id, id)).returning();
+    return client || undefined;
+  }
+
+  async deleteClient(id: number): Promise<void> {
+    await db.delete(clients).where(eq(clients.id, id));
+  }
+
   // Folder methods
   async getFolder(id: number): Promise<Folder | undefined> {
     const [folder] = await db.select().from(folders).where(eq(folders.id, id));
@@ -314,6 +384,10 @@ export class DatabaseStorage implements IStorage {
 
   async getAssetsByType(assetType: string): Promise<Asset[]> {
     return await db.select().from(assets).where(eq(assets.assetType, assetType));
+  }
+
+  async getAssetsByClient(clientId: number | null): Promise<Asset[]> {
+    return await db.select().from(assets).where(eq(assets.clientId, clientId));
   }
 
   async getAssetByGoogleId(googleFileId: string): Promise<Asset | undefined> {

@@ -10,7 +10,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { DuplicateDialog } from "./DuplicateDialog";
-import type { Model } from "@shared/schema";
+import type { Model, Client } from "@shared/schema";
 import virtuLabLogo from "@assets/load1-01_1753460145410.png";
 
 // Asset-specific tags organized by category
@@ -242,11 +242,18 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
   const [mainTag, setMainTag] = useState<string>("");
   const [newTag, setNewTag] = useState("");
   const [currentAssetType, setCurrentAssetType] = useState<string>("3d_models");
+  const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [duplicateInfo, setDuplicateInfo] = useState<DuplicateInfo | null>(null);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
+  // Get clients data for upload assignment
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ['/api/clients'],
+    enabled: true,
+  });
 
   const checkDuplicateMutation = useMutation({
     mutationFn: async ({ filename, folderId }: { filename: string; folderId: number | null }) => {
@@ -285,6 +292,11 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
       
       if (allTags.length > 0) {
         formData.append('tags', JSON.stringify(allTags));
+      }
+      
+      // Add client assignment if selected
+      if (selectedClientId) {
+        formData.append('clientId', selectedClientId.toString());
       }
 
       const response = await apiRequest('POST', '/api/assets/upload', formData);
@@ -385,10 +397,11 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
   };
 
   const handleFiles = async (files: File[]) => {
-    // Reset tags for new upload to start fresh
+    // Reset tags and client for new upload to start fresh
     setSelectedTags([]);
     setMainTag("");
     setNewTag("");
+    setSelectedClientId(null);
     
     const supportedExtensions = ['fbx', 'obj', 'dae', 'gltf', 'glb', 'png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'zip'];
     const validFiles = files.filter(file => {
@@ -823,6 +836,46 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
               </div>
             </div>
 
+            {/* Client Assignment */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Assign to Client (Optional):</Label>
+              <div className="space-y-2">
+                <div 
+                  className={`flex items-center justify-between px-3 py-2 text-sm rounded-lg border cursor-pointer transition-colors ${
+                    selectedClientId === null
+                      ? 'bg-primary/10 border-primary text-primary'
+                      : 'border-border hover:bg-muted'
+                  }`}
+                  onClick={() => setSelectedClientId(null)}
+                >
+                  <div className="flex items-center">
+                    <div className="w-3 h-3 rounded-full mr-3 bg-gray-400" />
+                    No Client (General Assets)
+                  </div>
+                </div>
+                
+                {clients.map((client) => (
+                  <div 
+                    key={client.id}
+                    className={`flex items-center justify-between px-3 py-2 text-sm rounded-lg border cursor-pointer transition-colors ${
+                      selectedClientId === client.id
+                        ? 'bg-primary/10 border-primary text-primary'
+                        : 'border-border hover:bg-muted'
+                    }`}
+                    onClick={() => setSelectedClientId(client.id)}
+                  >
+                    <div className="flex items-center">
+                      <div 
+                        className="w-3 h-3 rounded-full mr-3" 
+                        style={{ backgroundColor: client.color || '#3b82f6' }}
+                      />
+                      {client.name}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             {/* Action Buttons */}
             <div className="flex justify-end gap-2 pt-4">
               <Button 
@@ -831,6 +884,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
                   setShowTagDialog(false);
                   setSelectedTags([]);
                   setMainTag("");
+                  setSelectedClientId(null);
                   setPendingFiles([]);
                 }}
               >
