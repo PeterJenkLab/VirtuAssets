@@ -33,7 +33,8 @@ import {
   Shapes,
   Target,
   Briefcase,
-  Plus
+  Plus,
+  RefreshCw
 } from "lucide-react";
 import type { Model, Client } from "@shared/schema";
 import { ClientAvatar } from "./ClientAvatar";
@@ -196,23 +197,16 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
     try {
       let logoUrl = null;
       
-      // Upload logo if provided (optional)
+      // Handle logo upload if provided (optional) - Convert to base64 for storage in client folder root
       if (newClientLogo) {
         try {
-          const logoFormData = new FormData();
-          logoFormData.append('logo', newClientLogo);
-          
-          const logoResponse = await fetch('/api/clients/upload-logo', {
-            method: 'POST',
-            body: logoFormData,
+          logoUrl = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => resolve(e.target?.result as string);
+            reader.readAsDataURL(newClientLogo);
           });
-          
-          if (logoResponse.ok) {
-            const logoResult = await logoResponse.json();
-            logoUrl = logoResult.logoUrl;
-          }
         } catch (logoError) {
-          console.warn('Logo upload failed, proceeding without logo:', logoError);
+          console.warn('Logo processing failed, proceeding without logo:', logoError);
           // Continue creating client without logo
         }
       }
@@ -257,7 +251,25 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
               <CloudUpload className="mr-3 h-5 w-5" />
               Upload Assets
             </Button>
-
+            
+            <Button 
+              className="w-full justify-start bg-blue-600/80 hover:bg-blue-600 text-white border-0"
+              size="lg"
+              onClick={async () => {
+                try {
+                  const response = await fetch('/api/models/sync', { method: 'POST' });
+                  if (response.ok) {
+                    queryClient.invalidateQueries();
+                    window.location.reload();
+                  }
+                } catch (error) {
+                  console.error('Sync failed:', error);
+                }
+              }}
+            >
+              <RefreshCw className="mr-3 h-5 w-5" />
+              Sync Google Drive
+            </Button>
           </div>
           
           {/* Asset Types */}
