@@ -2128,8 +2128,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Return asset with type info
       res.json({
         ...asset,
-        assetTypeInfo,
-        needsThumbnailCapture
+        assetTypeInfo
       });
     } catch (error: any) {
       console.error('Upload asset error:', error);
