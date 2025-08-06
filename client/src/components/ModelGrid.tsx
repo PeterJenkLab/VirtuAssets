@@ -10,7 +10,7 @@ interface ModelGridProps {
   viewMode: 'grid' | 'list';
   isLoading: boolean;
   onFolderClick: (folderId: number) => void;
-  onModelClick: (model: Model) => void;
+  onModelSelect: (model: Model) => void;
   onTagClick?: (tag: string) => void;
 }
 
@@ -20,7 +20,7 @@ export function ModelGrid({
   viewMode, 
   isLoading, 
   onFolderClick, 
-  onModelClick,
+  onModelSelect,
   onTagClick
 }: ModelGridProps) {
   if (isLoading) {
@@ -69,7 +69,7 @@ export function ModelGrid({
             key={model.id}
             asset={model}
             viewMode={viewMode}
-            onClick={() => onModelClick(model)}
+            onClick={() => onModelSelect(model)}
             onTagClick={onTagClick}
           />
         ))}
