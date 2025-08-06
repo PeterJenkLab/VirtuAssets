@@ -14,8 +14,7 @@ import { Plus, Trash2, Eye, MoreHorizontal, Image, Upload, X, Users } from "luci
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { ClientAvatar } from "@/components/ClientAvatar";
-import { Sidebar } from "@/components/Sidebar";
-import { Header } from "@/components/Header";
+import { Layout } from "@/components/Layout";
 
 const clientFormSchema = z.object({
   name: z.string().min(1, "Client name is required").max(100, "Name too long")
@@ -138,14 +137,8 @@ export function ClientManagement() {
   const clientsData = clients as ClientWithStats[] | undefined;
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
-      <Sidebar />
-      
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
-        
-        <main className="flex-1 overflow-auto p-6">
-          <div className="max-w-7xl mx-auto space-y-6">
+    <Layout onSearch={() => {}}>
+      <div className="p-6 space-y-6">
             {/* Header */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -334,9 +327,7 @@ export function ClientManagement() {
                 ))}
               </div>
             )}
-          </div>
-        </main>
       </div>
-    </div>
+    </Layout>
   );
 }
