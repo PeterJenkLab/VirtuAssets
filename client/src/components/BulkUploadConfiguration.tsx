@@ -110,18 +110,20 @@ export default function BulkUploadConfiguration({
     enabled: open
   });
 
-  // Get available tags from existing assets and sidebar structure
-  const availableTags = React.useMemo(() => {
-    // Extract tags from existing assets
-    const existingTags = [...assets, ...models].flatMap(item => item.tags || []);
+  // Get available tags filtered by asset type
+  const getAvailableTagsForAssetType = React.useCallback((assetType: string) => {
+    // Get predefined tags for this specific asset type
+    const currentAssetTypeConfig = ASSET_TYPES.find(t => t.value === assetType);
+    const predefinedTags = currentAssetTypeConfig?.subcategories?.map(sub => sub.tag) || [];
     
-    // Get tags from predefined structure
-    const predefinedTags = ASSET_TYPES.flatMap(assetType => 
-      assetType.subcategories?.map(sub => sub.tag) || []
-    );
+    // Extract relevant tags from existing assets of the same type
+    const existingTags = [...assets, ...models]
+      .filter(item => item.assetType === assetType || (!item.assetType && assetType === '3d_asset')) // Legacy models
+      .flatMap(item => item.tags || []);
     
-    // Combine and deduplicate
-    return Array.from(new Set([...existingTags, ...predefinedTags])).sort();
+    // Combine and deduplicate, prioritizing predefined tags
+    const allTags = Array.from(new Set([...predefinedTags, ...existingTags]));
+    return allTags.sort();
   }, [assets, models]);
 
   // Initialize file configurations when files change
@@ -237,12 +239,45 @@ export default function BulkUploadConfiguration({
                 <div className="flex gap-3">
                   <div className="flex-1">
                     <Label className="text-xs">Main Tag</Label>
-                    <Input
-                      placeholder="Enter main tag"
+                    <Select
                       value={fileConfigs[0]?.mainTag || ''}
-                      onChange={(e) => updateFileConfig(0, { mainTag: e.target.value })}
-                      className="text-sm"
-                    />
+                      onValueChange={(value) => {
+                        if (value === 'custom') {
+                          const customTag = prompt('Enter custom main tag:');
+                          if (customTag) {
+                            updateFileConfig(0, { mainTag: customTag });
+                          }
+                        } else {
+                          updateFileConfig(0, { mainTag: value });
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="text-sm">
+                        <SelectValue placeholder="Select main tag" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="custom">
+                          <div className="flex items-center gap-2">
+                            <Plus className="h-3 w-3" />
+                            Create Custom Tag
+                          </div>
+                        </SelectItem>
+                        {/* Show tags relevant to the first file's asset type */}
+                        {fileConfigs[0] && ASSET_TYPES.find(t => t.value === fileConfigs[0].assetType)?.subcategories?.map(sub => (
+                          <SelectItem key={sub.tag} value={sub.tag}>
+                            {sub.label}
+                          </SelectItem>
+                        ))}
+                        {/* Existing tags for this asset type */}
+                        {fileConfigs[0] && getAvailableTagsForAssetType(fileConfigs[0].assetType).filter(tag => 
+                          !ASSET_TYPES.find(t => t.value === fileConfigs[0].assetType)?.subcategories?.some(sub => sub.tag === tag)
+                        ).map(tag => (
+                          <SelectItem key={tag} value={tag}>
+                            <span className="capitalize">{tag}</span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="flex-1">
                     <Label className="text-xs">Client</Label>
@@ -323,8 +358,8 @@ export default function BulkUploadConfiguration({
                                   {sub.label}
                                 </SelectItem>
                               ))}
-                              {/* Existing tags from database */}
-                              {availableTags.filter(tag => 
+                              {/* Existing tags from database for this asset type */}
+                              {getAvailableTagsForAssetType(config.assetType).filter(tag => 
                                 !ASSET_TYPES.find(t => t.value === config.assetType)?.subcategories?.some(sub => sub.tag === tag)
                               ).map(tag => (
                                 <SelectItem key={tag} value={tag}>
@@ -410,8 +445,8 @@ export default function BulkUploadConfiguration({
                                   Create Custom Sub Tag
                                 </div>
                               </SelectItem>
-                              {/* Available tags not already selected */}
-                              {availableTags.filter(tag => !config.subTags.includes(tag)).map(tag => (
+                              {/* Available tags for this asset type, not already selected */}
+                              {getAvailableTagsForAssetType(config.assetType).filter(tag => !config.subTags.includes(tag)).map(tag => (
                                 <SelectItem key={tag} value={tag}>
                                   <span className="capitalize">{tag}</span>
                                 </SelectItem>
