@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -39,6 +40,7 @@ export function ClientManagement() {
   const { toast } = useToast();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [newClientLogo, setNewClientLogo] = useState<File | null>(null);
+  const [deleteClientId, setDeleteClientId] = useState<number | null>(null);
 
   // Query clients with stats
   const { data: clients, isLoading, refetch } = useQuery({
@@ -119,18 +121,17 @@ export function ClientManagement() {
   };
 
   const handleDelete = async (clientId: number) => {
-    if (confirm('Are you sure you want to delete this client? This action cannot be undone.')) {
-      try {
-        await apiRequest(`/api/clients/${clientId}`, 'DELETE');
-        refetch();
-        toast({ title: "Client deleted successfully" });
-      } catch (error: any) {
-        toast({ 
-          title: "Failed to delete client", 
-          description: error.message,
-          variant: "destructive" 
-        });
-      }
+    try {
+      await apiRequest(`/api/clients/${clientId}`, 'DELETE');
+      refetch();
+      toast({ title: "Client deleted successfully" });
+      setDeleteClientId(null);
+    } catch (error: any) {
+      toast({ 
+        title: "Failed to delete client", 
+        description: error.message,
+        variant: "destructive" 
+      });
     }
   };
 
@@ -299,13 +300,15 @@ export function ClientManagement() {
                               <Eye className="mr-2 h-4 w-4" />
                               View Assets
                             </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleDelete(client.id)}
-                              className="text-red-600"
-                            >
-                              <Trash2 className="mr-2 h-4 w-4" />
-                              Delete
-                            </DropdownMenuItem>
+                            {client.name !== "VirtuAssets" && (
+                              <DropdownMenuItem
+                                onClick={() => setDeleteClientId(client.id)}
+                                className="text-red-600"
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete
+                              </DropdownMenuItem>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
@@ -328,6 +331,27 @@ export function ClientManagement() {
                 ))}
               </div>
             )}
+            
+            {/* Delete Confirmation Dialog */}
+            <AlertDialog open={deleteClientId !== null} onOpenChange={() => setDeleteClientId(null)}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete Client</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to delete this client? All client files will be lost. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => deleteClientId && handleDelete(deleteClientId)}
+                    className="bg-red-600 hover:bg-red-700"
+                  >
+                    Delete Client
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
       </div>
     </Layout>
   );
