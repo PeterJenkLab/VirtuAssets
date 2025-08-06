@@ -207,22 +207,111 @@ export class SimplePngThumbnailGenerator {
     modelId: number,
     assetType?: string
   ): Promise<void> {
-    // Use existing canvas implementation
     const Canvas = await import('canvas');
     const canvas = Canvas.createCanvas(400, 300);
     const ctx = canvas.getContext('2d');
     
-    // Create a realistic 3D preview
-    ctx.fillStyle = '#2a2a2a';
+    // Professional gradient background
+    const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+    gradient.addColorStop(0, '#1a1a2e');
+    gradient.addColorStop(0.5, '#16213e');
+    gradient.addColorStop(1, '#0f1419');
+    ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 400, 300);
     
-    // Add 3D-like elements
-    ctx.fillStyle = '#4a90e2';
-    ctx.fillRect(50, 50, 300, 200);
+    // Create a 3D isometric-style object preview
+    const centerX = 200;
+    const centerY = 130;
     
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '16px Arial';
-    ctx.fillText(filename, 60, 270);
+    // Draw a 3D cube/object with proper shading
+    ctx.save();
+    ctx.translate(centerX, centerY);
+    
+    // Back face (darker)
+    ctx.fillStyle = '#2d4a7a';
+    ctx.beginPath();
+    ctx.moveTo(-40, -30);
+    ctx.lineTo(40, -30);
+    ctx.lineTo(60, -10);
+    ctx.lineTo(-20, -10);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Left face (medium)
+    ctx.fillStyle = '#4a7cb8';
+    ctx.beginPath();
+    ctx.moveTo(-40, -30);
+    ctx.lineTo(-20, -10);
+    ctx.lineTo(-20, 50);
+    ctx.lineTo(-40, 30);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Right face (lighter)
+    ctx.fillStyle = '#6ba3d6';
+    ctx.beginPath();
+    ctx.moveTo(40, -30);
+    ctx.lineTo(60, -10);
+    ctx.lineTo(60, 50);
+    ctx.lineTo(40, 30);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Top face (lightest)
+    ctx.fillStyle = '#8fc7ea';
+    ctx.beginPath();
+    ctx.moveTo(-40, -30);
+    ctx.lineTo(40, -30);
+    ctx.lineTo(60, -10);
+    ctx.lineTo(-20, -10);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Front face (main)
+    ctx.fillStyle = '#5a94d1';
+    ctx.beginPath();
+    ctx.moveTo(-40, -30);
+    ctx.lineTo(40, -30);
+    ctx.lineTo(40, 30);
+    ctx.lineTo(-40, 30);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Add subtle wireframe lines
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    // Outline the main faces
+    ctx.moveTo(-40, -30); ctx.lineTo(40, -30);
+    ctx.moveTo(40, -30); ctx.lineTo(40, 30);
+    ctx.moveTo(40, 30); ctx.lineTo(-40, 30);
+    ctx.moveTo(-40, 30); ctx.lineTo(-40, -30);
+    // Depth lines
+    ctx.moveTo(40, -30); ctx.lineTo(60, -10);
+    ctx.moveTo(40, 30); ctx.lineTo(60, 50);
+    ctx.moveTo(-40, -30); ctx.lineTo(-20, -10);
+    ctx.stroke();
+    
+    ctx.restore();
+    
+    // Add professional lighting effect
+    const lightGradient = ctx.createRadialGradient(150, 80, 0, 150, 80, 150);
+    lightGradient.addColorStop(0, 'rgba(255, 255, 255, 0.15)');
+    lightGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = lightGradient;
+    ctx.fillRect(0, 0, 400, 300);
+    
+    // Add filename with professional styling
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.font = 'bold 14px Arial';
+    ctx.textAlign = 'center';
+    const shortName = filename.length > 35 ? filename.substring(0, 32) + '...' : filename;
+    ctx.fillText(shortName, 200, 250);
+    
+    // Add "3D Asset Preview" label
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    ctx.font = '11px Arial';
+    ctx.fillText('3D Asset Preview', 200, 270);
     
     // Save as PNG
     const buffer = canvas.toBuffer('image/png');
