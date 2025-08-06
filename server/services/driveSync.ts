@@ -382,7 +382,7 @@ export class DriveSync {
    */
   private async getAllFilesFromDrive(): Promise<GoogleDriveFile[]> {
     const files: GoogleDriveFile[] = [];
-    await this.searchFolder(SHARED_FOLDER_ID, files, 0, 4); // Search up to 4 levels deep
+    await this.searchAllFilesRecursively(SHARED_FOLDER_ID, files, 0, 4); // Search up to 4 levels deep
     
     // Filter out folder files and system files
     return files.filter(file => {
@@ -395,6 +395,57 @@ export class DriveSync {
       const supportedExtensions = ['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend', 'ma', 'mb', 'png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'tiff', 'aep', 'aet', 'aepx', 'zip'];
       return supportedExtensions.includes(extension);
     });
+  }
+
+  /**
+   * Recursively search for all supported files in all subfolders
+   */
+  private async searchAllFilesRecursively(folderId: string, files: GoogleDriveFile[], depth = 0, maxDepth = 4): Promise<void> {
+    if (depth > maxDepth) return; // Prevent infinite recursion
+    
+    const indent = '  '.repeat(depth);
+    console.log(`${indent}Searching folder ID: ${folderId} at depth ${depth}`);
+    
+    let pageToken: string | undefined;
+
+    do {
+      const response = await this.drive.files.list({
+        q: `'${folderId}' in parents and trashed=false`,
+        fields: 'files(id, name, size, mimeType, createdTime, parents), nextPageToken',
+        pageSize: 1000,
+        pageToken
+      });
+
+      const items = response.data.files || [];
+      console.log(`${indent}Found ${items.length} items in folder`);
+
+      for (const file of items) {
+        if (file.mimeType === 'application/vnd.google-apps.folder') {
+          // It's a subfolder, search recursively
+          console.log(`${indent}Item: ${file.name} (application/vnd.google-apps.folder) [ID: ${file.id}]`);
+          if (file.name !== 'thumbnails') { // Skip thumbnails folders
+            console.log(`${indent}Searching subfolder: ${file.name}`);
+            await this.searchAllFilesRecursively(file.id!, files, depth + 1, maxDepth);
+          }
+        } else {
+          // It's a file
+          console.log(`${indent}Item: ${file.name} (${file.mimeType}) [ID: ${file.id}]`);
+          if (file.name && file.mimeType) {
+            const extension = file.name.toLowerCase().split('.').pop() || '';
+            const supportedExtensions = ['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend', 'ma', 'mb', 'png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'tiff', 'aep', 'aet', 'aepx', 'zip'];
+            
+            if (supportedExtensions.includes(extension)) {
+              console.log(`${indent}Found supported file: ${file.name} (${file.mimeType})`);
+              files.push(file as GoogleDriveFile);
+            } else {
+              console.log(`${indent}Non-supported file: ${file.name} (${file.mimeType})`);
+            }
+          }
+        }
+      }
+
+      pageToken = response.data.nextPageToken || undefined;
+    } while (pageToken);
   }
 
   /**

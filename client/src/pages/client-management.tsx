@@ -16,6 +16,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { ClientAvatar } from "@/components/ClientAvatar";
 import { Layout } from "@/components/Layout";
+import { ModernUploadZone } from "@/components/ModernUploadZone";
 
 const clientFormSchema = z.object({
   name: z.string().min(1, "Client name is required").max(100, "Name too long")
@@ -352,6 +353,9 @@ export function ClientManagement() {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+            
+            {/* Modern Upload Zone - Available globally */}
+            <ModernUploadZone />
       </div>
     </Layout>
   );
