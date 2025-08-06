@@ -262,8 +262,50 @@ export class SimplePngThumbnailGenerator {
     
     await fs.writeFile(outputPath.replace('.png', '.svg'), canvas, 'utf8');
     
-    // Also create a simple PNG version using the same SVG approach
-    await fs.writeFile(outputPath, canvas, 'utf8');
+    // Create actual PNG using Canvas if available, otherwise use SVG with proper content type
+    try {
+      // Try to convert SVG to PNG using Canvas
+      const canvasModule = await import('canvas');
+      const createCanvas = canvasModule.createCanvas;
+      const canvas2D = createCanvas(width, height);
+      const ctx = canvas2D.getContext('2d');
+      
+      // Draw background
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, width, height);
+      
+      // Draw icon box
+      ctx.fillStyle = iconColor;
+      ctx.fillRect(150, 100, 100, 100);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(150, 100, 100, 100);
+      
+      // Draw text
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 20px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(iconName, 200, 160);
+      
+      ctx.fillStyle = '#334155';
+      ctx.font = '14px Arial';
+      ctx.fillText('Design Asset', 200, 250);
+      
+      ctx.fillStyle = '#64748b';
+      ctx.font = '12px Arial';
+      const displayName = filename.length > 25 ? filename.substring(0, 22) + '...' : filename;
+      ctx.fillText(displayName, 200, 270);
+      
+      // Save as actual PNG
+      const buffer = canvas2D.toBuffer('image/png');
+      await fs.writeFile(outputPath, buffer);
+    } catch (canvasError) {
+      console.warn('Canvas not available, using SVG:', canvasError);
+      // If Canvas fails, save as SVG with correct extension
+      await fs.writeFile(outputPath.replace('.png', '.svg'), canvas, 'utf8');
+      // And create a simple fallback
+      await this.createSimpleFallback(outputPath, filename, iconName, iconColor);
+    }
   }
   
   /**
@@ -299,9 +341,23 @@ export class SimplePngThumbnailGenerator {
     // Add professional labels
     this.addLabels(ctx, width, height, filename, assetType);
     
-    // Save as PNG
+    // Save as actual PNG
     const buffer = canvas.toBuffer('image/png');
     await fs.writeFile(outputPath, buffer);
+  }
+  
+  /**
+   * Create simple fallback when Canvas isn't available
+   */
+  private static async createSimpleFallback(
+    outputPath: string,
+    filename: string,
+    iconName: string,
+    iconColor: string
+  ): Promise<void> {
+    // Create a minimal text file as last resort
+    const fallbackContent = `Thumbnail for: ${filename}\nType: ${iconName}`;
+    await fs.writeFile(outputPath.replace('.png', '.txt'), fallbackContent, 'utf8');
   }
   
   /**
@@ -402,8 +458,37 @@ export class SimplePngThumbnailGenerator {
       </svg>
     `;
     
-    // For now, save as SVG with PNG extension to maintain compatibility
-    await fs.writeFile(outputPath, canvas, 'utf8');
+    // Try to create actual PNG, fallback to SVG
+    try {
+      const canvasModule = await import('canvas');
+      const createCanvas = canvasModule.createCanvas;
+      const canvas2D = createCanvas(width, height);
+      const ctx = canvas2D.getContext('2d');
+      
+      // Draw simple placeholder
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(0, 0, width, height);
+      
+      ctx.fillStyle = '#64748b';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.fillRect(150, 100, 100, 100);
+      ctx.strokeRect(150, 100, 100, 100);
+      
+      ctx.fillStyle = '#334155';
+      ctx.font = '14px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('3D Asset', 200, 250);
+      ctx.font = '12px Arial';
+      ctx.fillStyle = '#64748b';
+      ctx.fillText(filename, 200, 270);
+      
+      const buffer = canvas2D.toBuffer('image/png');
+      await fs.writeFile(outputPath, buffer);
+    } catch (error) {
+      // If Canvas fails, save as SVG
+      await fs.writeFile(outputPath.replace('.png', '.svg'), canvas, 'utf8');
+    }
   }
   
   /**

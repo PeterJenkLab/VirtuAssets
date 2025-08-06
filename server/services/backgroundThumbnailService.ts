@@ -161,72 +161,219 @@ class BackgroundThumbnailService {
   }
 
   /**
-   * Generate 3D asset thumbnail using SVG
+   * Generate 3D asset thumbnail using Canvas
    */
   private async generate3DThumbnail(asset: Asset): Promise<Buffer> {
-    // Simple SVG placeholder for now
-    const svgContent = `
-      <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
-        <rect width="200" height="200" fill="#f3f4f6"/>
-        <text x="100" y="100" text-anchor="middle" fill="#374151" font-size="12">${asset.name}</text>
-        <text x="100" y="120" text-anchor="middle" fill="#6b7280" font-size="10">3D Asset</text>
-      </svg>
-    `;
-
-    return Buffer.from(svgContent, 'utf8');
+    try {
+      // Try Canvas first for proper PNG generation
+      const canvasModule = await import('canvas');
+      const createCanvas = canvasModule.createCanvas;
+      
+      const width = 400;
+      const height = 300;
+      const canvas = createCanvas(width, height);
+      const ctx = canvas.getContext('2d');
+      
+      // Create gradient background
+      const gradient = ctx.createLinearGradient(0, 0, width, height);
+      gradient.addColorStop(0, '#f3f4f6');
+      gradient.addColorStop(0.5, '#e5e7eb');
+      gradient.addColorStop(1, '#d1d5db');
+      
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, width, height);
+      
+      // Draw 3D object representation
+      ctx.fillStyle = '#6366f1';
+      ctx.fillRect(150, 100, 100, 80);
+      ctx.fillStyle = '#4f46e5';
+      ctx.fillRect(170, 80, 80, 60);
+      ctx.strokeStyle = '#1e1b4b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(150, 100, 100, 80);
+      ctx.strokeRect(170, 80, 80, 60);
+      
+      // Add labels
+      ctx.fillStyle = '#374151';
+      ctx.font = 'bold 16px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(asset.name.length > 20 ? asset.name.substring(0, 17) + '...' : asset.name, 200, 250);
+      
+      ctx.font = '12px Arial';
+      ctx.fillStyle = '#6b7280';
+      ctx.fillText('3D Asset', 200, 270);
+      
+      return canvas.toBuffer('image/png');
+    } catch (error) {
+      console.warn('Canvas not available for 3D thumbnail, using SVG fallback:', error);
+      // SVG fallback
+      const svgContent = `
+        <svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+          <rect width="400" height="300" fill="#f3f4f6"/>
+          <rect x="150" y="100" width="100" height="80" fill="#6366f1" stroke="#1e1b4b" stroke-width="2"/>
+          <text x="200" y="250" text-anchor="middle" fill="#374151" font-size="16" font-weight="bold">${asset.name}</text>
+          <text x="200" y="270" text-anchor="middle" fill="#6b7280" font-size="12">3D Asset</text>
+        </svg>
+      `;
+      return Buffer.from(svgContent, 'utf8');
+    }
   }
 
   /**
    * Generate design asset thumbnail
    */
   private async generateDesignThumbnail(asset: Asset): Promise<Buffer> {
-    // Simple SVG placeholder for design assets
-    const svgContent = `
-      <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
-        <rect width="200" height="200" fill="#fef3c7"/>
-        <text x="100" y="100" text-anchor="middle" fill="#92400e" font-size="12">${asset.name}</text>
-        <text x="100" y="120" text-anchor="middle" fill="#b45309" font-size="10">Design Asset</text>
-      </svg>
-    `;
-    return Buffer.from(svgContent, 'utf8');
+    try {
+      const canvasModule = await import('canvas');
+      const createCanvas = canvasModule.createCanvas;
+      
+      const width = 400;
+      const height = 300;
+      const canvas = createCanvas(width, height);
+      const ctx = canvas.getContext('2d');
+      
+      // Get extension for icon type
+      const extension = asset.filename.split('.').pop()?.toLowerCase() || '';
+      let iconColor = '#f59e0b';
+      let iconName = 'Design';
+      
+      if (extension === 'psd') {
+        iconColor = '#3b82f6';
+        iconName = 'PSD';
+      } else if (extension === 'ai') {
+        iconColor = '#ff6b35';
+        iconName = 'AI';
+      } else if (['jpg', 'jpeg', 'png'].includes(extension)) {
+        iconColor = '#10b981';
+        iconName = 'IMG';
+      }
+      
+      // Background
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(0, 0, width, height);
+      
+      // Icon
+      ctx.fillStyle = iconColor;
+      ctx.fillRect(150, 100, 100, 100);
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(150, 100, 100, 100);
+      
+      // Text in icon
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 20px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(iconName, 200, 160);
+      
+      // Labels
+      ctx.fillStyle = '#92400e';
+      ctx.font = 'bold 16px Arial';
+      ctx.fillText(asset.name.length > 25 ? asset.name.substring(0, 22) + '...' : asset.name, 200, 250);
+      
+      ctx.font = '12px Arial';
+      ctx.fillStyle = '#b45309';
+      ctx.fillText('Design Asset', 200, 270);
+      
+      return canvas.toBuffer('image/png');
+    } catch (error) {
+      console.warn('Canvas not available for design thumbnail, using SVG fallback:', error);
+      const svgContent = `
+        <svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+          <rect width="400" height="300" fill="#fef3c7"/>
+          <rect x="150" y="100" width="100" height="100" fill="#f59e0b" stroke="#92400e" stroke-width="2"/>
+          <text x="200" y="160" text-anchor="middle" fill="white" font-size="20" font-weight="bold">Design</text>
+          <text x="200" y="250" text-anchor="middle" fill="#92400e" font-size="16" font-weight="bold">${asset.name}</text>
+          <text x="200" y="270" text-anchor="middle" fill="#b45309" font-size="12">Design Asset</text>
+        </svg>
+      `;
+      return Buffer.from(svgContent, 'utf8');
+    }
   }
 
   /**
    * Generate project thumbnail
    */
   private async generateProjectThumbnail(asset: Asset, type: 'maya_project' | 'unreal_project' | 'afx_project'): Promise<Buffer> {
-    let color, textColor, displayName;
+    let bgColor, iconColor, textColor, displayName, iconText;
     
     switch(type) {
       case 'maya_project':
-        color = '#e0f2fe';
+        bgColor = '#e0f2fe';
+        iconColor = '#0891b2';
         textColor = '#006064';
         displayName = 'Maya Project';
+        iconText = 'MAYA';
         break;
       case 'unreal_project':
-        color = '#f3e8ff';
+        bgColor = '#f3e8ff';
+        iconColor = '#7c3aed';
         textColor = '#581c87';
         displayName = 'Unreal Project';
+        iconText = 'UE';
         break;
       case 'afx_project':
-        color = '#fee2e2';
+        bgColor = '#fee2e2';
+        iconColor = '#dc2626';
         textColor = '#991b1b';
-        displayName = 'AEP Project';
+        displayName = 'After Effects';
+        iconText = 'AE';
         break;
       default:
-        color = '#dbeafe';
+        bgColor = '#dbeafe';
+        iconColor = '#2563eb';
         textColor = '#1e40af';
         displayName = 'Project';
+        iconText = 'PRJ';
     }
     
-    const svgContent = `
-      <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
-        <rect width="200" height="200" fill="${color}"/>
-        <text x="100" y="100" text-anchor="middle" fill="${textColor}" font-size="12">${asset.name}</text>
-        <text x="100" y="120" text-anchor="middle" fill="${textColor}" font-size="10">${displayName}</text>
-      </svg>
-    `;
-    return Buffer.from(svgContent, 'utf8');
+    try {
+      const canvasModule = await import('canvas');
+      const createCanvas = canvasModule.createCanvas;
+      
+      const width = 400;
+      const height = 300;
+      const canvas = createCanvas(width, height);
+      const ctx = canvas.getContext('2d');
+      
+      // Background
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, width, height);
+      
+      // Icon
+      ctx.fillStyle = iconColor;
+      ctx.fillRect(150, 100, 100, 100);
+      ctx.strokeStyle = textColor;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(150, 100, 100, 100);
+      
+      // Icon text
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 18px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(iconText, 200, 160);
+      
+      // Labels
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 16px Arial';
+      ctx.fillText(asset.name.length > 25 ? asset.name.substring(0, 22) + '...' : asset.name, 200, 250);
+      
+      ctx.font = '12px Arial';
+      ctx.fillText(displayName, 200, 270);
+      
+      return canvas.toBuffer('image/png');
+    } catch (error) {
+      console.warn('Canvas not available for project thumbnail, using SVG fallback:', error);
+      const svgContent = `
+        <svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+          <rect width="400" height="300" fill="${bgColor}"/>
+          <rect x="150" y="100" width="100" height="100" fill="${iconColor}" stroke="${textColor}" stroke-width="2"/>
+          <text x="200" y="160" text-anchor="middle" fill="white" font-size="18" font-weight="bold">${iconText}</text>
+          <text x="200" y="250" text-anchor="middle" fill="${textColor}" font-size="16" font-weight="bold">${asset.name}</text>
+          <text x="200" y="270" text-anchor="middle" fill="${textColor}" font-size="12">${displayName}</text>
+        </svg>
+      `;
+      return Buffer.from(svgContent, 'utf8');
+    }
   }
 
   /**
