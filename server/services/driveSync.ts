@@ -32,6 +32,9 @@ export class DriveSync {
     console.log('Starting Drive sync...');
     
     try {
+      // First, sync client folders with database
+      await this.syncClientFolders();
+      
       // Get all FBX files from the shared folder
       const driveFiles = await this.getAllFBXFilesFromDrive();
       console.log(`Found ${driveFiles.length} FBX files in Drive`);
@@ -158,6 +161,120 @@ export class DriveSync {
 
       pageToken = response.data.nextPageToken;
     } while (pageToken);
+  }
+
+  /**
+   * Sync client folders from Google Drive with database
+   */
+  private async syncClientFolders(): Promise<void> {
+    try {
+      console.log('🔄 Syncing client folders from Google Drive...');
+      
+      // Get all folders in the root directory
+      const response = await this.drive.files.list({
+        q: `'${SHARED_FOLDER_ID}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
+        fields: 'files(id, name, createdTime)',
+        orderBy: 'name'
+      });
+
+      const driveClientFolders = response.data.files || [];
+      console.log(`Found ${driveClientFolders.length} client folders in Google Drive`);
+
+      // Get all existing clients from database
+      const existingClients = await storage.getAllClients();
+      const existingClientMap = new Map(existingClients.map(c => [c.googleFolderId, c]));
+
+      let syncedClients = 0;
+
+      for (const folder of driveClientFolders) {
+        // Skip if this folder is already synced
+        if (existingClientMap.has(folder.id)) {
+          continue;
+        }
+
+        // Check if a client with this name already exists
+        const existingClientWithName = existingClients.find(c => c.name === folder.name);
+        if (existingClientWithName && !existingClientWithName.googleFolderId) {
+          // Update existing client with Google folder ID
+          await storage.updateClient(existingClientWithName.id, {
+            googleFolderId: folder.id
+          });
+          console.log(`✅ Linked existing client "${folder.name}" to Google folder ${folder.id}`);
+          syncedClients++;
+        } else if (!existingClientWithName) {
+          // Create new client from Google Drive folder
+          const logoUrl = await this.findClientLogo(folder.id, folder.name);
+          
+          const newClient = await storage.createClient({
+            name: folder.name,
+            googleFolderId: folder.id,
+            logoUrl: logoUrl,
+            color: this.generateClientColor(folder.name),
+            description: `Client synced from Google Drive`
+          });
+          
+          console.log(`✅ Created new client "${folder.name}" from Google Drive folder ${folder.id}`);
+          syncedClients++;
+        }
+      }
+
+      if (syncedClients > 0) {
+        console.log(`🎉 Synced ${syncedClients} client folders from Google Drive`);
+      }
+    } catch (error) {
+      console.error('❌ Failed to sync client folders:', error);
+    }
+  }
+
+  /**
+   * Look for a logo file in the client folder
+   */
+  private async findClientLogo(clientFolderId: string, clientName: string): Promise<string | null> {
+    try {
+      const logoResponse = await this.drive.files.list({
+        q: `'${clientFolderId}' in parents and (name='logo.png' or name='logo.jpg' or name='logo.jpeg' or name='logo.gif')`,
+        fields: 'files(id, name)'
+      });
+
+      if (logoResponse.data.files && logoResponse.data.files.length > 0) {
+        const logoFile = logoResponse.data.files[0];
+        
+        // Make the logo file public if it isn't already
+        try {
+          await this.drive.permissions.create({
+            fileId: logoFile.id,
+            requestBody: {
+              role: 'reader',
+              type: 'anyone'
+            }
+          });
+          console.log(`Made logo public for client "${clientName}"`);
+        } catch (permError) {
+          console.warn(`Failed to make logo public for "${clientName}":`, permError);
+        }
+
+        return `https://drive.google.com/uc?export=view&id=${logoFile.id}`;
+      }
+      
+      return null;
+    } catch (error) {
+      console.warn(`Failed to find logo for client "${clientName}":`, error);
+      return null;
+    }
+  }
+
+  /**
+   * Generate a consistent color for client based on name
+   */
+  private generateClientColor(name: string): string {
+    // Simple hash-based color generation
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+      hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    
+    const hue = Math.abs(hash % 360);
+    return `hsl(${hue}, 70%, 50%)`;
   }
 
   /**
