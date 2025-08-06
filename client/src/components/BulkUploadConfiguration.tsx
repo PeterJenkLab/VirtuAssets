@@ -1,0 +1,335 @@
+import React, { useState, useEffect } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { X, Upload, File, Tag, User } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+
+interface FileWithConfig {
+  file: File;
+  mainTag: string;
+  subTags: string[];
+  clientId: number | null;
+  assetType: string;
+}
+
+interface BulkUploadConfigurationProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  files: File[];
+  onUpload: (configurations: FileWithConfig[]) => void;
+  onCancel: () => void;
+}
+
+const ASSET_TYPES = [
+  { value: '3d_asset', label: '3D Asset' },
+  { value: 'design_asset', label: 'Design Asset' },
+  { value: 'maya_project', label: 'Maya Project' },
+  { value: 'unreal_project', label: 'Unreal Project' },
+  { value: 'after_effects_project', label: 'After Effects Project' }
+];
+
+export default function BulkUploadConfiguration({ 
+  open, 
+  onOpenChange, 
+  files, 
+  onUpload, 
+  onCancel 
+}: BulkUploadConfigurationProps) {
+  const [fileConfigs, setFileConfigs] = useState<FileWithConfig[]>([]);
+  const [newSubTag, setNewSubTag] = useState<Record<number, string>>({});
+
+  // Fetch clients for selection
+  const { data: clients = [] } = useQuery({
+    queryKey: ['/api/clients'],
+    enabled: open
+  });
+
+  // Initialize file configurations when files change
+  useEffect(() => {
+    if (files.length > 0) {
+      const initialConfigs = files.map(file => ({
+        file,
+        mainTag: '',
+        subTags: [],
+        clientId: clients.length > 0 ? clients[0].id : null,
+        assetType: detectAssetType(file.name)
+      }));
+      setFileConfigs(initialConfigs);
+    }
+  }, [files, clients]);
+
+  const detectAssetType = (filename: string): string => {
+    const extension = filename.toLowerCase().split('.').pop();
+    switch (extension) {
+      case 'fbx':
+      case 'obj':
+      case 'gltf':
+      case 'glb':
+        return '3d_asset';
+      case 'ma':
+      case 'mb':
+        return 'maya_project';
+      case 'uproject':
+      case 'uasset':
+        return 'unreal_project';
+      case 'aep':
+        return 'after_effects_project';
+      case 'psd':
+      case 'ai':
+      case 'sketch':
+        return 'design_asset';
+      default:
+        return '3d_asset';
+    }
+  };
+
+  const updateFileConfig = (index: number, updates: Partial<FileWithConfig>) => {
+    setFileConfigs(prev => 
+      prev.map((config, i) => 
+        i === index ? { ...config, ...updates } : config
+      )
+    );
+  };
+
+  const addSubTag = (fileIndex: number) => {
+    const tag = newSubTag[fileIndex]?.trim();
+    if (tag && !fileConfigs[fileIndex].subTags.includes(tag)) {
+      updateFileConfig(fileIndex, {
+        subTags: [...fileConfigs[fileIndex].subTags, tag]
+      });
+      setNewSubTag(prev => ({ ...prev, [fileIndex]: '' }));
+    }
+  };
+
+  const removeSubTag = (fileIndex: number, tagIndex: number) => {
+    updateFileConfig(fileIndex, {
+      subTags: fileConfigs[fileIndex].subTags.filter((_, i) => i !== tagIndex)
+    });
+  };
+
+  const handleUpload = () => {
+    // Validate that all files have required fields
+    const validConfigs = fileConfigs.filter(config => 
+      config.mainTag.trim() !== '' && config.clientId !== null
+    );
+    
+    if (validConfigs.length !== fileConfigs.length) {
+      alert('Please fill in main tag and client for all files');
+      return;
+    }
+    
+    onUpload(validConfigs);
+    onOpenChange(false);
+  };
+
+  const applyToAll = () => {
+    if (fileConfigs.length === 0) return;
+    
+    const template = fileConfigs[0];
+    setFileConfigs(prev => 
+      prev.map(config => ({
+        ...config,
+        mainTag: template.mainTag,
+        subTags: [...template.subTags],
+        clientId: template.clientId
+      }))
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-4xl max-h-[80vh]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Upload className="h-5 w-5" />
+            Configure Upload Settings ({files.length} files)
+          </DialogTitle>
+        </DialogHeader>
+        
+        <div className="space-y-4">
+          {/* Apply to All Section */}
+          {fileConfigs.length > 1 && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm">Quick Setup</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex gap-3">
+                  <div className="flex-1">
+                    <Label className="text-xs">Main Tag</Label>
+                    <Input
+                      placeholder="Enter main tag"
+                      value={fileConfigs[0]?.mainTag || ''}
+                      onChange={(e) => updateFileConfig(0, { mainTag: e.target.value })}
+                      className="text-sm"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <Label className="text-xs">Client</Label>
+                    <Select
+                      value={fileConfigs[0]?.clientId?.toString() || ''}
+                      onValueChange={(value) => updateFileConfig(0, { clientId: parseInt(value) })}
+                    >
+                      <SelectTrigger className="text-sm">
+                        <SelectValue placeholder="Select client" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {clients.map((client: any) => (
+                          <SelectItem key={client.id} value={client.id.toString()}>
+                            {client.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <Button onClick={applyToAll} variant="outline" size="sm" className="w-full">
+                  Apply to All Files
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Individual File Configuration */}
+          <ScrollArea className="max-h-96">
+            <div className="space-y-4">
+              {fileConfigs.map((config, fileIndex) => (
+                <Card key={fileIndex}>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="flex items-center gap-2 text-sm">
+                      <File className="h-4 w-4" />
+                      <span className="truncate">{config.file.name}</span>
+                      <Badge variant="secondary" className="ml-auto text-xs">
+                        {ASSET_TYPES.find(t => t.value === config.assetType)?.label}
+                      </Badge>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      {/* Main Tag */}
+                      <div>
+                        <Label className="text-xs flex items-center gap-1">
+                          <Tag className="h-3 w-3" />
+                          Main Tag *
+                        </Label>
+                        <Input
+                          placeholder="Enter main tag"
+                          value={config.mainTag}
+                          onChange={(e) => updateFileConfig(fileIndex, { mainTag: e.target.value })}
+                          className="text-sm"
+                        />
+                      </div>
+
+                      {/* Client */}
+                      <div>
+                        <Label className="text-xs flex items-center gap-1">
+                          <User className="h-3 w-3" />
+                          Client *
+                        </Label>
+                        <Select
+                          value={config.clientId?.toString() || ''}
+                          onValueChange={(value) => updateFileConfig(fileIndex, { clientId: parseInt(value) })}
+                        >
+                          <SelectTrigger className="text-sm">
+                            <SelectValue placeholder="Select client" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {clients.map((client: any) => (
+                              <SelectItem key={client.id} value={client.id.toString()}>
+                                {client.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    {/* Asset Type */}
+                    <div>
+                      <Label className="text-xs">Asset Type</Label>
+                      <Select
+                        value={config.assetType}
+                        onValueChange={(value) => updateFileConfig(fileIndex, { assetType: value })}
+                      >
+                        <SelectTrigger className="text-sm">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ASSET_TYPES.map((type) => (
+                            <SelectItem key={type.value} value={type.value}>
+                              {type.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Sub Tags */}
+                    <div>
+                      <Label className="text-xs">Sub Tags</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          placeholder="Add sub tag"
+                          value={newSubTag[fileIndex] || ''}
+                          onChange={(e) => setNewSubTag(prev => ({ ...prev, [fileIndex]: e.target.value }))}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              addSubTag(fileIndex);
+                            }
+                          }}
+                          className="text-sm"
+                        />
+                        <Button 
+                          onClick={() => addSubTag(fileIndex)}
+                          size="sm"
+                          variant="outline"
+                        >
+                          Add
+                        </Button>
+                      </div>
+                      {config.subTags.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {config.subTags.map((tag, tagIndex) => (
+                            <Badge key={tagIndex} variant="secondary" className="text-xs">
+                              {tag}
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => removeSubTag(fileIndex, tagIndex)}
+                                className="h-4 w-4 p-0 ml-1 hover:bg-destructive hover:text-destructive-foreground"
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </ScrollArea>
+
+          {/* Action Buttons */}
+          <div className="flex justify-between pt-4 border-t">
+            <Button onClick={onCancel} variant="outline">
+              Cancel
+            </Button>
+            <Button onClick={handleUpload} className="flex items-center gap-2">
+              <Upload className="h-4 w-4" />
+              Upload {files.length} Files
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -1,22 +1,31 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { CloudUpload, FileImage, X } from 'lucide-react';
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CloudUpload, Upload } from 'lucide-react';
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { UploadProgress, UploadItem } from "./UploadProgress";
-import type { Client } from "@shared/schema";
+import BulkUploadConfiguration from "./BulkUploadConfiguration";
 import { nanoid } from 'nanoid';
 
 interface ModernUploadZoneProps {
   currentFolderId?: number | null;
 }
 
+interface FileWithConfig {
+  file: File;
+  mainTag: string;
+  subTags: string[];
+  clientId: number | null;
+  assetType: string;
+}
+
 export function ModernUploadZone({ currentFolderId }: ModernUploadZoneProps) {
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [isVisible, setIsVisible] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [showConfiguration, setShowConfiguration] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -27,17 +36,16 @@ export function ModernUploadZone({ currentFolderId }: ModernUploadZoneProps) {
     return () => window.removeEventListener('show-upload-zone', handleShowUpload);
   }, []);
 
-  // Get clients for upload target
-  const { data: clients = [] } = useQuery<Client[]>({
-    queryKey: ['/api/clients'],
-  });
-
   const uploadMutation = useMutation({
-    mutationFn: async ({ file, uploadId }: { file: File; uploadId: string }) => {
+    mutationFn: async ({ file, config, uploadId }: { file: File; config: FileWithConfig; uploadId: string }) => {
       const formData = new FormData();
-      formData.append('file', file);  // Use 'file' not 'files' to match backend
-      formData.append('clientId', '1'); // Default to VirtuAssets
-      formData.append('tags', JSON.stringify(['uploaded']));
+      formData.append('file', file);
+      formData.append('clientId', config.clientId?.toString() || '1');
+      formData.append('assetType', config.assetType);
+      
+      // Combine main tag and sub tags
+      const allTags = [config.mainTag, ...config.subTags].filter(tag => tag.trim() !== '');
+      formData.append('tags', JSON.stringify(allTags));
       
       // Create XMLHttpRequest for progress tracking
       return new Promise((resolve, reject) => {
@@ -107,22 +115,40 @@ export function ModernUploadZone({ currentFolderId }: ModernUploadZoneProps) {
     },
   });
 
+  // Handle file selection (first step)
   const handleDrop = useCallback((acceptedFiles: File[]) => {
-    acceptedFiles.forEach(file => {
+    setSelectedFiles(acceptedFiles);
+    setShowConfiguration(true);
+    setIsVisible(false); // Hide the dropzone
+  }, []);
+
+  // Handle configured uploads (second step)
+  const handleConfiguredUpload = useCallback((configurations: FileWithConfig[]) => {
+    configurations.forEach(config => {
       const uploadId = nanoid();
       
       // Add to uploads list
       setUploads(prev => [...prev, {
         id: uploadId,
-        file,
+        file: config.file,
         progress: 0,
         status: 'uploading'
       }]);
       
       // Start upload
-      uploadMutation.mutate({ file, uploadId });
+      uploadMutation.mutate({ file: config.file, config, uploadId });
     });
+    
+    // Reset state
+    setSelectedFiles([]);
+    setShowConfiguration(false);
   }, [uploadMutation]);
+
+  const handleCancelConfiguration = useCallback(() => {
+    setSelectedFiles([]);
+    setShowConfiguration(false);
+    setIsVisible(true); // Show dropzone again
+  }, []);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop: handleDrop,
@@ -154,92 +180,51 @@ export function ModernUploadZone({ currentFolderId }: ModernUploadZoneProps) {
     }
   };
 
-  if (!isVisible) {
-    return (
-      <>
-        <Button
-          onClick={() => setIsVisible(true)}
-          className="fixed bottom-4 left-4 z-40 shadow-lg"
-        >
-          <CloudUpload className="mr-2 h-4 w-4" />
-          Upload Assets
-        </Button>
-        <UploadProgress
-          uploads={uploads}
-          onCancel={handleCancel}
-          onClear={handleClear}
-          onDismiss={handleDismiss}
-        />
-      </>
-    );
-  }
-
   return (
     <>
-      {/* Backdrop */}
-      <div 
-        className="fixed inset-0 bg-black/20 z-40"
-        onClick={() => setIsVisible(false)}
-      />
-      
-      {/* Upload Zone */}
-      <div className="fixed inset-4 z-50 flex items-center justify-center">
-        <Card className="w-full max-w-2xl bg-background">
-          <CardContent className="p-8">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-semibold">Upload Assets</h2>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsVisible(false)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            
-            <div
-              {...getRootProps()}
-              className={`
-                border-2 border-dashed rounded-lg p-12 text-center cursor-pointer transition-colors
-                ${isDragActive 
-                  ? 'border-blue-400 bg-blue-50 dark:bg-blue-950' 
-                  : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
-                }
-              `}
-            >
-              <input {...getInputProps()} />
-              <CloudUpload className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              
-              {isDragActive ? (
-                <p className="text-lg text-blue-600 dark:text-blue-400">
-                  Drop files here to upload...
-                </p>
-              ) : (
-                <div>
-                  <p className="text-lg mb-2">
-                    Drag & drop files here, or click to browse
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    Supports FBX, GLB, GLTF, ZIP, images, PSD, AI files
-                  </p>
-                  <Button className="mt-4">
-                    Choose Files
-                  </Button>
-                </div>
-              )}
-            </div>
-            
-            {uploads.length > 0 && (
-              <div className="mt-6 text-sm text-gray-600">
-                {uploads.filter(u => u.status === 'uploading').length > 0 && (
-                  <p>Uploads will continue in the background...</p>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      {/* File Selection Dialog */}
+      <Dialog open={isVisible} onOpenChange={setIsVisible}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Upload className="h-5 w-5" />
+              Select Files to Upload
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div {...getRootProps()} className={`
+            border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors
+            ${isDragActive ? 'border-primary bg-primary/5' : 'border-muted-foreground/25'}
+            hover:border-primary hover:bg-primary/5
+          `}>
+            <input {...getInputProps()} />
+            <CloudUpload className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+            <p className="text-lg font-medium mb-2">
+              {isDragActive ? 'Drop files here' : 'Drag & drop files here'}
+            </p>
+            <p className="text-muted-foreground mb-4">
+              or click to select files
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Supports: FBX, GLB, GLTF, ZIP, PNG, JPG, PSD, AI
+            </p>
+            <Button className="mt-4" variant="outline">
+              Choose Files
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
+      {/* Configuration Dialog */}
+      <BulkUploadConfiguration
+        open={showConfiguration}
+        onOpenChange={setShowConfiguration}
+        files={selectedFiles}
+        onUpload={handleConfiguredUpload}
+        onCancel={handleCancelConfiguration}
+      />
+
+      {/* Upload Progress */}
       <UploadProgress
         uploads={uploads}
         onCancel={handleCancel}
