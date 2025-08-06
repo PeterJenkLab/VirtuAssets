@@ -2124,10 +2124,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         clientId: finalClientId
       });
       
-      // Automatically add to thumbnail generation queue
+      // Automatically add to thumbnail generation queue with authenticated Google Drive access
       try {
         const BackgroundThumbnailService = (await import('./services/backgroundThumbnailService')).default;
         const thumbnailService = BackgroundThumbnailService.getInstance();
+        
+        // Add access token to background service for Google Drive thumbnail upload
+        thumbnailService.setAccessToken(req.session.accessToken);
         thumbnailService.addToQueue(asset.id, assetTypeInfo.assetType, 'high'); // High priority for new uploads
         console.log(`🖼️ Added asset ${asset.id} to thumbnail generation queue`);
       } catch (error) {

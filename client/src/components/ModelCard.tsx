@@ -106,23 +106,12 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
   };
 
   const getThumbnail = () => {
-    // Debug logging for thumbnail detection
-    console.log('ModelCard Debug:', {
-      id: model.id,
-      name: model.name,
-      thumbnailUrl: model.thumbnailUrl,
-      assetType: model.assetType,
-      createdAt: model.createdAt
-    });
-    
     // Check if this model is recently uploaded and might be generating a thumbnail
     // Only show 3D thumbnail generation for actual 3D assets  
     const isGenerating3DThumbnail = !model.thumbnailUrl && 
       model.createdAt && 
       (new Date().getTime() - new Date(model.createdAt).getTime()) < 300000 && // Less than 5 minutes old
       (model.assetType === '3d_asset' || !model.assetType); // Only for 3D assets or legacy models without type
-    
-    console.log('isGenerating3DThumbnail:', isGenerating3DThumbnail, 'hasUrl:', !!model.thumbnailUrl);
     
     if (isGenerating3DThumbnail) {
       return (

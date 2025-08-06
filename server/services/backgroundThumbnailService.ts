@@ -21,6 +21,7 @@ class BackgroundThumbnailService {
   private maxConcurrent = 3;
   private currentProcessing = 0;
   private maxAttempts = 3;
+  private accessToken: string | null = null;
 
   private constructor() {}
 
@@ -29,6 +30,13 @@ class BackgroundThumbnailService {
       BackgroundThumbnailService.instance = new BackgroundThumbnailService();
     }
     return BackgroundThumbnailService.instance;
+  }
+
+  /**
+   * Set access token for Google Drive operations
+   */
+  setAccessToken(token: string) {
+    this.accessToken = token;
   }
 
   /**
@@ -674,9 +682,44 @@ class BackgroundThumbnailService {
       const thumbnailPath = path.join(thumbnailDir, `${asset.id}.png`);
       await fs.writeFile(thumbnailPath, thumbnailBuffer);
       
-      // Update asset with local thumbnail URL
+      // Try to upload thumbnail to Google Drive asset folder (like it was before)
+      let finalThumbnailUrl = `/thumbnails/${asset.id}.png`; // Default to local
+      
+      try {
+        if (asset.googleDriveFolderId) {
+          // Get a service account or system token for background operations
+          const { GoogleDriveService } = await import('./googleDriveService');
+          
+          // Use the access token provided during upload
+          if (this.accessToken) {
+            const driveService = new GoogleDriveService(this.accessToken);
+            
+            // Create or find Thumbnail subfolder in asset folder
+            const thumbnailFolder = await driveService.createFolder('Thumbnail', asset.googleDriveFolderId);
+            
+            // Upload thumbnail to the Thumbnail subfolder
+            const thumbnailFile = await driveService.uploadFile({
+              filename: 'thumbnail.png',
+              buffer: thumbnailBuffer,
+              mimeType: 'image/png',
+              parentId: thumbnailFolder.id
+            });
+            
+            // Make thumbnail publicly accessible
+            await driveService.makeFilePublic(thumbnailFile.id);
+            finalThumbnailUrl = `https://drive.google.com/uc?export=download&id=${thumbnailFile.id}`;
+            console.log(`📤 Uploaded thumbnail to Google Drive Thumbnail folder: ${thumbnailFile.id}`);
+          } else {
+            console.log('⚠️ No access token available for Google Drive upload, using local thumbnail');
+          }
+        }
+      } catch (driveError) {
+        console.warn('Could not upload thumbnail to Google Drive, using local fallback:', driveError);
+      }
+
+      // Update asset with thumbnail URL (Google Drive or local fallback)
       await storage.updateAsset(asset.id, {
-        thumbnailUrl: `/thumbnails/${asset.id}.png`
+        thumbnailUrl: finalThumbnailUrl
       });
       
       // Invalidate asset cache to ensure fresh data is returned
@@ -684,6 +727,9 @@ class BackgroundThumbnailService {
       await CacheService.invalidateAssetCache();
       
       console.log(`✅ Saved thumbnail for asset ${asset.id} at ${thumbnailPath}`);
+      if (finalThumbnailUrl.includes('drive.google.com')) {
+        console.log(`✅ Also uploaded to Google Drive: ${finalThumbnailUrl}`);
+      }
     } catch (error) {
       console.error(`Failed to save thumbnail for asset ${asset.id}:`, error);
       throw error;
