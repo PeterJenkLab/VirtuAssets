@@ -22,11 +22,15 @@ export function ClientAvatar({
 }: ClientAvatarProps) {
   // Get initials from name (first letter of each word, max 2 letters)
   const getInitials = (name: string) => {
+    if (!name || typeof name !== 'string') {
+      return 'CL'; // Default fallback
+    }
     return name
       .split(' ')
-      .map(word => word.charAt(0).toUpperCase())
+      .map(word => word && word.charAt(0) ? word.charAt(0).toUpperCase() : '')
+      .filter(char => char.length > 0)
       .slice(0, 2)
-      .join('');
+      .join('') || 'CL';
   };
 
   if (logoUrl) {

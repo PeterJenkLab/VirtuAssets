@@ -2281,6 +2281,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Delete from database
       await storage.deleteModel(id);
       
+      // Invalidate caches after deletion
+      await CacheService.invalidateAssetCache();
+      
       res.json({ success: true, message: "Model and folder deleted successfully" });
     } catch (error) {
       console.error('Delete model error:', error);
