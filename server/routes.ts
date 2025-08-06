@@ -619,13 +619,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Upload to Google Drive using the new service with user's access token
       let googleThumbnailUrl = null;
       try {
-        if (asset.modelFolderId && req.session?.accessToken) {
+        if (asset.googleDriveFolderId && req.session?.accessToken) {
           const { NewGoogleDriveStructureService } = await import('../services/newGoogleDriveStructure');
           const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
           
           // Upload thumbnail to the asset's Google Drive folder
           const thumbnailFile = await driveService.uploadThumbnailToAssetFolder(
-            asset.modelFolderId,
+            asset.googleDriveFolderId,
             thumbnailBuffer,
             `${asset.name}_3d_thumbnail.png`
           );
@@ -638,7 +638,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         } else {
           console.warn('Missing requirements for Google Drive upload:', {
-            hasModelFolderId: !!asset.modelFolderId,
+            hasModelFolderId: !!asset.googleDriveFolderId,
             hasAccessToken: !!req.session?.accessToken
           });
         }
@@ -2102,28 +2102,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         clientId: finalClientId
       });
       
-      // Generate thumbnail based on asset type
+      // Generate thumbnail for all asset types during upload (restored original system)
       try {
-        if (assetTypeInfo.assetType === '3d_asset') {
-          // Skip thumbnail generation for 3D assets - real thumbnail will be captured when viewed
-          console.log(`⏭️ Skipping thumbnail generation for 3D asset ${asset.id} - will be captured when viewed`);
-        } else {
-          // Generate thumbnail for non-3D assets
-          console.log(`🎯 Starting thumbnail generation for asset ${asset.id} with folder ID: ${googleFile.modelFolderId}`);
-          const { SimplePngThumbnailGenerator } = await import('./services/simplePngThumbnailGenerator');
-          const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
-            asset.id, 
-            asset.filename,
-            req.session.accessToken,
-            assetTypeInfo.assetType,
-            req.file.mimetype,
-            googleFile.modelFolderId // Pass the asset folder ID from Google Drive
-          );
-          
-          // Update asset with thumbnail URL
-          await storage.updateAsset(asset.id, { thumbnailUrl });
-          console.log(`📸 Generated thumbnail for asset ${asset.id}: ${thumbnailUrl}`);
-        }
+        console.log(`🎯 Starting thumbnail generation for asset ${asset.id} with folder ID: ${googleFile.modelFolderId}`);
+        const { SimplePngThumbnailGenerator } = await import('./services/simplePngThumbnailGenerator');
+        const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
+          asset.id, 
+          asset.filename,
+          req.session.accessToken,
+          assetTypeInfo.assetType,
+          req.file.mimetype,
+          googleFile.modelFolderId // Pass the asset folder ID from Google Drive
+        );
+        
+        // Update asset with thumbnail URL
+        await storage.updateAsset(asset.id, { thumbnailUrl });
+        console.log(`📸 Generated thumbnail for asset ${asset.id}: ${thumbnailUrl}`);
       } catch (error) {
         console.error('Failed to generate thumbnail:', error);
       }
