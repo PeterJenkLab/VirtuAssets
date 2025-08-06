@@ -161,27 +161,50 @@ export default function BulkUploadConfiguration({
 
   const detectAssetType = (filename: string): string => {
     const extension = filename.toLowerCase().split('.').pop();
-    switch (extension) {
-      case 'fbx':
-      case 'obj':
-      case 'gltf':
-      case 'glb':
-        return '3d_asset';
-      case 'ma':
-      case 'mb':
-        return 'maya_project';
-      case 'uproject':
-      case 'uasset':
-        return 'unreal_project';
-      case 'aep':
-        return 'after_effects_project';
-      case 'psd':
-      case 'ai':
-      case 'sketch':
-        return 'design_asset';
-      default:
-        return '3d_asset';
+    const lowerName = filename.toLowerCase();
+    
+    // After Effects Projects
+    if (extension === 'aep' || extension === 'aet' || extension === 'aepx') {
+      return 'afx_project';
     }
+    
+    // 3D Asset files
+    if (['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend', 'ma', 'mb'].includes(extension || '')) {
+      return '3d_asset';
+    }
+    
+    // Design asset files (images, fonts, design files)
+    if (['png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'tiff', 'tga', 'bmp', 'ttf', 'otf', 'woff', 'woff2', 'eot', 'sketch'].includes(extension || '')) {
+      return 'design_asset';
+    }
+    
+    // Project Archives (ZIP files)
+    if (extension === 'zip') {
+      if (lowerName.includes('after') || lowerName.includes('afx') || lowerName.includes('ae_')) {
+        return 'afx_project';
+      }
+      if (lowerName.includes('maya') || lowerName.includes('.ma') || lowerName.includes('.mb')) {
+        return 'maya_project';
+      }
+      if (lowerName.includes('unreal') || lowerName.includes('ue4') || lowerName.includes('ue5')) {
+        return 'unreal_project';
+      }
+      // Default ZIP files to Maya project
+      return 'maya_project';
+    }
+    
+    // Maya project files
+    if (['ma', 'mb'].includes(extension || '')) {
+      return 'maya_project';
+    }
+    
+    // Unreal project files
+    if (['uproject', 'uasset'].includes(extension || '')) {
+      return 'unreal_project';
+    }
+    
+    // Default to 3D asset for unknown files
+    return '3d_asset';
   };
 
   const updateFileConfig = (index: number, updates: Partial<FileWithConfig>) => {
