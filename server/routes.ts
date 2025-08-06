@@ -570,6 +570,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Thumbnail proxy endpoint
+  app.get("/api/thumbnail/:id", requireAuth, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const asset = await storage.getAsset(id);
+      
+      if (!asset) {
+        return res.status(400).json({ error: "Asset not found" });
+      }
+      
+      if (!asset.thumbnailUrl) {
+        return res.status(400).json({ error: "No thumbnail available" });
+      }
+      
+      // If it's a local thumbnail, serve it directly
+      if (asset.thumbnailUrl.startsWith('/thumbnails/')) {
+        const thumbnailPath = path.join(process.cwd(), 'public', asset.thumbnailUrl);
+        if (fs.existsSync(thumbnailPath)) {
+          return res.sendFile(thumbnailPath);
+        }
+      }
+      
+      // If it's an image-thumbnail endpoint, redirect to it
+      if (asset.thumbnailUrl.includes('/image-thumbnail')) {
+        return res.redirect(asset.thumbnailUrl);
+      }
+      
+      return res.status(400).json({ error: "Invalid thumbnail URL" });
+      
+    } catch (error) {
+      console.error('Thumbnail proxy error:', error);
+      res.status(500).json({ error: "Failed to serve thumbnail" });
+    }
+  });
+
   // Custom thumbnail upload endpoints
   app.post("/api/models/:id/thumbnail", requireAuth, upload.single('thumbnail'), async (req: any, res) => {
     try {
@@ -1665,11 +1700,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else if (assetType && assetType !== 'all') {
         assets = await storage.getAssetsByType(assetType as string);
       } else {
-        // Get cached assets for better performance
-        assets = await CacheService.getCachedAssets();
-        
-        // Warm up related caches in background for better performance
-        CacheService.warmCaches().catch(err => console.log('Cache warming failed:', err));
+        // Get all assets directly (bypass cache for now to fix serialization issues)
+        assets = await storage.getAssetsByFolder(null);
       }
 
       console.log(`Returning ${assets.length} assets`);
@@ -2034,7 +2066,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         googleFileId: googleFile.id,
         googleFolderId: googleFile.modelFolderId, // Store the asset folder ID
         folderId: folderId ? parseInt(folderId) : null,
-        size: googleFile.size || req.file.size || 0,
+        size: parseInt(googleFile.size) || req.file.size || 0,
         mimeType: req.file.mimetype,
         assetType: assetTypeInfo.assetType,
         uploadedBy: req.user.id,
