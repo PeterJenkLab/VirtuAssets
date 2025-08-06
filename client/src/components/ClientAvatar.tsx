@@ -22,46 +22,64 @@ export function ClientAvatar({
   className = '',
   clientId
 }: ClientAvatarProps) {
+  console.log(`ClientAvatar rendering for: name="${name}", logoUrl="${logoUrl}", clientId=${clientId}, color="${color}"`);
+  
   // Get initials from name (first letter of each word, max 2 letters)
   const getInitials = (name: string) => {
     if (!name || typeof name !== 'string') {
+      console.log('ClientAvatar: Invalid name, using fallback "CL"');
       return 'CL'; // Default fallback
     }
-    return name
+    const initials = name
       .split(' ')
       .map(word => word && word.charAt(0) ? word.charAt(0).toUpperCase() : '')
       .filter(char => char.length > 0)
       .slice(0, 2)
       .join('') || 'CL';
+    console.log(`ClientAvatar: Generated initials "${initials}" from name "${name}"`);
+    return initials;
   };
 
-  if (logoUrl) {
-    // If we have a clientId, use our proxy endpoint for better reliability
+  // Always render the fallback initials as the base
+  const initials = getInitials(name);
+  const backgroundColor = color || '#3b82f6';
+  
+  console.log(`ClientAvatar: Will render initials "${initials}" with color ${backgroundColor}`);
+
+  if (logoUrl && logoUrl.trim()) {
+    // If we have a logoUrl, try to load the image over the initials
     const imageSrc = clientId ? `/api/client/${clientId}/logo` : logoUrl;
-    console.log(`ClientAvatar for ${name}: clientId=${clientId}, logoUrl=${logoUrl}, imageSrc=${imageSrc}`);
+    console.log(`ClientAvatar: Attempting to load logo for ${name}: ${imageSrc}`);
     
     return (
-      <img
-        src={imageSrc}
-        alt={`${name} logo`}
-        className={`${sizeClasses[size]} rounded-lg object-cover ${className}`}
-        onError={(e) => {
-          console.warn(`Failed to load logo for ${name}:`, imageSrc);
-          console.warn('Logo URL in database:', logoUrl);
-          // Hide the image on error so it falls back to initials
-          (e.target as HTMLImageElement).style.display = 'none';
-        }}
-        onLoad={() => {
-          console.log(`Successfully loaded logo for ${name}:`, imageSrc);
-        }}
-      />
+      <div 
+        className={`${sizeClasses[size]} rounded-lg flex items-center justify-center font-semibold text-white relative ${className}`}
+        style={{ backgroundColor }}
+      >
+        {/* Always show initials first */}
+        <span className="z-10">{initials}</span>
+        {/* Logo image overlay - will hide initials when loaded */}
+        <img
+          src={imageSrc}
+          alt={`${name} logo`}
+          className="absolute inset-0 w-full h-full rounded-lg object-cover"
+          onError={(e) => {
+            console.error(`Failed to load logo for ${name}:`, imageSrc);
+            console.error('Logo URL in database:', logoUrl);
+            // Remove the image on error, showing initials underneath
+            (e.target as HTMLImageElement).remove();
+          }}
+          onLoad={() => {
+            console.log(`Successfully loaded logo for ${name}:`, imageSrc);
+          }}
+        />
+      </div>
     );
   }
 
-  // Fallback to colored avatar with initials
-  const initials = getInitials(name);
-  const backgroundColor = color || '#3b82f6';
-
+  // Fallback to colored avatar with initials (when no logoUrl)
+  console.log(`ClientAvatar: No logo URL, rendering fallback initials for ${name}`);
+  
   return (
     <div
       className={`${sizeClasses[size]} rounded-lg flex items-center justify-center font-semibold text-white ${className}`}
