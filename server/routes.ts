@@ -1600,7 +1600,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Use new hierarchical folder structure
       const { NewGoogleDriveStructureService } = await import('./services/newGoogleDriveStructure');
-      const newDriveService = new NewGoogleDriveStructureService();
+      const newDriveService = new NewGoogleDriveStructureService(req.session.accessToken);
       
       // Create the hierarchical folder structure (Client -> Date -> Category -> Asset)
       const assetFolderId = await newDriveService.ensureAssetFolderStructure(
