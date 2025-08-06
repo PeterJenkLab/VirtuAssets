@@ -220,4 +220,32 @@ export class ClientService {
       throw new Error(`Failed to get clients: ${error?.message || 'Unknown error'}`);
     }
   }
+
+  /**
+   * Upload client logo and update client record
+   */
+  async uploadClientLogo(clientId: number, logoFile: any): Promise<string> {
+    try {
+      const client = await this.storage.getClient(clientId);
+      if (!client) {
+        throw new Error('Client not found');
+      }
+
+      // Upload logo to Google Drive via drive service
+      const logoUrl = await this.driveService.uploadClientLogo(
+        clientId, 
+        logoFile.buffer, 
+        logoFile.originalname
+      );
+
+      // Update client record with new logo URL
+      await this.storage.updateClient(clientId, { logoUrl });
+
+      console.log(`Updated logo for client ${clientId}: ${logoUrl}`);
+      return logoUrl;
+    } catch (error: any) {
+      console.error('Failed to upload client logo:', error);
+      throw new Error(`Failed to upload logo: ${error?.message || 'Unknown error'}`);
+    }
+  }
 }

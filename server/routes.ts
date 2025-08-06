@@ -1271,6 +1271,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Client logo upload endpoint
+  app.post("/api/clients/:id/logo", requireAuth, upload.single('logo'), async (req: any, res) => {
+    try {
+      const clientId = parseInt(req.params.id);
+      const logoFile = req.file;
+      
+      if (!logoFile) {
+        return res.status(400).json({ error: "No logo file provided" });
+      }
+
+      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
+      const clientService = new ClientService(storage, driveService);
+      
+      // Upload logo to client's Google Drive folder
+      const logoUrl = await clientService.uploadClientLogo(clientId, logoFile);
+      
+      res.json({ 
+        success: true, 
+        logoUrl,
+        message: "Logo updated successfully" 
+      });
+    } catch (error) {
+      console.error("Failed to upload client logo:", error);
+      res.status(500).json({ error: "Failed to upload logo" });
+    }
+  });
+
   // Assets API Routes (supports all asset types)
   app.get("/api/assets", requireAuth, async (req: any, res) => {
     try {

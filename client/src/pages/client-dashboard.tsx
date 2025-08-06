@@ -12,13 +12,16 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useForm } from "react-hook-form";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Grid, List, ArrowLeft, Filter, X, Upload, Edit } from "lucide-react";
+import { Grid, List, ArrowLeft, Filter, X, Upload, Edit, MoreHorizontal, Trash2, Settings, Calendar, BarChart3, FolderOpen, Building } from "lucide-react";
 import { Link } from "wouter";
-import type { Model, Folder, Asset, Client } from "@shared/schema";
+import type { Model, Asset, Client } from "@shared/schema";
 
 export default function ClientDashboard() {
   const [match, params] = useRoute("/client/:clientId");
@@ -401,15 +404,40 @@ export default function ClientDashboard() {
                   <Upload className="w-3 h-3 mr-1" />
                   {uploadingLogo ? 'Uploading...' : 'Update Logo'}
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowEditDialog(true)}
-                  className="h-6 px-2 text-xs"
-                >
-                  <Edit className="w-3 h-3 mr-1" />
-                  Edit Client
-                </Button>
+                {/* 3-dot menu for client operations */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm" className="h-6 w-6 p-0">
+                      <MoreHorizontal className="h-3 w-3" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>Client Actions</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => setShowEditDialog(true)}>
+                      <Edit className="mr-2 h-4 w-4" />
+                      Edit Details
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={triggerLogoUpload}>
+                      <Upload className="mr-2 h-4 w-4" />
+                      Update Logo
+                    </DropdownMenuItem>
+                    <DropdownMenuItem 
+                      onClick={() => currentClient?.googleFolderId && 
+                        window.open(`https://drive.google.com/drive/folders/${currentClient.googleFolderId}`, '_blank')
+                      }
+                      disabled={!currentClient?.googleFolderId}
+                    >
+                      <FolderOpen className="mr-2 h-4 w-4" />
+                      Open Drive Folder
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem>
+                      <Settings className="mr-2 h-4 w-4" />
+                      Client Settings
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
           </div>
@@ -474,6 +502,78 @@ export default function ClientDashboard() {
             </p>
           </div>
         )}
+
+        {/* Client Stats Cards */}
+        <div className="px-6 py-4 border-b">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+            {/* Total Assets Card */}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Assets</CardTitle>
+                <Building className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{allItems.length}</div>
+                <p className="text-xs text-muted-foreground">
+                  All asset types
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* Recent Assets Card */}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Recent Assets</CardTitle>
+                <Calendar className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {allItems.filter(item => {
+                    const itemDate = new Date(item.createdAt || 0);
+                    const thirtyDaysAgo = new Date();
+                    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+                    return itemDate > thirtyDaysAgo;
+                  }).length}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Last 30 days
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* Asset Types Card */}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Asset Types</CardTitle>
+                <BarChart3 className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {new Set(allItems.map(item => item.assetType)).size}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Different categories
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* Storage Card */}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Google Drive</CardTitle>
+                <FolderOpen className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {currentClient.googleFolderId ? '✓' : '—'}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {currentClient.googleFolderId ? 'Folder synced' : 'Not synced'}
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
 
         {/* Organized Content Sections */}
         <div className="flex-1 overflow-y-auto">

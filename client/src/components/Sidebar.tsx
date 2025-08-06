@@ -423,30 +423,38 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
               
               {/* Individual Clients */}
               {clients.map((client) => {
-                const clientAssetCount = allItems.filter(item => item.clientId === client.id).length;
+                // Improved asset counting - include both new assets and legacy models
+                const clientAssets = allItems.filter(item => item.clientId === client.id);
+                const clientAssetCount = clientAssets.length;
                 
                 return (
                   <button
                     key={client.id}
                     onClick={() => navigate(`/client/${client.id}`)}
-                    className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition-colors ${
+                    className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition-colors group ${
                       currentClientId === client.id
                         ? 'bg-white/20 text-white' 
                         : 'text-white/80 hover:bg-white/10 hover:text-white'
                     }`}
                   >
-                    <div className="flex items-center">
+                    <div className="flex items-center min-w-0 flex-1">
                       {client.logoUrl ? (
-                        <div className="w-6 h-6 rounded mr-3 bg-white flex items-center justify-center p-1">
+                        <div className="w-6 h-6 rounded mr-3 bg-white/90 flex items-center justify-center p-1 flex-shrink-0">
                           <img 
                             src={client.logoUrl} 
                             alt={client.name}
                             className="max-w-full max-h-full object-contain"
+                            onError={(e) => {
+                              // Fallback to colored initial if image fails
+                              e.currentTarget.style.display = 'none';
+                              e.currentTarget.parentElement!.style.backgroundColor = client.color || '#3b82f6';
+                              e.currentTarget.parentElement!.innerHTML = `<span class="text-white text-xs font-bold">${client.name.charAt(0).toUpperCase()}</span>`;
+                            }}
                           />
                         </div>
                       ) : (
                         <div 
-                          className="w-6 h-6 rounded mr-3 flex items-center justify-center text-xs font-bold text-white" 
+                          className="w-6 h-6 rounded mr-3 flex items-center justify-center text-xs font-bold text-white flex-shrink-0" 
                           style={{ backgroundColor: client.color || '#3b82f6' }}
                         >
                           {client.name.charAt(0).toUpperCase()}
@@ -454,11 +462,18 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
                       )}
                       <span className="truncate">{client.name}</span>
                     </div>
-                    {clientAssetCount > 0 && (
-                      <Badge variant="secondary" className="bg-white/20 text-white text-xs">
-                        {clientAssetCount}
-                      </Badge>
-                    )}
+                    <div className="flex items-center space-x-1 flex-shrink-0">
+                      {clientAssetCount > 0 && (
+                        <Badge variant="secondary" className="bg-white/20 text-white text-xs">
+                          {clientAssetCount}
+                        </Badge>
+                      )}
+                      {/* Small visual indicator for synced/managed clients */}
+                      {client.googleFolderId && (
+                        <div className="w-2 h-2 bg-green-400 rounded-full opacity-70 group-hover:opacity-100" 
+                             title="Synced with Google Drive" />
+                      )}
+                    </div>
                   </button>
                 );
               })}
