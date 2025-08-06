@@ -44,7 +44,10 @@ export class SimplePngThumbnailGenerator {
         
         // Upload thumbnail to Google Drive if access token provided
         if (accessToken) {
-          await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken);
+          const googleDriveUrl = await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken, assetFolderId);
+          if (googleDriveUrl) {
+            return googleDriveUrl; // Return Google Drive URL instead of local path
+          }
         }
         
         return thumbnailPath;
@@ -55,7 +58,10 @@ export class SimplePngThumbnailGenerator {
         
         // Upload thumbnail to Google Drive if access token provided
         if (accessToken) {
-          await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken);
+          const googleDriveUrl = await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken, assetFolderId);
+          if (googleDriveUrl) {
+            return googleDriveUrl; // Return Google Drive URL instead of local path
+          }
         }
         
         return thumbnailPath;
