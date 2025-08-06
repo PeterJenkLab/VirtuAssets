@@ -32,7 +32,7 @@ export const folders = pgTable("folders", {
   path: text("path").notNull(),
   folderType: text("folder_type").notNull().default("general"), // 'client_root', 'date', 'category', 'asset', 'general'
   dateFolder: text("date_folder"), // For date folders: format "YYYY-MM" (e.g., "2025-01")
-  categoryType: text("category_type"), // For category folders: '3d_assets', '3d_projects', 'afx_projects', 'design_assets'
+  categoryType: text("category_type"), // For category folders: '3d_assets', 'maya_projects', 'unreal_projects', 'afx_projects', 'design_assets'
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -46,7 +46,7 @@ export const assets = pgTable("assets", {
   clientId: integer("client_id").references(() => clients.id),
   size: integer("size").notNull(),
   mimeType: text("mime_type").notNull(),
-  assetType: text("asset_type").notNull(), // '3d_asset', 'design_asset', '3d_project', 'afx_project'
+  assetType: text("asset_type").notNull(), // '3d_asset', 'design_asset', 'maya_project', 'unreal_project', 'afx_project'
   thumbnailUrl: text("thumbnail_url"),
   uploadedBy: integer("uploaded_by").references(() => users.id),
   tags: text("tags").array(),

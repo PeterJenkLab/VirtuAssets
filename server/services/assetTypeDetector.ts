@@ -1,5 +1,5 @@
 export interface AssetTypeInfo {
-  assetType: '3d_asset' | 'design_asset' | 'maya_project' | 'unreal_project';
+  assetType: '3d_asset' | 'design_asset' | 'maya_project' | 'unreal_project' | 'afx_project';
   category: string;
   subCategory?: string;
 }
@@ -49,7 +49,7 @@ export function detectAssetType(filename: string, mimeType: string): AssetTypeIn
     // Maya project files
     if (lowerName.includes('maya') || lowerName.includes('.ma') || lowerName.includes('.mb')) {
       return {
-        assetType: '3d_project',
+        assetType: 'maya_project',
         category: 'project',
         subCategory: 'maya'
       };
@@ -58,15 +58,15 @@ export function detectAssetType(filename: string, mimeType: string): AssetTypeIn
     // Unreal project files
     if (lowerName.includes('unreal') || lowerName.includes('ue4') || lowerName.includes('ue5')) {
       return {
-        assetType: '3d_project',
+        assetType: 'unreal_project',
         category: 'project', 
         subCategory: 'unreal'
       };
     }
     
-    // Generic zip files default to 3d project
+    // Generic zip files default to Maya project
     return {
-      assetType: '3d_project',
+      assetType: 'maya_project',
       category: 'project',
       subCategory: 'unknown'
     };
@@ -75,7 +75,7 @@ export function detectAssetType(filename: string, mimeType: string): AssetTypeIn
   // Default to 3d asset for unknown files
   return {
     assetType: '3d_asset',
-    category: 'model',
+    category: 'unknown',
     subCategory: 'unknown'
   };
 }

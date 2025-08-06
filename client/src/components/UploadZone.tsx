@@ -24,9 +24,13 @@ const ASSET_TAGS = {
     "texture", "ui", "icon", "logo", "concept", "illustration", 
     "pattern", "material", "background", "mockup", "branding", "graphics", "font"
   ],
-  "3d_projects": [
-    "maya", "unreal", "scene", "animation", "rigging", "lighting",
-    "environment", "character", "vfx", "game", "architectural", "product"
+  "maya_projects": [
+    "scene", "animation", "rigging", "lighting", "character",
+    "environment", "archviz", "product", "modeling", "simulation"
+  ],
+  "unreal_projects": [
+    "game", "blueprint", "environment", "vfx", "character", 
+    "archviz", "lighting", "materials", "level", "cinematic"
   ],
   "afx_projects": [
     "motion", "title", "lower-third", "transition", "effect", "composition",
@@ -120,12 +124,12 @@ const getAssetTypeFromFilename = (filename: string): string => {
       return 'afx_project';
     }
     if (lowerName.includes('maya') || lowerName.includes('.ma') || lowerName.includes('.mb')) {
-      return '3d_project';
+      return 'maya_project';
     }
     if (lowerName.includes('unreal') || lowerName.includes('ue4') || lowerName.includes('ue5')) {
-      return '3d_project';
+      return 'unreal_project';
     }
-    return '3d_project'; // Default zip to 3d_project
+    return 'maya_project'; // Default zip to maya_project
   }
   
   return '3d_asset'; // Default fallback
@@ -346,12 +350,12 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any, o
         }
       }
       
-    } else if (assetType === '3d_project' && (model.filename.toLowerCase().includes('maya') || model.filename.toLowerCase().includes('.ma') || model.filename.toLowerCase().includes('.mb'))) {
+    } else if (assetType === 'maya_project') {
       // For Maya projects, show Maya icon
       dataURL = createIconThumbnail('maya', model.filename);
       console.log('Generated Maya project thumbnail');
       
-    } else if (assetType === '3d_project' && (model.filename.toLowerCase().includes('unreal') || model.filename.toLowerCase().includes('ue4') || model.filename.toLowerCase().includes('ue5'))) {
+    } else if (assetType === 'unreal_project') {
       // For Unreal projects, show Unreal icon
       dataURL = createIconThumbnail('unreal', model.filename);
       console.log('Generated Unreal project thumbnail');
@@ -361,8 +365,8 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any, o
       dataURL = createIconThumbnail('after_effects', model.filename);
       console.log('Generated After Effects project thumbnail');
       
-    } else if (assetType === '3d_project' || assetType === 'design_asset') {
-      // For other projects or design files, show generic project icon
+    } else if (assetType === 'design_asset') {
+      // For design files, show generic project icon
       dataURL = createIconThumbnail('project', model.filename);
       console.log('Generated generic project thumbnail');
       

@@ -59,17 +59,29 @@ const ASSET_TYPES = [
     ]
   },
   { 
-    value: '3d_project', 
-    label: '3D Project',
+    value: 'maya_project', 
+    label: 'Maya Project',
     subcategories: [
       { tag: 'character', label: 'Character Rigs & Animation' },
       { tag: 'environment', label: 'Environment Scenes' },
-      { tag: 'motion', label: 'Motion Graphics' },
-      { tag: 'vfx', label: 'VFX & Simulations' },
+      { tag: 'scene', label: 'Maya Scenes' },
+      { tag: 'rigging', label: 'Rigging & Animation' },
+      { tag: 'lighting', label: 'Lighting Setups' },
       { tag: 'archviz', label: 'Architectural Viz' },
+      { tag: 'product', label: 'Product Visualization' }
+    ]
+  },
+  { 
+    value: 'unreal_project', 
+    label: 'Unreal Project',
+    subcategories: [
       { tag: 'game', label: 'Game Levels' },
-      { tag: 'architectural', label: 'Architectural' },
-      { tag: 'blueprint', label: 'Blueprints' }
+      { tag: 'environment', label: 'Environment Scenes' },
+      { tag: 'blueprint', label: 'Blueprints' },
+      { tag: 'vfx', label: 'VFX & Simulations' },
+      { tag: 'character', label: 'Character Systems' },
+      { tag: 'archviz', label: 'Architectural Viz' },
+      { tag: 'lighting', label: 'Lighting & Materials' }
     ]
   },
   { 

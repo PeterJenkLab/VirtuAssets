@@ -88,24 +88,27 @@ const assetTypeItems = [
   { 
     icon: FileCode, 
     label: "Maya Projects", 
-    assetType: "3d_project",
+    assetType: "maya_project",
     subcategories: [
       { icon: Users, label: "Character Rigs & Animation", tag: "character" },
       { icon: TreePine, label: "Environment Scenes", tag: "environment" },
-      { icon: Zap, label: "Motion Graphics", tag: "motion" },
-      { icon: Target, label: "VFX & Simulations", tag: "vfx" },
-      { icon: Building, label: "Architectural Viz", tag: "archviz" }
+      { icon: Zap, label: "Rigging & Animation", tag: "rigging" },
+      { icon: Target, label: "Lighting Setups", tag: "lighting" },
+      { icon: Building, label: "Architectural Viz", tag: "archviz" },
+      { icon: Briefcase, label: "Product Visualization", tag: "product" }
     ]
   },
   { 
     icon: Layers, 
     label: "Unreal Projects", 
-    assetType: "3d_project",
+    assetType: "unreal_project",
     subcategories: [
       { icon: Gamepad2, label: "Game Levels", tag: "game" },
-      { icon: Building, label: "Architectural", tag: "architectural" },
-      { icon: TreePine, label: "Landscapes", tag: "environment" },
-      { icon: Target, label: "Blueprints", tag: "blueprint" }
+      { icon: Building, label: "Architectural Viz", tag: "archviz" },
+      { icon: TreePine, label: "Environment Scenes", tag: "environment" },
+      { icon: Target, label: "Blueprints", tag: "blueprint" },
+      { icon: Sparkles, label: "VFX & Simulations", tag: "vfx" },
+      { icon: Zap, label: "Lighting & Materials", tag: "lighting" }
     ]
   },
   { 

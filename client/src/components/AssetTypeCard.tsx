@@ -241,31 +241,21 @@ export function AssetTypeCard({ asset, viewMode, onClick, onTagClick }: AssetTyp
       );
     }
     
-    // Handle project files based on filename or asset type
-    if (assetType === '3d_project' || assetType === 'maya_project') {
-      if (filename.toLowerCase().includes('maya') || ['ma', 'mb'].includes(extension)) {
-        return (
-          <div className="flex flex-col items-center">
-            <img src={mayaIcon} alt="Maya" className="w-16 h-16" />
-            <span className="text-xs text-gray-600 dark:text-gray-400 mt-2">Maya</span>
-          </div>
-        );
-      }
-      
-      if (filename.toLowerCase().includes('unreal') || filename.toLowerCase().includes('ue4') || filename.toLowerCase().includes('ue5')) {
-        return (
-          <div className="flex flex-col items-center">
-            <img src={unrealIcon} alt="Unreal" className="w-16 h-16" />
-            <span className="text-xs text-gray-600 dark:text-gray-400 mt-2">Unreal</span>
-          </div>
-        );
-      }
-      
-      // Default 3D project icon (could be Maya or Unreal)
+    // Handle project files based on asset type
+    if (assetType === 'maya_project') {
       return (
         <div className="flex flex-col items-center">
-          <FolderOpen className="w-16 h-16 text-gray-500 dark:text-gray-400" />
-          <span className="text-xs text-gray-500 mt-2">3D Project</span>
+          <img src={mayaIcon} alt="Maya Project" className="w-16 h-16" />
+          <span className="text-xs text-gray-600 dark:text-gray-400 mt-2">Maya Project</span>
+        </div>
+      );
+    }
+    
+    if (assetType === 'unreal_project') {
+      return (
+        <div className="flex flex-col items-center">
+          <img src={unrealIcon} alt="Unreal Project" className="w-16 h-16" />
+          <span className="text-xs text-gray-600 dark:text-gray-400 mt-2">Unreal Project</span>
         </div>
       );
     }
@@ -312,8 +302,10 @@ export function AssetTypeCard({ asset, viewMode, onClick, onTagClick }: AssetTyp
           return { text: '3D', className: 'bg-blue-500 text-white' };
         case 'design_asset':
           return { text: 'Design', className: 'bg-green-500 text-white' };
-        case '3d_project':
-          return { text: 'Project', className: 'bg-purple-500 text-white' };
+        case 'maya_project':
+          return { text: 'Maya', className: 'bg-blue-500 text-white' };
+        case 'unreal_project':
+          return { text: 'Unreal', className: 'bg-gray-800 text-white' };
         case 'afx_project':
           return { text: 'AE', className: 'bg-red-500 text-white' };
         default:
