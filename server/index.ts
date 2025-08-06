@@ -81,6 +81,16 @@ app.use((req, res, next) => {
         const initService = new InitializationService(storage);
         
         await initService.initialize();
+        
+        // Start background thumbnail service
+        const BackgroundThumbnailService = await import('./services/backgroundThumbnailService');
+        const thumbnailService = BackgroundThumbnailService.default.getInstance();
+        thumbnailService.start();
+        
+        // Preload performance caches
+        const { CacheService } = await import('./services/cacheService');
+        await CacheService.preloadCaches();
+        
         log('✅ Application initialization completed');
       } catch (error) {
         console.error('❌ Application initialization failed:', error);

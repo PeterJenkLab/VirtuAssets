@@ -1390,6 +1390,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get cache and performance statistics endpoint
+  app.get("/api/cache/stats", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const stats = CacheService.getCacheStats();
+      
+      // Add thumbnail service status if available
+      let thumbnailStatus = null;
+      try {
+        const BackgroundThumbnailService = (await import('./services/backgroundThumbnailService')).default;
+        const thumbnailService = BackgroundThumbnailService.getInstance();
+        thumbnailStatus = thumbnailService.getQueueStatus();
+      } catch (error) {
+        // Thumbnail service not available
+      }
+      
+      res.json({
+        cache: stats,
+        thumbnails: thumbnailStatus,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Failed to get cache stats:", error);
+      res.status(500).json({ error: "Failed to get cache statistics" });
+    }
+  });
+
 
 
 
@@ -1498,6 +1524,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         // Get cached assets for better performance
         assets = await CacheService.getCachedAssets();
+        
+        // Warm up related caches in background for better performance
+        CacheService.warmCaches().catch(err => console.log('Cache warming failed:', err));
       }
 
       console.log(`Returning ${assets.length} assets`);
@@ -1566,6 +1595,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Sync models with Google Drive
   app.post("/api/models/sync", requireAuth, async (req: any, res) => {
     try {
+      console.log('🔄 Manual sync initiated by user');
       const session = req.session;
       if (!session?.accessToken) {
         return res.status(401).json({ error: "No access token available" });
@@ -1574,13 +1604,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { syncUserDrive } = await import('./services/driveSync');
       const result = await syncUserDrive(session.accessToken);
       
+      // Invalidate all caches after sync
+      await CacheService.invalidateAllCache();
+      
+      // Preload fresh cache data for better performance
+      await CacheService.preloadCaches();
+      
+      // Start background thumbnail generation for new assets
+      try {
+        const BackgroundThumbnailService = (await import('./services/backgroundThumbnailService')).default;
+        const thumbnailService = BackgroundThumbnailService.getInstance();
+        thumbnailService.processAllAssets();
+      } catch (thumbError) {
+        console.error('Background thumbnail processing failed:', thumbError);
+      }
+      
+      console.log('✅ Manual sync completed successfully');
+      
       res.json({
         success: true,
         message: `Sync complete: ${result.added} added, ${result.removed} removed, ${result.updated} updated`,
         ...result
       });
     } catch (error) {
-      console.error("Drive sync error:", error);
+      console.error("❌ Drive sync error:", error);
       res.status(500).json({ error: "Failed to sync with Google Drive" });
     }
   });

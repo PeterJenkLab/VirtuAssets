@@ -45,14 +45,8 @@ export default function Dashboard() {
     },
   });
 
-  // Auto-sync on component mount (only once)
-  useEffect(() => {
-    if (!hasAutoSynced && !autoSyncMutation.isPending) {
-      console.log('Performing auto-sync on dashboard load...');
-      autoSyncMutation.mutate();
-      setHasAutoSynced(true);
-    }
-  }, [hasAutoSynced, autoSyncMutation]);
+  // Remove auto-sync on dashboard load - only sync on login and manual clicks
+  // Auto-sync has been moved to login process for better performance
 
   // Fetch data
   const { data: folders = [], isLoading: foldersLoading } = useQuery<Folder[]>({

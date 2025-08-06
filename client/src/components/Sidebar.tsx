@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import type { Model, Client } from "@shared/schema";
 import { ClientAvatar } from "./ClientAvatar";
+import { PerformanceIndicator } from "./PerformanceIndicator";
 
 const navigationItems = [
   { icon: Home, label: "All Assets", active: true, href: "/dashboard" },
@@ -559,6 +560,14 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
               </div>
             </div>
           )}
+          
+          {/* Performance Indicator */}
+          <div className="mt-auto pt-4 border-t border-slate-300 dark:border-slate-600">
+            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+              <span>Asset Library v2.0</span>
+              <PerformanceIndicator />
+            </div>
+          </div>
         </div>
       </div>
     </aside>

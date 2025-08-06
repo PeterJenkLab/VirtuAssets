@@ -6,14 +6,39 @@ import type { Asset, Client, Folder } from "@shared/schema";
  */
 export class CacheService {
   private static readonly CACHE_EXPIRY_HOURS = 2; // Cache expires after 2 hours
+  private static readonly SHORT_CACHE_MINUTES = 10; // For frequently updated data
+  
+  // Performance metrics
+  private static cacheHits: { [key: string]: number } = {};
+  private static cacheMisses: { [key: string]: number } = {};
   
   /**
    * Get cache expiry timestamp
    */
-  private static getCacheExpiry(): Date {
+  private static getCacheExpiry(hours: number = this.CACHE_EXPIRY_HOURS): Date {
     const expiry = new Date();
-    expiry.setHours(expiry.getHours() + this.CACHE_EXPIRY_HOURS);
+    expiry.setHours(expiry.getHours() + hours);
     return expiry;
+  }
+
+  /**
+   * Get short cache expiry for frequently updated data
+   */
+  private static getShortCacheExpiry(): Date {
+    const expiry = new Date();
+    expiry.setMinutes(expiry.getMinutes() + this.SHORT_CACHE_MINUTES);
+    return expiry;
+  }
+
+  /**
+   * Record cache hit/miss for performance metrics
+   */
+  private static recordCacheAccess(key: string, hit: boolean) {
+    if (hit) {
+      this.cacheHits[key] = (this.cacheHits[key] || 0) + 1;
+    } else {
+      this.cacheMisses[key] = (this.cacheMisses[key] || 0) + 1;
+    }
   }
 
   /**
@@ -42,13 +67,16 @@ export class CacheService {
       const cached = await storage.getCacheEntry('all_assets');
       
       if (cached && (!cached.expiresAt || cached.expiresAt > new Date())) {
+        this.recordCacheAccess('all_assets', true);
         return JSON.parse(cached.cacheData);
       }
       
+      this.recordCacheAccess('all_assets', false);
       // Cache expired or doesn't exist, refresh it
       return await this.cacheAssets();
     } catch (error) {
       console.error('Failed to get cached assets:', error);
+      this.recordCacheAccess('all_assets', false);
       return await storage.getAssetsByFolder(null);
     }
   }
@@ -199,15 +227,82 @@ export class CacheService {
       await storage.deleteCacheEntry('all_clients');
       await storage.deleteCacheEntry('all_folders');
       
-      // Clear client-specific caches
+      // Clear client-specific caches efficiently
       const clients = await storage.getAllClients();
-      for (const client of clients) {
-        await storage.deleteCacheEntry(`client_assets_${client.id}`);
-      }
+      const clearPromises = clients.map(client => 
+        storage.deleteCacheEntry(`client_assets_${client.id}`)
+      );
+      await Promise.all(clearPromises);
       
-      console.log('All cache invalidated');
+      console.log('🗑️ All cache invalidated');
     } catch (error) {
       console.error('Failed to invalidate all cache:', error);
+    }
+  }
+
+  /**
+   * Preload caches with critical data
+   */
+  static async preloadCaches(): Promise<void> {
+    console.log('🚀 Preloading critical cache data...');
+    
+    try {
+      await Promise.all([
+        this.cacheAssets(),
+        this.cacheClients(),
+        this.cacheFolders()
+      ]);
+      console.log('✅ Cache preloading completed');
+    } catch (error) {
+      console.error('❌ Cache preloading failed:', error);
+    }
+  }
+
+  /**
+   * Get cache performance statistics
+   */
+  static getCacheStats() {
+    const stats = {
+      hits: { ...this.cacheHits },
+      misses: { ...this.cacheMisses },
+      totalHits: Object.values(this.cacheHits).reduce((sum, hits) => sum + hits, 0),
+      totalMisses: Object.values(this.cacheMisses).reduce((sum, misses) => sum + misses, 0)
+    };
+
+    const total = stats.totalHits + stats.totalMisses;
+    const hitRate = total > 0 ? (stats.totalHits / total * 100).toFixed(1) : '0.0';
+
+    return {
+      ...stats,
+      hitRate: `${hitRate}%`,
+      total
+    };
+  }
+
+  /**
+   * Intelligent cache warming based on usage patterns
+   */
+  static async warmCaches(): Promise<void> {
+    console.log('🔥 Warming up caches...');
+    
+    try {
+      // Warm up the most frequently accessed data first
+      const clients = await this.getCachedClients();
+      
+      // Cache assets for top 5 most active clients
+      const topClients = clients
+        .filter(client => client.assetCount && client.assetCount > 0)
+        .sort((a, b) => (b.assetCount || 0) - (a.assetCount || 0))
+        .slice(0, 5);
+      
+      if (topClients.length > 0) {
+        await Promise.all(
+          topClients.map(client => this.cacheClientAssets(client.id))
+        );
+        console.log(`✅ Cache warming completed for ${topClients.length} top clients`);
+      }
+    } catch (error) {
+      console.error('❌ Cache warming failed:', error);
     }
   }
 
