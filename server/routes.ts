@@ -2102,36 +2102,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         clientId: finalClientId
       });
       
-      // Skip thumbnail generation for 3D assets - real thumbnails captured from 3D viewer
-      if (assetTypeInfo.assetType === '3d_asset') {
-        console.log(`⏭️ Skipping placeholder thumbnail for 3D asset ${asset.id} - real thumbnail will be captured when viewed`);
-      } else {
-        // Generate thumbnail for non-3D assets only
-        setImmediate(async () => {
-          try {
-            console.log(`🎯 Starting thumbnail generation for ${assetTypeInfo.assetType} asset ${asset.id}`);
-            const { SimplePngThumbnailGenerator } = await import('./services/simplePngThumbnailGenerator');
-            const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
-              asset.id, 
-              asset.filename,
-              req.session.accessToken,
-              assetTypeInfo.assetType,
-              req.file.mimetype,
-              googleFile.modelFolderId
-            );
-            
-            await storage.updateAsset(asset.id, { thumbnailUrl });
-            console.log(`📸 Generated thumbnail for ${assetTypeInfo.assetType} asset ${asset.id}: ${thumbnailUrl}`);
-          } catch (error) {
-            console.error('Failed to generate thumbnail:', error);
-          }
-        });
-      }
+      // Generate thumbnail for ALL assets during upload
+      setImmediate(async () => {
+        try {
+          console.log(`🎯 Starting thumbnail generation for ${assetTypeInfo.assetType} asset ${asset.id}`);
+          const { SimplePngThumbnailGenerator } = await import('./services/simplePngThumbnailGenerator');
+          const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
+            asset.id, 
+            asset.filename,
+            req.session.accessToken,
+            assetTypeInfo.assetType,
+            req.file.mimetype,
+            googleFile.modelFolderId
+          );
+          
+          await storage.updateAsset(asset.id, { thumbnailUrl });
+          console.log(`📸 Generated thumbnail for ${assetTypeInfo.assetType} asset ${asset.id}: ${thumbnailUrl}`);
+        } catch (error) {
+          console.error('Failed to generate thumbnail:', error);
+        }
+      });
       
-      const needsThumbnailCapture = assetTypeInfo.assetType === '3d_asset';
-      console.log(`${assetTypeInfo.assetType} uploaded successfully: ${finalFilename}${needsThumbnailCapture ? ' - 3D thumbnail will be captured when viewed' : ''}`);
+      console.log(`${assetTypeInfo.assetType} uploaded successfully: ${finalFilename} - thumbnail generation started`);
       
-      // Return asset with type info and thumbnail flag
+      // Return asset with type info
       res.json({
         ...asset,
         assetTypeInfo,
