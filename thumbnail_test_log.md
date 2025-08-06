@@ -20,11 +20,17 @@
 5. **Database Update** → Replaces placeholder URL with real Google Drive thumbnail URL
 6. **Display** → Shows authentic 3D model preview
 
+### Fix Applied (Just Now):
+**DISABLED PLACEHOLDER GENERATION** - Modified `BackgroundThumbnailService` to skip thumbnail generation for 3D assets during upload. Now 3D assets will have NO thumbnail until viewed.
+
 ### Test Required:
-- Login to Google OAuth
-- Upload a 3D asset (FBX file)
+- Login to Google OAuth ✅ DONE
+- Upload a 3D asset (FBX file) - should show no thumbnail initially
 - Open the 3D viewer for that asset
-- Verify real thumbnail replaces the placeholder
+- Verify real thumbnail is captured and replaces the blank state
 
 ### Expected Result:
-Real 3D model thumbnails showing actual geometry, materials, and model details instead of generic graphics.
+1. Upload → No thumbnail shown (blank state)
+2. View in 3D → Real model rendered
+3. Auto-capture → Authentic screenshot saved to Google Drive
+4. Refresh → Real thumbnail displays showing actual 3D model

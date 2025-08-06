@@ -146,7 +146,10 @@ class BackgroundThumbnailService {
     try {
       switch (job.assetType) {
         case '3d_asset':
-          thumbnailBuffer = await this.generate3DThumbnail(asset);
+          // Skip immediate thumbnail generation for 3D assets
+          // Real thumbnails will be captured when users view the 3D model
+          console.log(`⏭️ Skipping placeholder thumbnail for 3D asset: ${asset.name} - real thumbnail will be captured on view`);
+          return; // Exit early, no thumbnail needed yet
           break;
         case 'design_asset':
           // For images, use the actual image file as thumbnail
