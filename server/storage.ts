@@ -128,6 +128,10 @@ export class MemStorage implements IStorage {
     return this.clients.get(id);
   }
 
+  async getClientById(id: number): Promise<Client | undefined> {
+    return this.clients.get(id);
+  }
+
   async getAllClients(): Promise<Client[]> {
     return Array.from(this.clients.values());
   }
