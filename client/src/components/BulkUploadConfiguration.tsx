@@ -144,7 +144,7 @@ export default function BulkUploadConfiguration({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[80vh]">
+      <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Upload className="h-5 w-5" />
@@ -152,7 +152,7 @@ export default function BulkUploadConfiguration({
           </DialogTitle>
         </DialogHeader>
         
-        <div className="space-y-4">
+        <div className="flex flex-col space-y-4 flex-1 overflow-hidden">
           {/* Apply to All Section */}
           {fileConfigs.length > 1 && (
             <Card>
@@ -197,9 +197,10 @@ export default function BulkUploadConfiguration({
           )}
 
           {/* Individual File Configuration */}
-          <ScrollArea className="max-h-96">
-            <div className="space-y-4">
-              {fileConfigs.map((config, fileIndex) => (
+          <div className="flex-1 min-h-0">
+            <ScrollArea className="h-full max-h-[50vh]">
+              <div className="space-y-4 pr-4">
+                {fileConfigs.map((config, fileIndex) => (
                 <Card key={fileIndex}>
                   <CardHeader className="pb-3">
                     <CardTitle className="flex items-center gap-2 text-sm">
@@ -312,14 +313,15 @@ export default function BulkUploadConfiguration({
                         </div>
                       )}
                     </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </ScrollArea>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </ScrollArea>
+          </div>
 
           {/* Action Buttons */}
-          <div className="flex justify-between pt-4 border-t">
+          <div className="flex justify-between pt-4 border-t mt-4 flex-shrink-0">
             <Button onClick={onCancel} variant="outline">
               Cancel
             </Button>
