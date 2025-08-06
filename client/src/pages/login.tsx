@@ -43,8 +43,8 @@ export default function Login() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <div className="flex items-center justify-center mb-4">
-            <img src="/assets/logo1_1753431391342.png" alt="VirtuLab" className="h-16 w-auto dark:brightness-0 dark:invert" />
+          <div className="flex items-center justify-center mb-6">
+            <img src="/assets/logo1_1753431391342.png" alt="VirtuLab" className="h-24 w-auto dark:brightness-0 dark:invert" />
           </div>
           <CardTitle className="text-2xl font-bold">Asset Library</CardTitle>
           <CardDescription>
