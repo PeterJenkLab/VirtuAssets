@@ -423,15 +423,15 @@ class BackgroundThumbnailService {
       let iconName = 'Design';
       
       if (extension === 'psd') {
-        iconPath = './public/icons/adobe-photoshop.png';
+        iconPath = 'public/icons/adobe-photoshop.png';
         bgColor = '#001e36'; // Photoshop dark blue
         iconName = 'Photoshop';
       } else if (extension === 'ai') {
-        iconPath = './public/icons/adobe-illustrator.png';
+        iconPath = 'public/icons/adobe-illustrator.png';
         bgColor = '#330000'; // Illustrator dark red
         iconName = 'Illustrator';
       } else if (extension === 'aep') {
-        iconPath = './public/icons/adobe-after-effects.png';
+        iconPath = 'public/icons/adobe-after-effects.png';
         bgColor = '#001122'; // After Effects dark blue
         iconName = 'After Effects';
       } else if (extension === 'sketch') {
@@ -547,19 +547,19 @@ class BackgroundThumbnailService {
         bgColor = '#e0f2fe';
         textColor = '#006064';
         displayName = 'Maya Project';
-        iconPath = './public/icons/maya.png';
+        iconPath = 'public/icons/maya.png';
         break;
       case 'unreal_project':
         bgColor = '#1a1a1a';
         textColor = '#ffffff';
         displayName = 'Unreal Project';
-        iconPath = './public/icons/unreal-engine.png';
+        iconPath = 'public/icons/unreal-engine.png';
         break;
       case 'afx_project':
         bgColor = '#001122';
         textColor = '#ffffff';
         displayName = 'After Effects';
-        iconPath = './public/icons/adobe-after-effects.png';
+        iconPath = 'public/icons/adobe-after-effects.png';
         break;
       default:
         bgColor = '#dbeafe';
