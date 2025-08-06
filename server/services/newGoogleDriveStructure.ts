@@ -312,7 +312,11 @@ export class NewGoogleDriveStructureService {
    * Upload client logo to client root folder
    */
   async uploadClientLogo(clientId: number, logoBuffer: Buffer, filename: string): Promise<string> {
-    const clientFolderId = await this.ensureClientFolderStructure(clientId);
+    const client = await storage.getClient(clientId);
+    if (!client?.googleFolderId) {
+      throw new Error('Client folder not found');
+    }
+    const clientFolderId = client.googleFolderId;
     
     const stream = require('stream').Readable.from(logoBuffer);
     
@@ -331,10 +335,8 @@ export class NewGoogleDriveStructureService {
     // Return the Google Drive sharing URL
     const logoUrl = `https://drive.google.com/uc?export=download&id=${response.data.id}`;
     
-    // Update client with logo URL
-    await storage.updateClient(clientId, {
-      logoUrl
-    });
+    // Return the logo URL (client update handled by caller)
+    // await storage.updateClient(clientId, { logoUrl });
 
     console.log(`Uploaded client logo: ${filename} for client ${clientId}`);
     return logoUrl;

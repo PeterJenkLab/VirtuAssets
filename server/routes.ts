@@ -5,7 +5,7 @@ import { storage } from "./storage";
 import { getAuthUrl, getTokens, getUserInfo } from "./services/googleAuth";
 import { GoogleDriveService } from "./services/googleDrive";
 import { detectAssetType, getAssetCategoryFolder } from "./services/assetTypeDetector";
-import { insertUserSchema, insertFolderSchema, insertModelSchema } from "@shared/schema";
+import { insertUserSchema, insertFolderSchema, insertModelSchema, insertClientSchema } from "@shared/schema";
 import { NewGoogleDriveStructureService } from "./services/newGoogleDriveStructure";
 import { MigrationService } from "./services/migrationService";
 import { InitService } from "./services/initService";
@@ -1283,6 +1283,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Failed to delete client:", error);
       res.status(500).json({ error: "Failed to delete client" });
+    }
+  });
+
+  app.post("/api/clients/:id/sync", requireAuth, async (req: any, res) => {
+    try {
+      const clientId = parseInt(req.params.id);
+      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
+      const clientService = new ClientService(storage, driveService);
+      await clientService.syncClientWithDrive(clientId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Failed to sync client:", error);
+      res.status(500).json({ error: "Failed to sync client" });
+    }
+  });
+
+  app.get("/api/clients/:id/stats", requireAuth, async (req: any, res) => {
+    try {
+      const clientId = parseInt(req.params.id);
+      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
+      const clientService = new ClientService(storage, driveService);
+      const stats = await clientService.getClientStats(clientId);
+      if (!stats) {
+        return res.status(404).json({ error: "Client not found" });
+      }
+      res.json(stats);
+    } catch (error) {
+      console.error("Failed to get client stats:", error);
+      res.status(500).json({ error: "Failed to get client stats" });
     }
   });
 

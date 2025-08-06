@@ -142,6 +142,19 @@ export class MemStorage implements IStorage {
     return client;
   }
 
+  async updateAsset(id: number, updateAsset: Partial<InsertAsset>): Promise<Asset | undefined> {
+    return this.updateModel(id, updateAsset);
+  }
+
+  async updateClient(id: number, updateClient: Partial<InsertClient>): Promise<Client | undefined> {
+    const client = this.clients.get(id);
+    if (!client) return undefined;
+    
+    const updated = { ...client, ...updateClient };
+    this.clients.set(id, updated);
+    return updated;
+  }
+
   async updateClient(id: number, updateClient: Partial<InsertClient>): Promise<Client | undefined> {
     const client = this.clients.get(id);
     if (!client) return undefined;
@@ -153,6 +166,14 @@ export class MemStorage implements IStorage {
 
   async deleteClient(id: number): Promise<void> {
     this.clients.delete(id);
+  }
+
+  async deleteAllClients(): Promise<void> {
+    this.clients.clear();
+  }
+
+  async getDefaultClient(): Promise<Client | undefined> {
+    return Array.from(this.clients.values()).find(client => client.name === 'VirtuAssets');
   }
 
   async deleteAllClients(): Promise<void> {
@@ -291,11 +312,6 @@ export class MemStorage implements IStorage {
     return this.deleteModel(id);
   }
 
-  // Additional asset methods
-  async getAllAssets(): Promise<Asset[]> {
-    return Array.from(this.models.values());
-  }
-
   async getAssetsByFilename(filename: string): Promise<Asset[]> {
     return Array.from(this.models.values()).filter(model => model.filename === filename);
   }
@@ -361,9 +377,8 @@ export class MemStorage implements IStorage {
     this.sessions.delete(id);
   }
 
-  // New client method
   async getDefaultClient(): Promise<Client | undefined> {
-    return Array.from(this.clients.values()).find(client => client.isDefault === true);
+    return Array.from(this.clients.values()).find(client => client.name === 'VirtuAssets');
   }
 
   // Cache methods for performance (in-memory implementation)
