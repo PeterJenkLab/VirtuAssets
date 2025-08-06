@@ -674,40 +674,15 @@ class BackgroundThumbnailService {
       const thumbnailPath = path.join(thumbnailDir, `${asset.id}.png`);
       await fs.writeFile(thumbnailPath, thumbnailBuffer);
       
-      // Upload to Google Drive asset folder if possible
-      let googleThumbnailUrl = null;
-      try {
-        if (asset.modelFolderId) {
-          const { NewGoogleDriveStructureService } = await import('./newGoogleDriveStructure');
-          const driveService = new NewGoogleDriveStructureService();
-          
-          // Upload thumbnail to the asset's Google Drive folder
-          const thumbnailFile = await driveService.uploadThumbnailToAssetFolder(
-            asset.modelFolderId,
-            thumbnailBuffer,
-            `${asset.name}_thumbnail.png`
-          );
-          
-          if (thumbnailFile && thumbnailFile.id) {
-            // Make the thumbnail publicly accessible
-            await driveService.makeFilePublic(thumbnailFile.id);
-            googleThumbnailUrl = `https://drive.google.com/uc?export=download&id=${thumbnailFile.id}`;
-            console.log(`📤 Uploaded thumbnail to Google Drive: ${thumbnailFile.id}`);
-          }
-        }
-      } catch (driveError) {
-        console.warn('Could not upload thumbnail to Google Drive:', driveError);
-      }
+      // Note: Google Drive upload is handled by authenticated routes when user interacts with assets
+      // Background service only generates local thumbnails for performance
       
-      // Update asset with thumbnail URL (use Google Drive if available, local fallback)
+      // Update asset with local thumbnail URL
       await storage.updateAsset(asset.id, {
-        thumbnailUrl: googleThumbnailUrl || `/thumbnails/${asset.id}.png`
+        thumbnailUrl: `/thumbnails/${asset.id}.png`
       });
       
       console.log(`✅ Saved thumbnail for asset ${asset.id} at ${thumbnailPath}`);
-      if (googleThumbnailUrl) {
-        console.log(`✅ Uploaded to Google Drive: ${googleThumbnailUrl}`);
-      }
     } catch (error) {
       console.error(`Failed to save thumbnail for asset ${asset.id}:`, error);
       throw error;
