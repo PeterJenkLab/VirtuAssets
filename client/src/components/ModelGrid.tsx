@@ -1,4 +1,4 @@
-import { ModelCard } from "./ModelCard";
+import { AssetTypeCard } from "./AssetTypeCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Folder, MoreHorizontal } from "lucide-react";
@@ -65,9 +65,9 @@ export function ModelGrid({
 
         {/* Models */}
         {models.map((model) => (
-          <ModelCard
+          <AssetTypeCard
             key={model.id}
-            model={model}
+            asset={model}
             viewMode={viewMode}
             onClick={() => onModelClick(model)}
             onTagClick={onTagClick}

@@ -686,7 +686,20 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     // Set default client to VirtuAssets
     setSelectedClientId(virtuAssetsClient?.id || null);
     
-    const supportedExtensions = ['fbx', 'obj', 'dae', 'gltf', 'glb', 'png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'zip'];
+    // Support additional file types including Maya, Unreal, After Effects
+    const supportedExtensions = [
+      // 3D Assets
+      'fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend',
+      // Maya files
+      'ma', 'mb',
+      // Design Assets
+      'png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'tiff', 'tga', 'bmp',
+      // After Effects
+      'aep', 'aet',
+      // Project archives
+      'zip', 'rar', '7z'
+    ];
+    
     const validFiles = files.filter(file => {
       const extension = file.name.toLowerCase().split('.').pop() || '';
       return supportedExtensions.includes(extension);
@@ -695,7 +708,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     if (validFiles.length === 0) {
       toast({
         title: "Invalid file type",
-        description: "Please select supported file types: 3D assets (FBX, OBJ), images (PNG, JPG), design files (PSD, AI), or project archives (ZIP).",
+        description: "Please select supported file types: 3D assets (FBX, OBJ, Maya), images (PNG, JPG), design files (PSD, AI), After Effects projects (AEP), or project archives (ZIP).",
         variant: "destructive",
       });
       return;
@@ -704,9 +717,23 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     if (validFiles.length !== files.length) {
       toast({
         title: "Some files skipped",
-        description: "Only supported file types were included. Unsupported files were ignored.",
+        description: `${validFiles.length} of ${files.length} files accepted. Only supported file types were included.`,
+        duration: 4000,
       });
     }
+
+    // Show progress modal immediately for better UX
+    const initialProgress = validFiles.map((file, index) => ({
+      id: `${file.name}-${Date.now()}-${index}`,
+      filename: file.name,
+      progress: 0,
+      status: 'pending' as const,
+      file,
+      lastProgressUpdate: Date.now(),
+      showStallMessage: false
+    }));
+    setUploadProgress(initialProgress);
+    setShowUploadModal(true);
 
     // Set pending files, detect asset type, and show tag dialog
     setPendingFiles(validFiles);
@@ -779,13 +806,24 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     
     const extension = files[0].name.toLowerCase().split('.').pop() || '';
     
-    if (['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend', 'ma', 'mb'].includes(extension)) {
+    // 3D Assets
+    if (['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend'].includes(extension)) {
       return "3d_assets";
     }
+    // Maya Projects
+    if (['ma', 'mb'].includes(extension)) {
+      return "3d_project";
+    }
+    // After Effects Projects
+    if (['aep', 'aet'].includes(extension)) {
+      return "after_effects";
+    }
+    // Design Assets
     if (['png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'tiff', 'tga', 'bmp'].includes(extension)) {
       return "design_assets";
     }
-    if (extension === 'zip') {
+    // Project Archives
+    if (['zip', 'rar', '7z'].includes(extension)) {
       return "projects";
     }
     
@@ -1080,12 +1118,35 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
   };
 
   const closeUploadModal = () => {
-    setShowUploadModal(false);
-    setUploadProgress([]);
-    if (stallCheckInterval) {
-      clearInterval(stallCheckInterval);
-      setStallCheckInterval(null);
+    // Only allow closing if all uploads are complete
+    const canClose = uploadProgress.every(item => 
+      item.status === 'completed' || item.status === 'error'
+    );
+    
+    if (canClose) {
+      setShowUploadModal(false);
+      setUploadProgress([]);
+      if (stallCheckInterval) {
+        clearInterval(stallCheckInterval);
+        setStallCheckInterval(null);
+      }
+    } else {
+      toast({
+        title: "Upload in progress",
+        description: "Please wait for all uploads to complete or use 'Upload in Background'.",
+        variant: "default",
+      });
     }
+  };
+
+  const handleBackgroundUpload = () => {
+    // Allow users to continue working while uploads happen in background
+    setShowUploadModal(false);
+    toast({
+      title: "Uploads continuing in background",
+      description: "You can continue working. We'll notify you when uploads complete.",
+      duration: 3000,
+    });
   };
   
   // Cleanup interval on unmount
@@ -1130,7 +1191,11 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
       </div>
 
       {/* Upload Progress Modal */}
-      <Dialog open={showUploadModal} onOpenChange={closeUploadModal}>
+      <Dialog open={showUploadModal} onOpenChange={(open) => {
+        if (!open) {
+          closeUploadModal();
+        }
+      }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <div className="flex items-center justify-between">
@@ -1174,10 +1239,14 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
           </div>
           
           <div className="flex justify-end space-x-3 mt-6">
-            <Button variant="outline" onClick={closeUploadModal}>
-              Cancel
+            <Button 
+              variant="outline" 
+              onClick={closeUploadModal}
+              disabled={uploadProgress.some(item => item.status === 'uploading')}
+            >
+              {uploadProgress.some(item => item.status === 'uploading') ? 'Uploading...' : 'Close'}
             </Button>
-            <Button>
+            <Button onClick={handleBackgroundUpload}>
               Upload in Background
             </Button>
           </div>

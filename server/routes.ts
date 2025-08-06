@@ -472,6 +472,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Custom thumbnail upload endpoints
+  app.post("/api/models/:id/thumbnail", requireAuth, upload.single('thumbnail'), async (req: any, res) => {
+    try {
+      const modelId = parseInt(req.params.id);
+      const thumbnailFile = req.file;
+      
+      if (!thumbnailFile) {
+        return res.status(400).json({ error: "No thumbnail file provided" });
+      }
+
+      const googleDrive = new GoogleDriveService(req.session.accessToken);
+      
+      // Resize thumbnail image if needed
+      const resizedBuffer = await resizeLogoImage(thumbnailFile.buffer);
+      
+      // Upload thumbnail to Google Drive
+      const thumbnailFileUpload = await googleDrive.uploadFile({
+        filename: `custom_thumbnail_model_${modelId}_${Date.now()}_${thumbnailFile.originalname}`,
+        buffer: resizedBuffer,
+        mimeType: 'image/png',
+        parentId: '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2'
+      });
+
+      const thumbnailUrl = `https://drive.google.com/uc?id=${thumbnailFileUpload.id}`;
+      
+      // Update model with custom thumbnail
+      await storage.updateModel(modelId, { 
+        customThumbnailUrl: thumbnailUrl,
+        thumbnailUrl: thumbnailUrl
+      });
+      
+      // Invalidate cache
+      CacheService.invalidateModels();
+      
+      res.json({ success: true, thumbnailUrl });
+    } catch (error) {
+      console.error("Failed to upload custom thumbnail for model:", error);
+      res.status(500).json({ error: "Failed to upload custom thumbnail" });
+    }
+  });
+
+  app.post("/api/assets/:id/thumbnail", requireAuth, upload.single('thumbnail'), async (req: any, res) => {
+    try {
+      const assetId = parseInt(req.params.id);
+      const thumbnailFile = req.file;
+      
+      if (!thumbnailFile) {
+        return res.status(400).json({ error: "No thumbnail file provided" });
+      }
+
+      const googleDrive = new GoogleDriveService(req.session.accessToken);
+      
+      // Resize thumbnail image if needed
+      const resizedBuffer = await resizeLogoImage(thumbnailFile.buffer);
+      
+      // Upload thumbnail to Google Drive
+      const thumbnailFileUpload = await googleDrive.uploadFile({
+        filename: `custom_thumbnail_asset_${assetId}_${Date.now()}_${thumbnailFile.originalname}`,
+        buffer: resizedBuffer,
+        mimeType: 'image/png',
+        parentId: '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2'
+      });
+
+      const thumbnailUrl = `https://drive.google.com/uc?id=${thumbnailFileUpload.id}`;
+      
+      // Update asset with custom thumbnail
+      await storage.updateAsset(assetId, { 
+        customThumbnailUrl: thumbnailUrl,
+        thumbnailUrl: thumbnailUrl
+      });
+      
+      // Invalidate cache
+      CacheService.invalidateAssets();
+      
+      res.json({ success: true, thumbnailUrl });
+    } catch (error) {
+      console.error("Failed to upload custom thumbnail for asset:", error);
+      res.status(500).json({ error: "Failed to upload custom thumbnail" });
+    }
+  });
+
   // Share routes
   app.post("/api/models/:id/share", requireAuth, async (req: any, res) => {
     try {
