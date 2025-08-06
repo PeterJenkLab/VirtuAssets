@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Link, useLocation, useRoute } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
   CloudUpload, 
   FolderPlus, 
@@ -125,6 +125,7 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
   const [showNewClientForm, setShowNewClientForm] = useState(false);
   const [newClientName, setNewClientName] = useState('');
   const [newClientLogo, setNewClientLogo] = useState<File | null>(null);
+  const queryClient = useQueryClient();
 
   // Get current client ID from URL if on client dashboard
   const currentClientId = params?.clientId ? parseInt(params.clientId) : selectedClientId;
@@ -231,7 +232,10 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
         setNewClientName('');
         setNewClientLogo(null);
         setShowNewClientForm(false);
-        refetchClients();
+        await refetchClients();
+        // Also invalidate all client-related queries
+        queryClient.invalidateQueries({ queryKey: ['/api/clients'] });
+        queryClient.refetchQueries({ queryKey: ['/api/clients'] });
       }
     } catch (error) {
       console.error('Failed to create client:', error);
