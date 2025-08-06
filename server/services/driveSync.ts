@@ -237,6 +237,20 @@ export class DriveSync {
         }
       }
 
+      // Remove clients that no longer exist in Google Drive
+      const driveClientFolderIds = new Set(driveClientFolders.map(f => f.id));
+      const clientsToRemove = existingClients.filter(client => 
+        client.googleFolderId && 
+        !driveClientFolderIds.has(client.googleFolderId) &&
+        client.name !== 'VirtuAssets' // Never remove the default client
+      );
+
+      for (const client of clientsToRemove) {
+        console.log(`🗑️ Removing client "${client.name}" - folder no longer exists in Google Drive`);
+        await storage.deleteClient(client.id);
+        syncedClients++;
+      }
+
       if (syncedClients > 0) {
         console.log(`🎉 Synced ${syncedClients} client folders from Google Drive`);
         
