@@ -885,6 +885,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Debug endpoint to check database clients
+  app.get("/api/debug/clients", requireAuth, async (req: any, res) => {
+    try {
+      const clients = await storage.getAllClients();
+      const folders = await storage.getAllFolders();
+      
+      res.json({
+        clients: clients.map(c => ({
+          id: c.id,
+          name: c.name,
+          logoUrl: c.logoUrl,
+          googleFolderId: c.googleFolderId,
+          createdAt: c.createdAt
+        })),
+        folderCount: folders.length,
+        cacheInfo: {
+          cleared: 'Cache was cleared recently'
+        }
+      });
+    } catch (error) {
+      console.error("Debug clients error:", error);
+      res.status(500).json({ error: "Failed to get debug info" });
+    }
+  });
+
   // Clean up orphaned folders route
   app.post("/api/debug/cleanup-drive", requireAuth, async (req: any, res) => {
     try {
@@ -1302,6 +1327,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Pass the base64 logo data to client service for processing
         const client = await clientService.createClientWithLogo(clientData, clientData.logoUrl);
         
+        console.log('Client created successfully with logo:', client.name, client.id);
+        
         // Invalidate clients cache after creating new client
         await CacheService.invalidateClientsCache();
         
@@ -1309,14 +1336,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         const client = await clientService.createClient(clientData);
         
+        console.log('Client created successfully:', client.name, client.id);
+        
         // Invalidate clients cache after creating new client
         await CacheService.invalidateClientsCache();
         
         res.json(client);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to create client:", error);
-      res.status(500).json({ error: "Failed to create client" });
+      res.status(500).json({ 
+        error: "Failed to create client",
+        details: error.message,
+        stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
+      });
     }
   });
 

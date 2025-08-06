@@ -59,15 +59,15 @@ export class ClientService {
           const logoFileName = `logo.${extension}`;
           
           // Upload logo to client folder root using drive service
-          const logoFileId = await this.driveService.uploadFile(
-            logoFileName,
-            buffer,
-            mimeType,
-            googleFolderId  // Client folder root
-          );
+          const logoResponse = await this.driveService.uploadFile({
+            filename: logoFileName,
+            buffer: buffer,
+            mimeType: mimeType,
+            parentId: googleFolderId  // Client folder root
+          });
           
           // Set the logo URL to the Google Drive shareable link
-          finalLogoUrl = `https://drive.google.com/uc?id=${logoFileId}&export=view`;
+          finalLogoUrl = `https://drive.google.com/uc?id=${logoResponse.id}&export=view`;
           
           console.log(`Uploaded logo for client ${clientData.name} to folder root: ${finalLogoUrl}`);
         }
