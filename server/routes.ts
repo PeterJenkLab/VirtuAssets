@@ -2097,7 +2097,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         name: baseFilename,
         filename: actualFilename,
         googleFileId: googleFile.id,
-        googleFolderId: googleFile.modelFolderId, // Store the asset folder ID
+        googleDriveFolderId: googleFile.modelFolderId, // Store the asset folder ID
         folderId: folderId ? parseInt(folderId) : null,
         size: parseInt(googleFile.size) || req.file.size || 0,
         mimeType: req.file.mimetype,
@@ -2130,6 +2130,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const thumbnailService = BackgroundThumbnailService.getInstance();
         
         // Add access token to background service for Google Drive thumbnail upload
+        console.log(`🔑 Setting access token for background thumbnail service (has token: ${!!req.session.accessToken})`);
         thumbnailService.setAccessToken(req.session.accessToken);
         thumbnailService.addToQueue(asset.id, assetTypeInfo.assetType, 'high'); // High priority for new uploads
         console.log(`🖼️ Added asset ${asset.id} to thumbnail generation queue`);
