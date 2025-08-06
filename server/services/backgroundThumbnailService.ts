@@ -161,11 +161,81 @@ class BackgroundThumbnailService {
   }
 
   /**
-   * Generate 3D asset thumbnail using Canvas with realistic 3D preview
+   * Generate 3D asset thumbnail using real Three.js rendering
    */
   private async generate3DThumbnail(asset: Asset): Promise<Buffer> {
     try {
-      // Try Canvas first for proper PNG generation
+      // Use the real Three.js thumbnail generator for FBX models
+      const { ThumbnailGenerator } = await import('./thumbnailGenerator');
+      const thumbnailGenerator = new ThumbnailGenerator();
+      
+      // Download the model file temporarily for processing
+      const tempFilePath = await this.downloadModelFile(asset);
+      const tempThumbnailPath = `${tempFilePath}.png`;
+      
+      try {
+        // Generate real 3D thumbnail using Three.js
+        await thumbnailGenerator.generateThumbnail(tempFilePath, tempThumbnailPath);
+        
+        // Read the generated thumbnail
+        const fs = await import('fs/promises');
+        const thumbnailBuffer = await fs.readFile(tempThumbnailPath);
+        
+        // Clean up temp files
+        await fs.unlink(tempFilePath).catch(() => {});
+        await fs.unlink(tempThumbnailPath).catch(() => {});
+        
+        console.log(`📸 Generated real 3D thumbnail for ${asset.name} (${thumbnailBuffer.length} bytes)`);
+        return thumbnailBuffer;
+        
+      } catch (renderError) {
+        console.warn('Failed to render with Three.js, using fallback:', renderError);
+        // Clean up temp files on error
+        const fs = await import('fs/promises');
+        await fs.unlink(tempFilePath).catch(() => {});
+        await fs.unlink(tempThumbnailPath).catch(() => {});
+        
+        // Fall back to placeholder if 3D rendering fails
+        return this.generateFallback3DThumbnail(asset);
+      }
+    } catch (error) {
+      console.warn('Failed to generate 3D thumbnail, using fallback:', error);
+      return this.generateFallback3DThumbnail(asset);
+    }
+  }
+
+  /**
+   * Download model file from Google Drive for processing
+   */
+  private async downloadModelFile(asset: Asset): Promise<string> {
+    if (!asset.googleFileId) {
+      throw new Error('No Google file ID available for asset');
+    }
+    
+    const { NewGoogleDriveStructureService } = await import('./newGoogleDriveStructure');
+    const driveService = new NewGoogleDriveStructureService();
+    
+    const fs = await import('fs/promises');
+    const path = await import('path');
+    const os = await import('os');
+    
+    // Create temp file path
+    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'model-'));
+    const tempFilePath = path.join(tempDir, asset.filename);
+    
+    // Download file from Google Drive
+    const response = await driveService.downloadFile(asset.googleFileId);
+    await fs.writeFile(tempFilePath, response);
+    
+    return tempFilePath;
+  }
+
+  /**
+   * Generate fallback 3D thumbnail when real rendering fails
+   */
+  private async generateFallback3DThumbnail(asset: Asset): Promise<Buffer> {
+    try {
+      // Professional fallback using Canvas
       const canvasModule = await import('canvas');
       const createCanvas = canvasModule.createCanvas;
       
@@ -183,39 +253,11 @@ class BackgroundThumbnailService {
       ctx.fillStyle = bgGradient;
       ctx.fillRect(0, 0, width, height);
       
-      // Grid floor effect
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
-      ctx.lineWidth = 1;
-      for (let i = 0; i < width; i += 20) {
-        ctx.beginPath();
-        ctx.moveTo(i, height - 50);
-        ctx.lineTo(i, height);
-        ctx.stroke();
-      }
-      for (let j = height - 50; j < height; j += 10) {
-        ctx.beginPath();
-        ctx.moveTo(0, j);
-        ctx.lineTo(width, j);
-        ctx.stroke();
-      }
-      
       // Draw 3D model representation based on filename
       const modelType = this.detect3DModelType(asset.filename);
       this.draw3DModel(ctx, modelType, width, height);
       
-      // Add lighting effect
-      const lightGradient = ctx.createRadialGradient(150, 80, 0, 150, 80, 120);
-      lightGradient.addColorStop(0, 'rgba(255, 255, 255, 0.3)');
-      lightGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = lightGradient;
-      ctx.fillRect(0, 0, width, height);
-      
-      // Add professional labels with shadow
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
-      ctx.shadowBlur = 2;
-      ctx.shadowOffsetX = 1;
-      ctx.shadowOffsetY = 1;
-      
+      // Add professional labels
       ctx.fillStyle = '#1e293b';
       ctx.font = 'bold 16px Arial';
       ctx.textAlign = 'center';
@@ -225,13 +267,10 @@ class BackgroundThumbnailService {
       ctx.fillStyle = '#64748b';
       ctx.fillText('3D Asset Preview', 200, 270);
       
-      // Reset shadow
-      ctx.shadowColor = 'transparent';
-      
       return canvas.toBuffer('image/png');
     } catch (error) {
-      console.warn('Canvas not available for 3D thumbnail, using enhanced SVG fallback:', error);
-      // Enhanced SVG fallback with 3D effect
+      console.warn('Canvas fallback failed, using SVG:', error);
+      // Enhanced SVG fallback
       const svgContent = `
         <svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -245,13 +284,9 @@ class BackgroundThumbnailService {
             </linearGradient>
           </defs>
           <rect width="400" height="300" fill="url(#bg)"/>
-          <!-- 3D Cube representation -->
           <g transform="translate(200,130)">
-            <!-- Front face -->
             <rect x="-40" y="-30" width="80" height="60" fill="url(#cube)" stroke="#1e293b" stroke-width="2"/>
-            <!-- Top face -->
             <polygon points="-40,-30 -20,-50 60,-50 40,-30" fill="#60a5fa" stroke="#1e293b" stroke-width="1"/>
-            <!-- Right face -->
             <polygon points="40,-30 60,-50 60,10 40,30" fill="#2563eb" stroke="#1e293b" stroke-width="1"/>
           </g>
           <text x="200" y="250" text-anchor="middle" fill="#1e293b" font-size="16" font-weight="bold">${asset.name}</text>
@@ -657,23 +692,40 @@ class BackgroundThumbnailService {
       const thumbnailPath = path.join(thumbnailDir, `${asset.id}.png`);
       await fs.writeFile(thumbnailPath, thumbnailBuffer);
       
-      // Try to upload to Google Drive thumbnail folder (if accessible)
+      // Upload to Google Drive asset folder if possible
       let googleThumbnailUrl = null;
       try {
-        // This would need access token - for now just use local path
-        // In production, you'd get the access token from the user session
-        // and upload to the asset's thumbnail folder in Google Drive
-        console.log(`Note: To upload to Google Drive, implement access token passing`);
+        if (asset.modelFolderId) {
+          const { NewGoogleDriveStructureService } = await import('./newGoogleDriveStructure');
+          const driveService = new NewGoogleDriveStructureService();
+          
+          // Upload thumbnail to the asset's Google Drive folder
+          const thumbnailFile = await driveService.uploadThumbnailToAssetFolder(
+            asset.modelFolderId,
+            thumbnailBuffer,
+            `${asset.name}_thumbnail.png`
+          );
+          
+          if (thumbnailFile && thumbnailFile.id) {
+            // Make the thumbnail publicly accessible
+            await driveService.makeFilePublic(thumbnailFile.id);
+            googleThumbnailUrl = `https://drive.google.com/uc?export=download&id=${thumbnailFile.id}`;
+            console.log(`📤 Uploaded thumbnail to Google Drive: ${thumbnailFile.id}`);
+          }
+        }
       } catch (driveError) {
         console.warn('Could not upload thumbnail to Google Drive:', driveError);
       }
       
-      // Update asset with thumbnail URL (use local for now, Google Drive in production)
+      // Update asset with thumbnail URL (use Google Drive if available, local fallback)
       await storage.updateAsset(asset.id, {
         thumbnailUrl: googleThumbnailUrl || `/thumbnails/${asset.id}.png`
       });
       
       console.log(`✅ Saved thumbnail for asset ${asset.id} at ${thumbnailPath}`);
+      if (googleThumbnailUrl) {
+        console.log(`✅ Uploaded to Google Drive: ${googleThumbnailUrl}`);
+      }
     } catch (error) {
       console.error(`Failed to save thumbnail for asset ${asset.id}:`, error);
       throw error;

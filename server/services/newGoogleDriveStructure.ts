@@ -393,6 +393,75 @@ export class NewGoogleDriveStructureService {
   }
 
   /**
+   * Upload thumbnail to asset folder
+   */
+  async uploadThumbnailToAssetFolder(assetFolderId: string, thumbnailBuffer: Buffer, filename: string): Promise<{ id: string; name: string; webViewLink: string } | null> {
+    try {
+      const stream = require('stream').Readable.from(thumbnailBuffer);
+      
+      const response = await this.drive.files.create({
+        resource: {
+          name: filename,
+          parents: [assetFolderId]
+        },
+        media: {
+          mimeType: 'image/png',
+          body: stream
+        },
+        fields: 'id, name, webViewLink'
+      });
+
+      return {
+        id: response.data.id!,
+        name: response.data.name!,
+        webViewLink: response.data.webViewLink!
+      };
+    } catch (error) {
+      console.error('Failed to upload thumbnail to asset folder:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Make a file public for sharing
+   */
+  async makeFilePublic(fileId: string): Promise<void> {
+    try {
+      await this.drive.permissions.create({
+        fileId: fileId,
+        resource: {
+          role: 'reader',
+          type: 'anyone'
+        }
+      });
+    } catch (error) {
+      console.error('Failed to make file public:', error);
+    }
+  }
+
+  /**
+   * Download a file from Google Drive
+   */
+  async downloadFile(fileId: string): Promise<Buffer> {
+    try {
+      const response = await this.drive.files.get({
+        fileId: fileId,
+        alt: 'media'
+      }, { responseType: 'stream' });
+      
+      return new Promise((resolve, reject) => {
+        const chunks: Buffer[] = [];
+        response.data.on('data', (chunk: Buffer) => chunks.push(chunk));
+        response.data.on('end', () => resolve(Buffer.concat(chunks)));
+        response.data.on('error', reject);
+      });
+    } catch (error) {
+      console.error('Failed to download file:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Upload client logo to client root folder
    */
   async uploadClientLogo(clientId: number, logoBuffer: Buffer, filename: string): Promise<string> {
