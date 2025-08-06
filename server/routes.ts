@@ -475,12 +475,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Resize logo image if it's too large
       const resizedBuffer = await resizeLogoImage(req.file.buffer);
       
-      // Upload logo to Google Drive
+      // Get the client's Google Drive folder ID
+      const client = await storage.getClient(clientId);
+      if (!client) {
+        return res.status(404).json({ error: "Client not found" });
+      }
+
+      // Upload logo to client's Google Drive folder
       const logoFile = await googleDrive.uploadFile({
-        filename: `client_logo_${clientId}_${Date.now()}_${req.file.originalname}`,
+        filename: `logo.png`,
         buffer: resizedBuffer,
-        mimeType: 'image/png', // Always save as PNG after resizing
-        parentId: '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2' // Use the main asset folder
+        mimeType: 'image/png',
+        parentId: client.googleFolderId // Upload to client's folder
       });
 
       // Make the logo publicly viewable

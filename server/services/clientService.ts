@@ -1,6 +1,7 @@
 import { IStorage } from '../storage';
 import { Client, InsertClient } from '@shared/schema';
 import { NewGoogleDriveStructureService } from './newGoogleDriveStructure';
+import { GoogleDriveService } from './googleDrive';
 
 /**
  * Service for managing clients with Google Drive folder integration
@@ -58,8 +59,10 @@ export class ClientService {
           
           const logoFileName = `logo.${extension}`;
           
-          // Upload logo to client folder root using drive service
-          const logoResponse = await this.driveService.uploadFile({
+          // Upload logo to client folder root using Google Drive service
+          // We need to create a separate GoogleDriveService instance for file upload
+          const googleDriveService = new GoogleDriveService(this.driveService.accessToken);
+          const logoResponse = await googleDriveService.uploadFile({
             filename: logoFileName,
             buffer: buffer,
             mimeType: mimeType,

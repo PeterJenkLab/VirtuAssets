@@ -12,8 +12,10 @@ import type { Client, Folder } from '@shared/schema';
 export class NewGoogleDriveStructureService {
   private drive: any;
   private readonly ROOT_FOLDER_ID = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2';
+  public readonly accessToken: string;
 
   constructor(accessToken: string) {
+    this.accessToken = accessToken;
     oauth2Client.setCredentials({ access_token: accessToken });
     this.drive = google.drive({ version: 'v3', auth: oauth2Client });
   }
