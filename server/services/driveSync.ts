@@ -187,19 +187,34 @@ export class DriveSync {
       let syncedClients = 0;
 
       for (const folder of driveClientFolders) {
-        // Skip if this folder is already synced
+        // Check if this folder is already synced
         if (existingClientMap.has(folder.id)) {
+          // Client exists and is linked, but check if we need to update logo
+          const existingClient = existingClientMap.get(folder.id);
+          if (!existingClient.logoUrl) {
+            const logoUrl = await this.findClientLogo(folder.id, folder.name);
+            if (logoUrl) {
+              await storage.updateClient(existingClient.id, { logoUrl });
+              console.log(`✅ Updated logo for existing client "${folder.name}": ${logoUrl}`);
+              syncedClients++;
+            }
+          }
           continue;
         }
 
         // Check if a client with this name already exists
         const existingClientWithName = existingClients.find(c => c.name === folder.name);
         if (existingClientWithName && !existingClientWithName.googleFolderId) {
-          // Update existing client with Google folder ID
+          // Update existing client with Google folder ID and logo
+          const logoUrl = await this.findClientLogo(folder.id, folder.name);
           await storage.updateClient(existingClientWithName.id, {
-            googleFolderId: folder.id
+            googleFolderId: folder.id,
+            logoUrl: logoUrl
           });
           console.log(`✅ Linked existing client "${folder.name}" to Google folder ${folder.id}`);
+          if (logoUrl) {
+            console.log(`✅ Added logo to existing client "${folder.name}": ${logoUrl}`);
+          }
           syncedClients++;
         } else if (!existingClientWithName) {
           // Create new client from Google Drive folder
@@ -223,6 +238,13 @@ export class DriveSync {
 
       if (syncedClients > 0) {
         console.log(`🎉 Synced ${syncedClients} client folders from Google Drive`);
+        
+        // Clear cache to ensure UI updates
+        const { CacheService } = await import('./cacheService');
+        await CacheService.invalidateAllCache();
+        await CacheService.preloadCaches();
+      } else {
+        console.log(`ℹ️ No client folders needed syncing (${driveClientFolders.length} folders found, ${existingClients.length} clients in database)`);
       }
     } catch (error) {
       console.error('❌ Failed to sync client folders:', error);
