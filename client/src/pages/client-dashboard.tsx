@@ -4,7 +4,7 @@ import { Layout } from "@/components/Layout";
 import { ModelGrid } from "@/components/ModelGrid";
 import { UploadZone } from "@/components/UploadZone";
 import { ModelPreview } from "@/components/ModelPreview";
-import { SyncButton } from "@/components/SyncButton";
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -323,8 +323,6 @@ export default function ClientDashboard() {
             </Button>
             
             <div className="flex items-center space-x-3">
-              <SyncButton />
-              
               <div className="flex items-center space-x-1 bg-muted rounded-lg p-1">
                 <Button
                   variant={viewMode === 'grid' ? 'default' : 'ghost'}
