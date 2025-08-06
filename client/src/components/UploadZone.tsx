@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { DuplicateDialog } from "./DuplicateDialog";
+import { ClientAvatar } from "./ClientAvatar";
 import type { Model, Client } from "@shared/schema";
 import virtuLabLogo from "@assets/load1-01_1753460145410.png";
 
@@ -520,6 +521,13 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     [clients]
   );
 
+  // Auto-select VirtuAssets as default client when it's available
+  useEffect(() => {
+    if (virtuAssetsClient && selectedClientId === null) {
+      setSelectedClientId(virtuAssetsClient.id);
+    }
+  }, [virtuAssetsClient, selectedClientId]);
+
   const checkDuplicateMutation = useMutation({
     mutationFn: async ({ filename, folderId }: { filename: string; folderId: number | null }) => {
       const response = await apiRequest('POST', '/api/models/check-duplicate', {
@@ -675,7 +683,8 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     setSelectedTags([]);
     setMainTag("");
     setNewTag("");
-    setSelectedClientId(null);
+    // Set default client to VirtuAssets
+    setSelectedClientId(virtuAssetsClient?.id || null);
     
     const supportedExtensions = ['fbx', 'obj', 'dae', 'gltf', 'glb', 'png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'zip'];
     const validFiles = files.filter(file => {
@@ -1294,27 +1303,30 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
 
             {/* Client Assignment */}
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Assign to Client (Optional - defaults to VirtuAssets):</Label>
+              <Label className="text-sm font-medium">Assign to Client:</Label>
               <div className="space-y-2">
-                {/* Show VirtuAssets as default option */}
-                <div 
-                  className={`flex items-center justify-between px-3 py-2 text-sm rounded-lg border cursor-pointer transition-colors ${
-                    selectedClientId === null
-                      ? 'bg-primary/10 border-primary text-primary'
-                      : 'border-border hover:bg-muted'
-                  }`}
-                  onClick={() => setSelectedClientId(null)}
-                >
-                  <div className="flex items-center">
-                    <div 
-                      className="w-5 h-5 rounded mr-3 flex items-center justify-center text-xs font-bold text-white" 
-                      style={{ backgroundColor: '#6366F1' }}
-                    >
-                      V
+                {/* VirtuAssets option */}
+                {virtuAssetsClient && (
+                  <div 
+                    className={`flex items-center justify-between px-3 py-2 text-sm rounded-lg border cursor-pointer transition-colors ${
+                      selectedClientId === virtuAssetsClient.id
+                        ? 'bg-primary/10 border-primary text-primary'
+                        : 'border-border hover:bg-muted'
+                    }`}
+                    onClick={() => setSelectedClientId(virtuAssetsClient.id)}
+                  >
+                    <div className="flex items-center">
+                      <ClientAvatar
+                        name={virtuAssetsClient.name}
+                        logoUrl={virtuAssetsClient.logoUrl}
+                        color={virtuAssetsClient.color}
+                        size="sm"
+                        className="mr-3"
+                      />
+                      {virtuAssetsClient.name}
                     </div>
-                    VirtuAssets (default)
                   </div>
-                </div>
+                )}
                 
                 {clients.filter(client => client.name !== 'VirtuAssets').map((client) => (
                   <div 
