@@ -69,7 +69,22 @@ app.use((req, res, next) => {
     port,
     host: "0.0.0.0",
     reusePort: true,
-  }, () => {
+  }, async () => {
     log(`serving on port ${port}`);
+    
+    // Initialize the application with VirtuAssets client in the background
+    setTimeout(async () => {
+      try {
+        const { InitializationService } = await import('./services/initializationService');
+        const { storage } = await import('./storage');
+        
+        const initService = new InitializationService(storage);
+        
+        await initService.initialize();
+        log('✅ Application initialization completed');
+      } catch (error) {
+        console.error('❌ Application initialization failed:', error);
+      }
+    }, 2000); // Delay initialization to ensure server is fully started
   });
 })();

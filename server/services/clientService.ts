@@ -152,12 +152,12 @@ export class ClientService {
           await this.storage.updateAsset(assetId, { clientId: targetClientId });
           
           // Move file in Google Drive if needed
-          if (asset.googleFileId && targetClient.googleFolderId) {
+          if (asset.googleFileId && targetClient.googleFolderId && asset.createdAt) {
             await this.driveService.moveAssetToClient(
               asset.googleFileId, 
               targetClient.googleFolderId,
               asset.assetType,
-              asset.createdAt
+              new Date(asset.createdAt)
             );
           }
         }
@@ -181,7 +181,7 @@ export class ClientService {
       }
 
       // Ensure client folder structure exists
-      await this.driveService.ensureClientFolderStructure(client.googleFolderId);
+      await this.driveService.ensureClientFolderStructure(parseInt(client.googleFolderId));
       
       console.log(`Synced client ${client.name} with Google Drive`);
     } catch (error: any) {

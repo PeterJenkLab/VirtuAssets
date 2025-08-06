@@ -1298,6 +1298,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Asset migration endpoints
+  app.post("/api/assets/migrate", requireAuth, async (req: any, res) => {
+    try {
+      console.log('Starting asset migration to VirtuAssets...');
+      
+      const { AssetMigrationService } = await import('./services/assetMigration');
+      const { ClientService } = await import('./services/clientService');
+      const { NewGoogleDriveStructureService } = await import('./services/newGoogleDriveStructure');
+      
+      const clientService = new ClientService(storage);
+      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
+      const migrationService = new AssetMigrationService(storage, clientService, driveService);
+      
+      const result = await migrationService.migrateUnassignedAssetsToVirtuAssets();
+      
+      console.log('Migration complete:', result);
+      res.json({
+        success: true,
+        message: `Migration complete: ${result.migratedCount} assets migrated`,
+        ...result
+      });
+    } catch (error) {
+      console.error("Asset migration error:", error);
+      res.status(500).json({ error: "Failed to migrate assets" });
+    }
+  });
+
+  app.get("/api/assets/migration-status", requireAuth, async (req: any, res) => {
+    try {
+      const { AssetMigrationService } = await import('./services/assetMigration');
+      const { ClientService } = await import('./services/clientService');
+      const { NewGoogleDriveStructureService } = await import('./services/newGoogleDriveStructure');
+      
+      const clientService = new ClientService(storage);
+      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
+      const migrationService = new AssetMigrationService(storage, clientService, driveService);
+      
+      const status = await migrationService.getMigrationStatus();
+      res.json(status);
+    } catch (error) {
+      console.error("Migration status error:", error);
+      res.status(500).json({ error: "Failed to get migration status" });
+    }
+  });
+
   // Assets API Routes (supports all asset types)
   app.get("/api/assets", requireAuth, async (req: any, res) => {
     try {
@@ -1455,7 +1500,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      const { folderId, customFilename, overwrite, tags, createNewVersion, versionNotes } = req.body;
+      const { folderId, customFilename, overwrite, tags, createNewVersion, versionNotes, clientId } = req.body;
       
       // Parse tags if provided
       const parsedTags = tags ? JSON.parse(tags) : [];
@@ -1539,6 +1584,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       console.log('Google Drive upload successful:', googleFile);
+
+      // Get or create VirtuAssets client for assignment if none provided
+      let finalClientId = null;
+      if (clientId) {
+        finalClientId = parseInt(clientId);
+      } else {
+        // Auto-assign to VirtuAssets client for unassigned uploads
+        let virtuAssetsClient = await storage.getClientByName('VirtuAssets');
+        if (!virtuAssetsClient) {
+          // Create VirtuAssets client if it doesn't exist
+          const { ClientService } = await import('./services/clientService');
+          const clientService = new ClientService(storage);
+          virtuAssetsClient = await clientService.createClient({
+            name: 'VirtuAssets',
+            description: 'Default client for unassigned assets',
+            status: 'active',
+            color: '#6366F1'
+          });
+          console.log('Created VirtuAssets client for unassigned assets');
+        }
+        finalClientId = virtuAssetsClient.id;
+        console.log(`Auto-assigned asset to VirtuAssets client (ID: ${finalClientId})`);
+      }
       
       // Save asset to storage with version information
       const asset = await storage.createAsset({
@@ -1568,7 +1636,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Project specific fields
         projectVersion: ['maya_project', 'unreal_project'].includes(assetTypeInfo.assetType) ? null : undefined,
         extractedFiles: ['maya_project', 'unreal_project'].includes(assetTypeInfo.assetType) ? null : undefined,
-        thumbnailUrl: null
+        thumbnailUrl: null,
+        clientId: finalClientId
       });
       
       const needsThumbnailCapture = assetTypeInfo.assetType === '3d_asset';

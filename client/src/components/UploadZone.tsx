@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
@@ -514,6 +514,12 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
     enabled: true,
   });
 
+  // Find VirtuAssets client as default
+  const virtuAssetsClient = useMemo(() => 
+    clients.find(client => client.name === 'VirtuAssets'),
+    [clients]
+  );
+
   const checkDuplicateMutation = useMutation({
     mutationFn: async ({ filename, folderId }: { filename: string; folderId: number | null }) => {
       const response = await apiRequest('POST', '/api/models/check-duplicate', {
@@ -561,9 +567,10 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
         formData.append('tags', JSON.stringify(allTags));
       }
       
-      // Add client assignment if selected
-      if (selectedClientId) {
-        formData.append('clientId', selectedClientId.toString());
+      // Use selected client or default to VirtuAssets
+      const clientToUse = selectedClientId || virtuAssetsClient?.id;
+      if (clientToUse) {
+        formData.append('clientId', clientToUse.toString());
       }
 
       const response = await apiRequest('POST', '/api/assets/upload', formData);
@@ -860,9 +867,10 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
           formData.append('tags', JSON.stringify(allTags));
         }
         
-        // Add client assignment if selected
-        if (selectedClientId) {
-          formData.append('clientId', selectedClientId.toString());
+        // Use selected client or default to VirtuAssets
+        const clientToUse = selectedClientId || virtuAssetsClient?.id;
+        if (clientToUse) {
+          formData.append('clientId', clientToUse.toString());
         }
 
         const xhr = new XMLHttpRequest();
