@@ -246,7 +246,11 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
             <Button 
               className="w-full justify-start bg-white/20 hover:bg-white/30 text-white dark:text-gray-100 border-0"
               size="lg"
-              onClick={onUploadToggle}
+              onClick={() => {
+                // Trigger the modern upload zone
+                const uploadEvent = new CustomEvent('show-upload-zone');
+                window.dispatchEvent(uploadEvent);
+              }}
             >
               <CloudUpload className="mr-3 h-5 w-5" />
               Upload Assets

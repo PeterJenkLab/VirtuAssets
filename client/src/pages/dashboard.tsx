@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { Layout } from "@/components/Layout";
 import { ModelGrid } from "@/components/ModelGrid";
-import { UploadZone } from "@/components/UploadZone";
+import { ModernUploadZone } from "@/components/ModernUploadZone";
 import { ModelPreview } from "@/components/ModelPreview";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -247,12 +247,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Upload Zone - Only show when toggled */}
-        {showUploadZone && (
-          <div className="p-6">
-            <UploadZone currentFolderId={currentFolderId} />
-          </div>
-        )}
+        <ModernUploadZone currentFolderId={currentFolderId} />
 
         {/* Filter Stats */}
         {(selectedCategory !== 'all' || selectedAssetType !== 'all' || selectedClientId !== null) && (
