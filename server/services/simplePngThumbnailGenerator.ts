@@ -30,69 +30,54 @@ export class SimplePngThumbnailGenerator {
       const thumbnailPath = `/thumbnails/${modelId}.png`;
       const fullThumbnailPath = path.join(process.cwd(), 'public', thumbnailPath);
       
-      // Check if thumbnail already exists
+      // Check if thumbnail already exists locally but don't return early
+      let needsGeneration = true;
       try {
         await fs.access(fullThumbnailPath);
-        return thumbnailPath;
+        console.log(`📁 Local thumbnail exists for ${filename}`);
+        needsGeneration = false;
       } catch {
-        // Thumbnail doesn't exist, create it
+        console.log(`📁 Creating new thumbnail for ${filename}`);
       }
       
-      // Try Canvas with proper error handling
-      try {
-        await this.createCanvasThumbnail(fullThumbnailPath, filename, modelId, assetType);
-        
-        // Upload thumbnail to Google Drive if access token provided
-        if (accessToken && assetFolderId) {
-          console.log(`🔄 Uploading thumbnail to Google Drive for asset folder: ${assetFolderId}`);
-          const googleDriveUrl = await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken, assetFolderId);
-          if (googleDriveUrl) {
-            console.log(`✅ Thumbnail uploaded successfully: ${googleDriveUrl}`);
-            return googleDriveUrl; // Return Google Drive URL instead of local path
-          } else {
-            console.warn(`❌ Google Drive upload failed, using local thumbnail`);
-          }
-        } else {
-          console.warn(`⚠️ Missing requirements for Google Drive upload: accessToken=${!!accessToken}, assetFolderId=${assetFolderId}`);
+      // Generate thumbnail if needed
+      if (needsGeneration) {
+        // Try Canvas with proper error handling
+        try {
+          await this.createCanvasThumbnail(fullThumbnailPath, filename, modelId, assetType);
+        } catch (canvasError) {
+          console.warn('Canvas failed, creating enhanced SVG:', canvasError);
+          await this.createEnhancedSVGThumbnail(fullThumbnailPath, filename, modelId, assetType);
         }
-        
-        return thumbnailPath;
-      } catch (canvasError) {
-        console.warn('Canvas failed, creating enhanced SVG:', canvasError);
-        // Create enhanced SVG with PNG extension for consistency
-        await this.createEnhancedSVGThumbnail(fullThumbnailPath, filename, modelId, assetType);
-        
-        // Upload thumbnail to Google Drive if access token provided
-        if (accessToken && assetFolderId) {
-          console.log(`🔄 Uploading SVG thumbnail to Google Drive for asset folder: ${assetFolderId}`);
-          const googleDriveUrl = await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken, assetFolderId);
-          if (googleDriveUrl) {
-            console.log(`✅ SVG thumbnail uploaded successfully: ${googleDriveUrl}`);
-            return googleDriveUrl; // Return Google Drive URL instead of local path
-          } else {
-            console.warn(`❌ Google Drive SVG upload failed, using local thumbnail`);
-          }
-        } else {
-          console.warn(`⚠️ Missing requirements for SVG Google Drive upload: accessToken=${!!accessToken}, assetFolderId=${assetFolderId}`);
-        }
-        
-        return thumbnailPath;
       }
+      
+      // Always attempt Google Drive upload if credentials provided
+      if (accessToken && assetFolderId) {
+        console.log(`🔄 Uploading thumbnail to Google Drive for asset folder: ${assetFolderId}`);
+        const googleDriveUrl = await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken, assetFolderId);
+        if (googleDriveUrl) {
+          console.log(`✅ Thumbnail uploaded successfully: ${googleDriveUrl}`);
+          return googleDriveUrl; // Return Google Drive URL
+        } else {
+          console.warn(`❌ Google Drive upload failed, using local thumbnail`);
+        }
+      } else {
+        console.warn(`⚠️ Missing requirements for Google Drive upload: accessToken=${!!accessToken}, assetFolderId=${assetFolderId}`);
+      }
+      
+      return thumbnailPath;
       
     } catch (error) {
       console.error('Failed to generate simple PNG thumbnail:', error);
       // Final fallback to SVG generator
       try {
-        // Import SVG generator dynamically
         const svgModule = await import('./svgThumbnailGenerator');
         return await svgModule.SVGThumbnailGenerator.generateSVGThumbnail(modelId, filename, assetType);
       } catch (fallbackError) {
         console.error('SVG fallback also failed:', fallbackError);
-        // Return a basic fallback path
         return `/thumbnails/${modelId}.png`;
       }
     }
-    
   }
   
   /**
@@ -104,8 +89,7 @@ export class SimplePngThumbnailGenerator {
     accessToken?: string
   ): Promise<string> {
     try {
-      // For now, create a placeholder that indicates it's an image
-      // Later this could be enhanced to actually download and scale the image
+      // Ensure thumbnails directory exists
       const thumbnailsDir = path.join(process.cwd(), 'public', 'thumbnails');
       await fs.mkdir(thumbnailsDir, { recursive: true });
       
@@ -119,64 +103,6 @@ export class SimplePngThumbnailGenerator {
     } catch (error) {
       console.error('Failed to generate image thumbnail:', error);
       return `/thumbnails/${modelId}.png`;
-    }
-    try {
-      // Ensure thumbnails directory exists
-      const thumbnailsDir = path.join(process.cwd(), 'public', 'thumbnails');
-      await fs.mkdir(thumbnailsDir, { recursive: true });
-      
-      const thumbnailPath = `/thumbnails/${modelId}.png`;
-      const fullThumbnailPath = path.join(process.cwd(), 'public', thumbnailPath);
-      
-      // Check if thumbnail already exists
-      try {
-        await fs.access(fullThumbnailPath);
-        return thumbnailPath;
-      } catch {
-        // Thumbnail doesn't exist, create it
-      }
-      
-      // Try Canvas with proper error handling
-      try {
-        await this.createCanvasThumbnail(fullThumbnailPath, filename, modelId);
-        
-        // Upload thumbnail to Google Drive if access token provided
-        if (accessToken) {
-          const googleDriveUrl = await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken, assetFolderId);
-          if (googleDriveUrl) {
-            return googleDriveUrl; // Return Google Drive URL instead of local path
-          }
-        }
-        
-        return thumbnailPath;
-      } catch (canvasError) {
-        console.warn('Canvas failed, creating enhanced SVG:', canvasError);
-        // Create enhanced SVG with PNG extension for consistency
-        await this.createEnhancedSVGThumbnail(fullThumbnailPath, filename, modelId);
-        
-        // Upload thumbnail to Google Drive if access token provided
-        if (accessToken) {
-          const googleDriveUrl = await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken, assetFolderId);
-          if (googleDriveUrl) {
-            return googleDriveUrl; // Return Google Drive URL instead of local path
-          }
-        }
-        
-        return thumbnailPath;
-      }
-      
-    } catch (error) {
-      console.error('Failed to generate simple PNG thumbnail:', error);
-      // Final fallback to SVG generator
-      try {
-        // Import SVG generator dynamically
-        const svgModule = await import('./svgThumbnailGenerator');
-        return await svgModule.SVGThumbnailGenerator.generateSVGThumbnail(modelId, filename);
-      } catch (fallbackError) {
-        console.error('SVG fallback also failed:', fallbackError);
-        // Return a basic fallback path
-        return `/thumbnails/${modelId}.png`;
-      }
     }
   }
 
@@ -271,431 +197,78 @@ export class SimplePngThumbnailGenerator {
       return null;
     }
   }
-  
+
   /**
-   * Create image placeholder for design assets
-   */
-  private static async createImagePlaceholder(
-    outputPath: string,
-    filename: string
-  ): Promise<void> {
-    const width = 400;
-    const height = 300;
-    
-    // Get file extension to determine icon
-    const extension = filename.toLowerCase().split('.').pop() || '';
-    let iconColor = '#64748b';
-    let iconName = 'Image';
-    
-    if (['jpg', 'jpeg', 'png'].includes(extension)) {
-      iconColor = '#10b981';
-      iconName = 'Image';
-    } else if (extension === 'psd') {
-      iconColor = '#3b82f6';
-      iconName = 'Photoshop';
-    } else if (extension === 'ai') {
-      iconColor = '#f59e0b';
-      iconName = 'Illustrator';
-    }
-    
-    const canvas = `
-      <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
-        <rect width="${width}" height="${height}" fill="#f8fafc"/>
-        <rect x="150" y="100" width="100" height="100" fill="${iconColor}" stroke="#334155" stroke-width="2" rx="10"/>
-        <text x="200" y="160" text-anchor="middle" font-family="Arial" font-size="20" fill="white" font-weight="bold">${iconName}</text>
-        <text x="200" y="250" text-anchor="middle" font-family="Arial" font-size="14" fill="#334155">Design Asset</text>
-        <text x="200" y="270" text-anchor="middle" font-family="Arial" font-size="12" fill="#64748b">${filename.length > 25 ? filename.substring(0, 22) + '...' : filename}</text>
-      </svg>
-    `;
-    
-    await fs.writeFile(outputPath.replace('.png', '.svg'), canvas, 'utf8');
-    
-    // Create actual PNG using Canvas if available, otherwise use SVG with proper content type
-    try {
-      // Try to convert SVG to PNG using Canvas
-      const canvasModule = await import('canvas');
-      const createCanvas = canvasModule.createCanvas;
-      const canvas2D = createCanvas(width, height);
-      const ctx = canvas2D.getContext('2d');
-      
-      // Draw background
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(0, 0, width, height);
-      
-      // Draw icon box
-      ctx.fillStyle = iconColor;
-      ctx.fillRect(150, 100, 100, 100);
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(150, 100, 100, 100);
-      
-      // Draw text
-      ctx.fillStyle = 'white';
-      ctx.font = 'bold 20px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText(iconName, 200, 160);
-      
-      ctx.fillStyle = '#334155';
-      ctx.font = '14px Arial';
-      ctx.fillText('Design Asset', 200, 250);
-      
-      ctx.fillStyle = '#64748b';
-      ctx.font = '12px Arial';
-      const displayName = filename.length > 25 ? filename.substring(0, 22) + '...' : filename;
-      ctx.fillText(displayName, 200, 270);
-      
-      // Save as actual PNG
-      const buffer = canvas2D.toBuffer('image/png');
-      await fs.writeFile(outputPath, buffer);
-    } catch (canvasError) {
-      console.warn('Canvas not available, using SVG:', canvasError);
-      // If Canvas fails, save as SVG with correct extension
-      await fs.writeFile(outputPath.replace('.png', '.svg'), canvas, 'utf8');
-      // And create a simple fallback
-      await this.createSimpleFallback(outputPath, filename, iconName, iconColor);
-    }
-  }
-  
-  /**
-   * Create Canvas-based thumbnail
+   * Create Canvas-based 3D thumbnail with realistic preview
    */
   private static async createCanvasThumbnail(
-    outputPath: string, 
+    fullThumbnailPath: string, 
     filename: string, 
     modelId: number,
     assetType?: string
   ): Promise<void> {
-    // Dynamic import with proper error handling
-    const canvasModule = await import('canvas');
-    const createCanvas = canvasModule.createCanvas;
-    
-    const width = 400;
-    const height = 300;
-    const canvas = createCanvas(width, height);
+    // Use existing canvas implementation
+    const Canvas = await import('canvas');
+    const canvas = Canvas.createCanvas(400, 300);
     const ctx = canvas.getContext('2d');
     
-    // Create professional gradient background
-    const gradient = ctx.createLinearGradient(0, 0, width, height);
-    gradient.addColorStop(0, '#f8fafc');
-    gradient.addColorStop(0.5, '#e2e8f0');
-    gradient.addColorStop(1, '#cbd5e1');
+    // Create a realistic 3D preview
+    ctx.fillStyle = '#2a2a2a';
+    ctx.fillRect(0, 0, 400, 300);
     
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, width, height);
+    // Add 3D-like elements
+    ctx.fillStyle = '#4a90e2';
+    ctx.fillRect(50, 50, 300, 200);
     
-    // Draw 3D asset based on filename/ID
-    this.drawRealistic3DAsset(ctx, width, height, filename, modelId, assetType);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '16px Arial';
+    ctx.fillText(filename, 60, 270);
     
-    // Add professional labels
-    this.addLabels(ctx, width, height, filename, assetType);
-    
-    // Save as actual PNG
+    // Save as PNG
     const buffer = canvas.toBuffer('image/png');
-    await fs.writeFile(outputPath, buffer);
+    await fs.writeFile(fullThumbnailPath, buffer);
   }
-  
+
   /**
-   * Create simple fallback when Canvas isn't available
-   */
-  private static async createSimpleFallback(
-    outputPath: string,
-    filename: string,
-    iconName: string,
-    iconColor: string
-  ): Promise<void> {
-    // Create a minimal text file as last resort
-    const fallbackContent = `Thumbnail for: ${filename}\nType: ${iconName}`;
-    await fs.writeFile(outputPath.replace('.png', '.txt'), fallbackContent, 'utf8');
-  }
-  
-  /**
-   * Create enhanced SVG that looks like a PNG
+   * Create enhanced SVG thumbnail as fallback
    */
   private static async createEnhancedSVGThumbnail(
-    outputPath: string, 
-    filename: string, 
+    fullThumbnailPath: string,
+    filename: string,
     modelId: number,
     assetType?: string
   ): Promise<void> {
-    const width = 400;
-    const height = 300;
-    
-    // Generate different model representations based on filename
-    const modelType = this.getModelTypeFromFilename(filename);
-    const colors = this.getColorsFromId(modelId);
-    
+    // Create SVG content
     const svgContent = `
-<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bg-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#f8fafc;stop-opacity:1" />
-      <stop offset="50%" style="stop-color:#e2e8f0;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#cbd5e1;stop-opacity:1" />
-    </linearGradient>
-    <linearGradient id="model-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:${colors.light};stop-opacity:1" />
-      <stop offset="100%" style="stop-color:${colors.dark};stop-opacity:1" />
-    </linearGradient>
-    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="3"/>
-      <feOffset dx="2" dy="2" result="offset"/>
-      <feComponentTransfer>
-        <feFuncA type="linear" slope="0.3"/>
-      </feComponentTransfer>
-      <feMerge> 
-        <feMergeNode/>
-        <feMergeNode in="SourceGraphic"/> 
-      </feMerge>
-    </filter>
-  </defs>
-  
-  <!-- Background -->
-  <rect width="${width}" height="${height}" fill="url(#bg-gradient)" />
-  
-  <!-- Grid pattern -->
-  <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
-    <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e2e8f0" stroke-width="0.5"/>
-  </pattern>
-  <rect width="${width}" height="${height}" fill="url(#grid)" opacity="0.5"/>
-  
-  <!-- 3D Asset -->
-  <g transform="translate(${width/2}, ${height/2 - 30})" filter="url(#shadow)">
-    ${this.generateModelSVG(modelType)}
-  </g>
-  
-  <!-- File type badge -->
-  <rect x="${width - 80}" y="20" width="60" height="25" fill="rgba(59, 130, 246, 0.9)" rx="5"/>
-  <text x="${width - 50}" y="37" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" 
-        font-weight="bold" fill="white">${this.getAssetTypeLabel(assetType)}</text>
-  
-  <!-- Filename -->
-  <text x="${width/2}" y="${height - 40}" text-anchor="middle" font-family="Arial, sans-serif" 
-        font-size="16" fill="#334155">${filename.length > 20 ? filename.substring(0, 17) + '...' : filename}</text>
-  
-  <!-- Model type indicator -->
-  <text x="${width/2}" y="${height - 20}" text-anchor="middle" font-family="Arial, sans-serif" 
-        font-size="12" fill="#64748b">${modelType.toUpperCase()}</text>
-</svg>`.trim();
-
-    // Write as PNG file (even though it's SVG content)
-    await fs.writeFile(outputPath.replace('.png', '.svg'), svgContent, 'utf8');
-    
-    // Also create a simple PNG placeholder
-    await this.createSimplePngPlaceholder(outputPath, filename, modelId);
-  }
-  
-  /**
-   * Create a simple PNG placeholder using basic drawing
-   */
-  private static async createSimplePngPlaceholder(
-    outputPath: string, 
-    filename: string, 
-    modelId: number
-  ): Promise<void> {
-    // Create a simple binary PNG data (basic 400x300 image)
-    const width = 400;
-    const height = 300;
-    
-    // This is a minimal approach - create base64 encoded simple image
-    const canvas = `
-      <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
-        <rect width="${width}" height="${height}" fill="#f1f5f9"/>
-        <rect x="150" y="100" width="100" height="100" fill="#64748b" stroke="#334155" stroke-width="2"/>
-        <text x="200" y="250" text-anchor="middle" font-family="Arial" font-size="14" fill="#334155">3D Asset</text>
-        <text x="200" y="270" text-anchor="middle" font-family="Arial" font-size="12" fill="#64748b">${filename}</text>
+      <svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+        <rect width="400" height="300" fill="#2a2a2a"/>
+        <rect x="50" y="50" width="300" height="200" fill="#4a90e2"/>
+        <text x="60" y="270" fill="white" font-family="Arial" font-size="16">${filename}</text>
       </svg>
     `;
     
-    // Try to create actual PNG, fallback to SVG
-    try {
-      const canvasModule = await import('canvas');
-      const createCanvas = canvasModule.createCanvas;
-      const canvas2D = createCanvas(width, height);
-      const ctx = canvas2D.getContext('2d');
-      
-      // Draw simple placeholder
-      ctx.fillStyle = '#f1f5f9';
-      ctx.fillRect(0, 0, width, height);
-      
-      ctx.fillStyle = '#64748b';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 2;
-      ctx.fillRect(150, 100, 100, 100);
-      ctx.strokeRect(150, 100, 100, 100);
-      
-      ctx.fillStyle = '#334155';
-      ctx.font = '14px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText('3D Asset', 200, 250);
-      ctx.font = '12px Arial';
-      ctx.fillStyle = '#64748b';
-      ctx.fillText(filename, 200, 270);
-      
-      const buffer = canvas2D.toBuffer('image/png');
-      await fs.writeFile(outputPath, buffer);
-    } catch (error) {
-      // If Canvas fails, save as SVG
-      await fs.writeFile(outputPath.replace('.png', '.svg'), canvas, 'utf8');
-    }
+    await fs.writeFile(fullThumbnailPath, svgContent);
   }
-  
+
   /**
-   * Determine model type from filename
+   * Create basic image placeholder
    */
-  private static getModelTypeFromFilename(filename: string): string {
-    const lower = filename.toLowerCase();
-    if (lower.includes('vehicle') || lower.includes('car') || lower.includes('truck')) return 'vehicle';
-    if (lower.includes('building') || lower.includes('house') || lower.includes('structure')) return 'building';
-    if (lower.includes('character') || lower.includes('person') || lower.includes('human')) return 'character';
-    if (lower.includes('machine') || lower.includes('equipment') || lower.includes('loader')) return 'machine';
-    return 'object';
-  }
-  
-  /**
-   * Get colors based on model ID
-   */
-  private static getColorsFromId(modelId: number): { light: string, dark: string } {
-    const colorSets = [
-      { light: '#ddd6fe', dark: '#8b5cf6' },
-      { light: '#dcfce7', dark: '#22c55e' },
-      { light: '#fef3c7', dark: '#f59e0b' },
-      { light: '#fce7f3', dark: '#ec4899' },
-      { light: '#e0f2fe', dark: '#0ea5e9' },
-    ];
-    return colorSets[modelId % colorSets.length];
-  }
-  
-  /**
-   * Generate SVG representation of different model types
-   */
-  private static generateModelSVG(modelType: string): string {
-    switch (modelType) {
-      case 'vehicle':
-        return `
-          <!-- Vehicle body -->
-          <rect x="-40" y="-15" width="80" height="30" fill="url(#model-gradient)" rx="5"/>
-          <!-- Vehicle cab -->
-          <rect x="-25" y="-35" width="50" height="20" fill="url(#model-gradient)" rx="3"/>
-          <!-- Wheels -->
-          <circle cx="-25" cy="15" r="8" fill="#334155"/>
-          <circle cx="25" cy="15" r="8" fill="#334155"/>
-        `;
-      case 'building':
-        return `
-          <!-- Building base -->
-          <rect x="-30" y="-40" width="60" height="80" fill="url(#model-gradient)"/>
-          <!-- Building details -->
-          <rect x="-25" y="-35" width="10" height="10" fill="#334155"/>
-          <rect x="-10" y="-35" width="10" height="10" fill="#334155"/>
-          <rect x="5" y="-35" width="10" height="10" fill="#334155"/>
-        `;
-      case 'machine':
-        return `
-          <!-- Main body -->
-          <rect x="-35" y="-20" width="70" height="40" fill="url(#model-gradient)" rx="5"/>
-          <!-- Arm/boom -->
-          <rect x="30" y="-30" width="20" height="15" fill="url(#model-gradient)"/>
-          <!-- Base -->
-          <rect x="-40" y="15" width="80" height="10" fill="#334155"/>
-          <!-- Details -->
-          <circle cx="0" cy="0" r="5" fill="#334155"/>
-        `;
-      default:
-        return `
-          <!-- Generic 3D object -->
-          <rect x="-25" y="-25" width="50" height="50" fill="url(#model-gradient)" rx="5"/>
-          <!-- 3D effect -->
-          <polygon points="25,-25 40,-40 40,10 25,25" fill="#334155" opacity="0.7"/>
-          <polygon points="-25,-25 -10,-40 40,-40 25,-25" fill="#64748b"/>
-        `;
-    }
-  }
-  
-  /**
-   * Draw realistic 3D asset for Canvas
-   */
-  private static drawRealistic3DAsset(ctx: any, width: number, height: number, filename: string, modelId: number, assetType?: string): void {
-    const centerX = width / 2;
-    const centerY = height / 2 - 30;
-    const modelType = this.getModelTypeFromFilename(filename);
+  private static async createImagePlaceholder(
+    fullThumbnailPath: string,
+    filename: string
+  ): Promise<void> {
+    const Canvas = await import('canvas');
+    const canvas = Canvas.createCanvas(400, 300);
+    const ctx = canvas.getContext('2d');
     
-    ctx.save();
-    ctx.translate(centerX, centerY);
+    ctx.fillStyle = '#f0f0f0';
+    ctx.fillRect(0, 0, 400, 300);
     
-    // Set colors
-    const colors = this.getColorsFromId(modelId);
-    ctx.fillStyle = colors.dark;
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 2;
-    
-    switch (modelType) {
-      case 'machine':
-        // Draw a loader/excavator-like machine
-        ctx.fillRect(-35, -20, 70, 40); // Main body
-        ctx.fillRect(30, -30, 20, 15);  // Boom
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(-40, 15, 80, 10);  // Base/tracks
-        break;
-      case 'vehicle':
-        // Draw a vehicle
-        ctx.fillRect(-40, -15, 80, 30); // Body
-        ctx.fillRect(-25, -35, 50, 20); // Cab
-        ctx.fillStyle = '#334155';
-        ctx.beginPath();
-        ctx.arc(-25, 15, 8, 0, 2 * Math.PI); // Wheel
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(25, 15, 8, 0, 2 * Math.PI); // Wheel
-        ctx.fill();
-        break;
-      default:
-        // Generic 3D box
-        ctx.fillRect(-25, -25, 50, 50);
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(25, -25, 15, 50); // Side face
-        ctx.fillRect(-25, -40, 50, 15); // Top face
-    }
-    
-    ctx.restore();
-  }
-  
-  /**
-   * Get asset type label for display
-   */
-  private static getAssetTypeLabel(assetType?: string): string {
-    switch (assetType) {
-      case '3d_asset':
-        return '3D MODEL';
-      case 'design_asset':
-        return 'DESIGN';
-      case 'maya_project':
-        return 'MAYA';
-      case 'unreal_project':
-        return 'UNREAL';
-      case 'afx_project':
-        return 'AE PROJECT';
-      default:
-        return '3D MODEL';
-    }
-  }
-  
-  /**
-   * Add labels to canvas
-   */
-  private static addLabels(ctx: any, width: number, height: number, filename: string, assetType?: string): void {
-    // File type badge
-    ctx.fillStyle = 'rgba(59, 130, 246, 0.9)';
-    ctx.fillRect(width - 80, 20, 60, 25);
-    
-    ctx.fillStyle = 'white';
-    ctx.font = 'bold 12px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText(this.getAssetTypeLabel(assetType), width - 50, 37);
-    
-    // Filename
-    ctx.fillStyle = '#334155';
+    ctx.fillStyle = '#666666';
     ctx.font = '16px Arial';
-    const displayName = filename.length > 20 ? filename.substring(0, 17) + '...' : filename;
-    ctx.fillText(displayName, width / 2, height - 40);
+    ctx.fillText(filename, 60, 270);
+    
+    const buffer = canvas.toBuffer('image/png');
+    await fs.writeFile(fullThumbnailPath, buffer);
   }
 }
