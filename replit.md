@@ -24,7 +24,7 @@ Preferred communication style: Simple, everyday language.
 - **File Storage**: Google Drive API for cloud storage, configured to use a specific shared folder (`1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2`) with domain-restricted access (`@thevirtulab.com`).
 - **Asset Management**: **NEW HIERARCHICAL STRUCTURE** - Client → Date (YYYY-MM) → Category → Asset. Supports multiple asset types including After Effects projects alongside 3D assets, design assets, and 3D projects (Maya/Unreal).
 - **Thumbnail Generation**: Robust SVG-based thumbnail system for 3D asset previews, with smart asset detection, multiple fallback systems, and dynamic graphical elements.
-- **Performance**: Advanced caching system with performance metrics, background thumbnail generation, intelligent cache warming, and manual-only sync triggers for optimal performance.
+- **Performance**: Advanced caching system with performance metrics, background thumbnail generation, intelligent cache warming, and automatic sync on login with manual override option.
 
 ### Core Features
 - **Authentication**: Secure Google OAuth 2.0 with session-based management.

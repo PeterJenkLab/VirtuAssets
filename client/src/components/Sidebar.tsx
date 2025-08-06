@@ -257,18 +257,19 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
               size="lg"
               onClick={async () => {
                 try {
+                  console.log('Manual sync initiated...');
                   const response = await fetch('/api/models/sync', { method: 'POST' });
                   if (response.ok) {
                     queryClient.invalidateQueries();
                     window.location.reload();
                   }
                 } catch (error) {
-                  console.error('Sync failed:', error);
+                  console.error('Manual sync failed:', error);
                 }
               }}
             >
               <RefreshCw className="mr-3 h-5 w-5" />
-              Sync Google Drive
+              Manual Sync
             </Button>
           </div>
           

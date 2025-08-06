@@ -233,6 +233,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sameSite: 'lax'
       });
 
+      // Automatically sync Google Drive assets on login
+      try {
+        console.log('🔄 Auto-syncing Google Drive assets on login...');
+        const { syncUserDrive } = await import('./services/driveSync');
+        const syncResult = await syncUserDrive(tokens.access_token);
+        
+        // Invalidate all caches after sync
+        const { CacheService } = await import('./services/cacheService');
+        await CacheService.invalidateAllCache();
+        
+        // Preload fresh cache data
+        await CacheService.preloadCaches();
+        
+        // Start background thumbnail generation for new assets
+        try {
+          const BackgroundThumbnailService = (await import('./services/backgroundThumbnailService')).default;
+          const thumbnailService = BackgroundThumbnailService.getInstance();
+          thumbnailService.processAllAssets();
+        } catch (thumbError) {
+          console.error('Background thumbnail processing failed:', thumbError);
+        }
+        
+        console.log('✅ Auto-sync completed on login:', syncResult);
+      } catch (syncError) {
+        console.error('❌ Auto-sync failed on login:', syncError);
+        // Continue with login even if sync fails
+      }
+
       // Close the popup window and redirect parent to dashboard
       res.send(`
         <html>
