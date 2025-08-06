@@ -125,9 +125,19 @@ class BackgroundThumbnailService {
       throw new Error(`Asset ${job.assetId} not found`);
     }
 
+    console.log(`🔍 Processing thumbnail for asset ${job.assetId}:`, {
+      name: asset.name,
+      assetType: asset.assetType,
+      hasExistingThumbnail: !!asset.thumbnailUrl,
+      existingThumbnailUrl: asset.thumbnailUrl,
+      hasGoogleDriveFolderId: !!asset.googleDriveFolderId,
+      googleDriveFolderId: asset.googleDriveFolderId,
+      hasAccessToken: !!this.accessToken
+    });
+
     // Skip if asset already has a thumbnail
     if (asset.thumbnailUrl) {
-      console.log(`Asset ${job.assetId} already has thumbnail, skipping`);
+      console.log(`Asset ${job.assetId} already has thumbnail (${asset.thumbnailUrl}), skipping`);
       return;
     }
 
