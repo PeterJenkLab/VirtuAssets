@@ -30,25 +30,16 @@ export class SimplePngThumbnailGenerator {
       const thumbnailPath = `/thumbnails/${modelId}.png`;
       const fullThumbnailPath = path.join(process.cwd(), 'public', thumbnailPath);
       
-      // Check if thumbnail already exists locally but don't return early
-      let needsGeneration = true;
-      try {
-        await fs.access(fullThumbnailPath);
-        console.log(`📁 Local thumbnail exists for ${filename}`);
-        needsGeneration = false;
-      } catch {
-        console.log(`📁 Creating new thumbnail for ${filename}`);
-      }
+      // Always generate fresh thumbnails to ensure quality 3D previews
+      console.log(`🎨 Generating fresh 3D thumbnail for ${filename}`);
       
-      // Generate thumbnail if needed
-      if (needsGeneration) {
-        // Try Canvas with proper error handling
-        try {
-          await this.createCanvasThumbnail(fullThumbnailPath, filename, modelId, assetType);
-        } catch (canvasError) {
-          console.warn('Canvas failed, creating enhanced SVG:', canvasError);
-          await this.createEnhancedSVGThumbnail(fullThumbnailPath, filename, modelId, assetType);
-        }
+      // Generate thumbnail
+      // Try Canvas with proper error handling
+      try {
+        await this.createCanvasThumbnail(fullThumbnailPath, filename, modelId, assetType);
+      } catch (canvasError) {
+        console.warn('Canvas failed, creating enhanced SVG:', canvasError);
+        await this.createEnhancedSVGThumbnail(fullThumbnailPath, filename, modelId, assetType);
       }
       
       // Always attempt Google Drive upload if credentials provided
