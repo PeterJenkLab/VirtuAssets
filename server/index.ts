@@ -82,10 +82,7 @@ app.use((req, res, next) => {
         
         await initService.initialize();
         
-        // Start background thumbnail service
-        const BackgroundThumbnailService = await import('./services/backgroundThumbnailService');
-        const thumbnailService = BackgroundThumbnailService.default.getInstance();
-        thumbnailService.start();
+        // Background thumbnail service removed - using original immediate generation system
         
         // Preload performance caches
         const { CacheService } = await import('./services/cacheService');

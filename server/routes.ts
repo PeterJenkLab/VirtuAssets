@@ -2124,18 +2124,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         clientId: finalClientId
       });
       
-      // Automatically add to thumbnail generation queue with authenticated Google Drive access
+      // Generate thumbnail using original working system
       try {
-        const BackgroundThumbnailService = (await import('./services/backgroundThumbnailService')).default;
-        const thumbnailService = BackgroundThumbnailService.getInstance();
+        const { SimplePngThumbnailGenerator } = await import('./services/simplePngThumbnailGenerator');
+        const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
+          asset.id, 
+          asset.filename,
+          req.session.accessToken,
+          assetTypeInfo.assetType,
+          req.file.mimetype
+        );
         
-        // Add access token to background service for Google Drive thumbnail upload
-        console.log(`🔑 Setting access token for background thumbnail service (has token: ${!!req.session.accessToken})`);
-        thumbnailService.setAccessToken(req.session.accessToken);
-        thumbnailService.addToQueue(asset.id, assetTypeInfo.assetType, 'high'); // High priority for new uploads
-        console.log(`🖼️ Added asset ${asset.id} to thumbnail generation queue`);
+        // Update asset with thumbnail URL
+        await storage.updateAsset(asset.id, { thumbnailUrl });
+        console.log(`📸 Generated thumbnail for asset ${asset.id}: ${thumbnailUrl}`);
       } catch (error) {
-        console.error('Failed to add asset to thumbnail queue:', error);
+        console.error('Failed to generate thumbnail:', error);
       }
       
       const needsThumbnailCapture = assetTypeInfo.assetType === '3d_asset';
