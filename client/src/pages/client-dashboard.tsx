@@ -22,6 +22,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Grid, List, ArrowLeft, Filter, X, Upload, Edit, MoreHorizontal, Trash2, Settings, Calendar, BarChart3, FolderOpen, Building } from "lucide-react";
 import { Link } from "wouter";
 import type { Model, Asset, Client } from "@shared/schema";
+import { ClientAvatar } from "@/components/ClientAvatar";
 
 export default function ClientDashboard() {
   const [match, params] = useRoute("/client/:clientId");
@@ -357,29 +358,22 @@ export default function ClientDashboard() {
 
           {/* Client Info with Logo */}
           <div className="flex items-center space-x-4">
-            <div className="relative w-16 h-16 rounded-lg overflow-hidden bg-white shadow-sm border group flex items-center justify-center p-2">
-              {currentClient.logoUrl ? (
-                <img 
-                  src={currentClient.logoUrl} 
-                  alt={`${currentClient.name} logo`}
-                  className="max-w-full max-h-full object-contain"
-                />
-              ) : (
-                <div 
-                  className="w-full h-full flex items-center justify-center text-2xl font-bold text-white rounded-md"
-                  style={{ backgroundColor: currentClient.color || '#6366F1' }}
-                >
-                  {currentClient.name.charAt(0).toUpperCase()}
-                </div>
-              )}
+            <div className="relative rounded-lg group">
+              <ClientAvatar
+                name={currentClient.name}
+                logoUrl={currentClient.logoUrl}
+                color={currentClient.color}
+                size="xl"
+                className="border shadow-sm"
+              />
               
               {/* Logo Upload Overlay */}
-              <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer" onClick={triggerLogoUpload}>
+              <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer rounded-lg" onClick={triggerLogoUpload}>
                 <Upload className="w-6 h-6 text-white" />
               </div>
               
               {uploadingLogo && (
-                <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                <div className="absolute inset-0 bg-black/60 flex items-center justify-center rounded-lg">
                   <div className="animate-spin w-6 h-6 border-2 border-white border-t-transparent rounded-full"></div>
                 </div>
               )}

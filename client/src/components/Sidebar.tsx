@@ -36,6 +36,7 @@ import {
   Plus
 } from "lucide-react";
 import type { Model, Client } from "@shared/schema";
+import { ClientAvatar } from "./ClientAvatar";
 
 const navigationItems = [
   { icon: Home, label: "All Assets", active: true, href: "/dashboard" },
@@ -193,19 +194,24 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
     try {
       let logoUrl = null;
       
-      // Upload logo if provided
+      // Upload logo if provided (optional)
       if (newClientLogo) {
-        const logoFormData = new FormData();
-        logoFormData.append('logo', newClientLogo);
-        
-        const logoResponse = await fetch('/api/clients/upload-logo', {
-          method: 'POST',
-          body: logoFormData,
-        });
-        
-        if (logoResponse.ok) {
-          const logoResult = await logoResponse.json();
-          logoUrl = logoResult.logoUrl;
+        try {
+          const logoFormData = new FormData();
+          logoFormData.append('logo', newClientLogo);
+          
+          const logoResponse = await fetch('/api/clients/upload-logo', {
+            method: 'POST',
+            body: logoFormData,
+          });
+          
+          if (logoResponse.ok) {
+            const logoResult = await logoResponse.json();
+            logoUrl = logoResult.logoUrl;
+          }
+        } catch (logoError) {
+          console.warn('Logo upload failed, proceeding without logo:', logoError);
+          // Continue creating client without logo
         }
       }
       
@@ -375,12 +381,15 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
                   className="w-full px-2 py-1 text-sm bg-white/10 border border-white/20 rounded text-white placeholder-white/50 focus:outline-none focus:bg-white/20"
                   onKeyPress={(e) => e.key === 'Enter' && handleCreateClient()}
                 />
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setNewClientLogo(e.target.files?.[0] || null)}
-                  className="w-full px-2 py-1 text-xs bg-white/10 border border-white/20 rounded text-white file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-blue-600 file:text-white hover:file:bg-blue-700"
-                />
+                <div>
+                  <label className="text-xs text-white/50 mb-1 block">Logo (optional)</label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setNewClientLogo(e.target.files?.[0] || null)}
+                    className="w-full px-2 py-1 text-xs bg-white/10 border border-white/20 rounded text-white file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-blue-600 file:text-white hover:file:bg-blue-700"
+                  />
+                </div>
                 <div className="flex space-x-1">
                   <button
                     onClick={handleCreateClient}
@@ -438,28 +447,14 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
                     }`}
                   >
                     <div className="flex items-center min-w-0 flex-1">
-                      {client.logoUrl ? (
-                        <div className="w-6 h-6 rounded mr-3 bg-white/90 flex items-center justify-center p-1 flex-shrink-0">
-                          <img 
-                            src={client.logoUrl} 
-                            alt={client.name}
-                            className="max-w-full max-h-full object-contain"
-                            onError={(e) => {
-                              // Fallback to colored initial if image fails
-                              e.currentTarget.style.display = 'none';
-                              e.currentTarget.parentElement!.style.backgroundColor = client.color || '#3b82f6';
-                              e.currentTarget.parentElement!.innerHTML = `<span class="text-white text-xs font-bold">${client.name.charAt(0).toUpperCase()}</span>`;
-                            }}
-                          />
-                        </div>
-                      ) : (
-                        <div 
-                          className="w-6 h-6 rounded mr-3 flex items-center justify-center text-xs font-bold text-white flex-shrink-0" 
-                          style={{ backgroundColor: client.color || '#3b82f6' }}
-                        >
-                          {client.name.charAt(0).toUpperCase()}
-                        </div>
-                      )}
+                      <div className="mr-3">
+                        <ClientAvatar
+                          name={client.name}
+                          logoUrl={client.logoUrl}
+                          color={client.color}
+                          size="sm"
+                        />
+                      </div>
                       <span className="truncate">{client.name}</span>
                     </div>
                     <div className="flex items-center space-x-1 flex-shrink-0">

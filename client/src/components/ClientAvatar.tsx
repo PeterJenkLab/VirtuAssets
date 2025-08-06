@@ -1,0 +1,54 @@
+interface ClientAvatarProps {
+  name: string;
+  logoUrl?: string | null;
+  color?: string | null;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  className?: string;
+}
+
+const sizeClasses = {
+  sm: 'w-6 h-6 text-xs',
+  md: 'w-8 h-8 text-sm',
+  lg: 'w-12 h-12 text-base',
+  xl: 'w-16 h-16 text-lg'
+};
+
+export function ClientAvatar({ 
+  name, 
+  logoUrl, 
+  color = '#3b82f6', 
+  size = 'md', 
+  className = '' 
+}: ClientAvatarProps) {
+  // Get initials from name (first letter of each word, max 2 letters)
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase())
+      .slice(0, 2)
+      .join('');
+  };
+
+  if (logoUrl) {
+    return (
+      <img
+        src={logoUrl}
+        alt={`${name} logo`}
+        className={`${sizeClasses[size]} rounded-lg object-cover ${className}`}
+      />
+    );
+  }
+
+  // Fallback to colored avatar with initials
+  const initials = getInitials(name);
+  const backgroundColor = color || '#3b82f6';
+
+  return (
+    <div
+      className={`${sizeClasses[size]} rounded-lg flex items-center justify-center font-semibold text-white ${className}`}
+      style={{ backgroundColor }}
+    >
+      {initials}
+    </div>
+  );
+}
