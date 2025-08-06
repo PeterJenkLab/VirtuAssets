@@ -17,6 +17,7 @@ import archiver from "archiver";
 import path from "path";
 import fs from "fs";
 import { createCanvas, loadImage } from "canvas";
+import { Readable } from "stream";
 
 const upload = multer({ storage: multer.memoryStorage() });
 
@@ -1574,17 +1575,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         parentFolderId = folder?.googleFolderId;
       }
       
-      const googleFile = await driveService.uploadFile({
-        buffer: req.file.buffer,
-        filename: actualFilename,
-        mimeType: req.file.mimetype,
-        parentId: parentFolderId,
-        tags: parsedTags,
-        assetType: assetTypeInfo.assetType
-      });
-      
-      console.log('Google Drive upload successful:', googleFile);
-
       // Get or create VirtuAssets client for assignment if none provided
       let finalClientId = null;
       if (clientId) {
@@ -1607,6 +1597,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         finalClientId = virtuAssetsClient.id;
         console.log(`Auto-assigned asset to VirtuAssets client (ID: ${finalClientId})`);
       }
+
+      // Use new hierarchical folder structure
+      const { NewGoogleDriveStructureService } = await import('./services/newGoogleDriveStructure');
+      const newDriveService = new NewGoogleDriveStructureService();
+      
+      // Create the hierarchical folder structure (Client -> Date -> Category -> Asset)
+      const assetFolderId = await newDriveService.ensureAssetFolderStructure(
+        finalClientId, 
+        assetTypeInfo.assetType, 
+        undefined, // Use current date
+        baseFilename
+      );
+
+      // Upload file directly to the asset folder
+      const stream = Readable.from(req.file.buffer);
+      const uploadResponse = await driveService.drive.files.create({
+        resource: {
+          name: actualFilename,
+          parents: [assetFolderId]
+        },
+        media: {
+          mimeType: req.file.mimetype,
+          body: stream
+        },
+        fields: 'id, name, size, mimeType, createdTime'
+      });
+
+      const googleFile = {
+        ...uploadResponse.data,
+        modelFolderId: assetFolderId
+      };
+      
+      console.log('Google Drive upload successful:', googleFile);
       
       // Save asset to storage with version information
       const asset = await storage.createAsset({

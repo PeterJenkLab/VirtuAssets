@@ -1294,8 +1294,9 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
 
             {/* Client Assignment */}
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Assign to Client (Optional):</Label>
+              <Label className="text-sm font-medium">Assign to Client (Optional - defaults to VirtuAssets):</Label>
               <div className="space-y-2">
+                {/* Show VirtuAssets as default option */}
                 <div 
                   className={`flex items-center justify-between px-3 py-2 text-sm rounded-lg border cursor-pointer transition-colors ${
                     selectedClientId === null
@@ -1305,12 +1306,17 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
                   onClick={() => setSelectedClientId(null)}
                 >
                   <div className="flex items-center">
-                    <div className="w-3 h-3 rounded-full mr-3 bg-gray-400" />
-                    No Client (General Assets)
+                    <div 
+                      className="w-5 h-5 rounded mr-3 flex items-center justify-center text-xs font-bold text-white" 
+                      style={{ backgroundColor: '#6366F1' }}
+                    >
+                      V
+                    </div>
+                    VirtuAssets (default)
                   </div>
                 </div>
                 
-                {clients.map((client) => (
+                {clients.filter(client => client.name !== 'VirtuAssets').map((client) => (
                   <div 
                     key={client.id}
                     className={`flex items-center justify-between px-3 py-2 text-sm rounded-lg border cursor-pointer transition-colors ${
