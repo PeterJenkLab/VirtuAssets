@@ -347,6 +347,18 @@ export class NewGoogleDriveStructureService {
    */
   async createClientFolder(clientName: string): Promise<string> {
     try {
+      // First check if client folder already exists
+      const existingFolders = await this.drive.files.list({
+        q: `'${this.ROOT_FOLDER_ID}' in parents and mimeType='application/vnd.google-apps.folder' and name='${clientName}' and trashed=false`,
+        fields: 'files(id, name)'
+      });
+
+      if (existingFolders.data.files?.length > 0) {
+        const existingFolderId = existingFolders.data.files[0].id!;
+        console.log(`Found existing client folder: ${clientName} (${existingFolderId})`);
+        return existingFolderId;
+      }
+
       const folder = await this.drive.files.create({
         resource: {
           name: clientName,
@@ -361,6 +373,39 @@ export class NewGoogleDriveStructureService {
     } catch (error: any) {
       console.error('Failed to create client folder:', error);
       throw new Error(`Failed to create client folder: ${error?.message || 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Clean up duplicate client folders
+   */
+  async cleanupDuplicateClientFolders(clientName: string): Promise<void> {
+    try {
+      // Find all folders with the same client name
+      const folders = await this.drive.files.list({
+        q: `'${this.ROOT_FOLDER_ID}' in parents and mimeType='application/vnd.google-apps.folder' and name='${clientName}' and trashed=false`,
+        fields: 'files(id, name, createdTime)',
+        orderBy: 'createdTime'
+      });
+
+      if (folders.data.files && folders.data.files.length > 1) {
+        console.log(`Found ${folders.data.files.length} duplicate folders for ${clientName}`);
+        
+        // Keep the first (oldest) folder and delete the rest
+        const keepFolder = folders.data.files[0];
+        const duplicateFolders = folders.data.files.slice(1);
+        
+        for (const duplicateFolder of duplicateFolders) {
+          await this.drive.files.delete({
+            fileId: duplicateFolder.id!
+          });
+          console.log(`Deleted duplicate folder: ${clientName} (${duplicateFolder.id})`);
+        }
+        
+        console.log(`Kept original folder: ${clientName} (${keepFolder.id})`);
+      }
+    } catch (error: any) {
+      console.error(`Failed to cleanup duplicate folders for ${clientName}:`, error);
     }
   }
 
