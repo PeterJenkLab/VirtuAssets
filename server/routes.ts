@@ -2784,30 +2784,38 @@ Important:
       }
 
       // Create GoogleDriveService instance with access token from session
+      console.log(`🖼️ Creating Google Drive service for client ${client.name}`);
       const googleDriveService = new GoogleDriveService(req.session.accessToken);
       
       try {
         // Get file metadata first
+        console.log(`🖼️ Getting file metadata for ${fileId}`);
         const fileMetadata = await googleDriveService.drive.files.get({
           fileId: fileId,
           fields: 'mimeType, name'
         });
+        console.log(`🖼️ File metadata retrieved: ${fileMetadata.data.name} (${fileMetadata.data.mimeType})`);
 
         // Download the file content
+        console.log(`🖼️ Downloading file content for ${fileId}`);
         const fileResponse = await googleDriveService.drive.files.get({
           fileId: fileId,
           alt: 'media'
         });
+        console.log(`🖼️ File content downloaded, size: ${fileResponse.data ? 'has data' : 'no data'}`);
 
         // Set appropriate headers
         res.setHeader('Content-Type', fileMetadata.data.mimeType || 'image/jpeg');
         res.setHeader('Cache-Control', 'public, max-age=3600'); // Cache for 1 hour
         
         // Send the file data
+        console.log(`🖼️ Successfully serving logo for client ${client.name}`);
         res.send(fileResponse.data);
         
-      } catch (driveError) {
-        console.error('Error fetching logo from Google Drive:', driveError);
+      } catch (driveError: any) {
+        console.error(`🖼️ Error fetching logo from Google Drive for ${client.name}:`, driveError.message);
+        console.error(`🖼️ File ID: ${fileId}`);
+        console.error(`🖼️ Full error:`, driveError);
         return res.status(500).json({ error: 'Failed to fetch logo from Google Drive' });
       }
 
