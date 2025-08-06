@@ -687,11 +687,18 @@ class BackgroundThumbnailService {
       
       try {
         if (asset.googleDriveFolderId) {
+          console.log(`🔍 Checking Google Drive upload for asset ${asset.id}:`, {
+            hasGoogleDriveFolderId: !!asset.googleDriveFolderId,
+            hasAccessToken: !!this.accessToken,
+            folderId: asset.googleDriveFolderId
+          });
+          
           // Get a service account or system token for background operations
           const { GoogleDriveService } = await import('./googleDriveService');
           
           // Use the access token provided during upload
           if (this.accessToken) {
+            console.log(`🔑 Using access token for Google Drive upload`);
             const driveService = new GoogleDriveService(this.accessToken);
             
             // Create or find Thumbnail subfolder in asset folder
