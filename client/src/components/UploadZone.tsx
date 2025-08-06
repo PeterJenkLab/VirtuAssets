@@ -193,6 +193,33 @@ const createIconThumbnail = (iconType: string, filename: string): string => {
     ctx.lineTo(175, 175);
     ctx.stroke();
     
+  } else if (iconType === 'after_effects') {
+    // After Effects project icon
+    gradient.addColorStop(0, '#00005B');
+    gradient.addColorStop(1, '#000033');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 300, 300);
+    
+    // After Effects icon
+    ctx.fillStyle = '#9999FF';
+    ctx.font = 'bold 48px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('Ae', 150, 140);
+    ctx.fillStyle = 'white';
+    ctx.font = '18px Arial';
+    ctx.fillText('After Effects Project', 150, 170);
+    
+    // Add motion graphics symbol
+    ctx.strokeStyle = '#9999FF';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(130, 200, 12, 0, Math.PI * 2);
+    ctx.moveTo(150, 190);
+    ctx.lineTo(170, 210);
+    ctx.moveTo(150, 210);
+    ctx.lineTo(170, 190);
+    ctx.stroke();
+    
   } else {
     // Generic project icon
     gradient.addColorStop(0, '#6366F1');
@@ -319,17 +346,22 @@ const triggerAutomaticThumbnailCapture = async (model: any, queryClient?: any, o
         }
       }
       
-    } else if (assetType === 'maya_project') {
+    } else if (assetType === '3d_project' && (model.filename.toLowerCase().includes('maya') || model.filename.toLowerCase().includes('.ma') || model.filename.toLowerCase().includes('.mb'))) {
       // For Maya projects, show Maya icon
       dataURL = createIconThumbnail('maya', model.filename);
       console.log('Generated Maya project thumbnail');
       
-    } else if (assetType === 'unreal_project') {
+    } else if (assetType === '3d_project' && (model.filename.toLowerCase().includes('unreal') || model.filename.toLowerCase().includes('ue4') || model.filename.toLowerCase().includes('ue5'))) {
       // For Unreal projects, show Unreal icon
       dataURL = createIconThumbnail('unreal', model.filename);
       console.log('Generated Unreal project thumbnail');
       
-    } else if (assetType === 'project' || assetType === 'design') {
+    } else if (assetType === 'afx_project') {
+      // For After Effects projects, show After Effects icon
+      dataURL = createIconThumbnail('after_effects', model.filename);
+      console.log('Generated After Effects project thumbnail');
+      
+    } else if (assetType === '3d_project' || assetType === 'design_asset') {
       // For other projects or design files, show generic project icon
       dataURL = createIconThumbnail('project', model.filename);
       console.log('Generated generic project thumbnail');

@@ -28,6 +28,11 @@ import { ShareDialog } from "./ShareDialog";
 import { VersionManager } from "./VersionManager";
 import type { Model, Asset } from "@shared/schema";
 import virtuLabLogo from "@assets/load1-01_1753460145410.png";
+import mayaIcon from "@assets/Maya1_1754506508605.png";
+import illustratorIcon from "@assets/Illustrator1_1754506508605.png";
+import photoshopIcon from "@assets/Photoshop1_1754506508605.png";
+import afterEffectsIcon from "@assets/AfterEffects1_1754506508606.png";
+import unrealIcon from "@assets/unreal1_1754506508606.png";
 
 interface AssetTypeCardProps {
   asset: Model | Asset;
@@ -205,6 +210,76 @@ export function AssetTypeCard({ asset, viewMode, onClick, onTagClick }: AssetTyp
   };
 
   const getAssetTypeIcon = () => {
+    const filename = asset.filename || (asset as any).title || '';
+    const extension = filename.toLowerCase().split('.').pop() || '';
+    
+    // Check for specific file types that should use professional icons
+    if (extension === 'psd') {
+      return (
+        <div className="flex flex-col items-center">
+          <img src={photoshopIcon} alt="Photoshop" className="w-16 h-16" />
+          <span className="text-xs text-gray-600 dark:text-gray-400 mt-2">Photoshop</span>
+        </div>
+      );
+    }
+    
+    if (extension === 'ai') {
+      return (
+        <div className="flex flex-col items-center">
+          <img src={illustratorIcon} alt="Illustrator" className="w-16 h-16" />
+          <span className="text-xs text-gray-600 dark:text-gray-400 mt-2">Illustrator</span>
+        </div>
+      );
+    }
+    
+    if (['aep', 'aet', 'aepx'].includes(extension)) {
+      return (
+        <div className="flex flex-col items-center">
+          <img src={afterEffectsIcon} alt="After Effects" className="w-16 h-16" />
+          <span className="text-xs text-gray-600 dark:text-gray-400 mt-2">After Effects</span>
+        </div>
+      );
+    }
+    
+    // Handle project files based on filename or asset type
+    if (assetType === '3d_project' || assetType === 'maya_project') {
+      if (filename.toLowerCase().includes('maya') || ['ma', 'mb'].includes(extension)) {
+        return (
+          <div className="flex flex-col items-center">
+            <img src={mayaIcon} alt="Maya" className="w-16 h-16" />
+            <span className="text-xs text-gray-600 dark:text-gray-400 mt-2">Maya</span>
+          </div>
+        );
+      }
+      
+      if (filename.toLowerCase().includes('unreal') || filename.toLowerCase().includes('ue4') || filename.toLowerCase().includes('ue5')) {
+        return (
+          <div className="flex flex-col items-center">
+            <img src={unrealIcon} alt="Unreal" className="w-16 h-16" />
+            <span className="text-xs text-gray-600 dark:text-gray-400 mt-2">Unreal</span>
+          </div>
+        );
+      }
+      
+      // Default 3D project icon (could be Maya or Unreal)
+      return (
+        <div className="flex flex-col items-center">
+          <FolderOpen className="w-16 h-16 text-gray-500 dark:text-gray-400" />
+          <span className="text-xs text-gray-500 mt-2">3D Project</span>
+        </div>
+      );
+    }
+    
+    if (assetType === 'afx_project') {
+      return (
+        <div className="flex flex-col items-center">
+          <img src={afterEffectsIcon} alt="After Effects" className="w-16 h-16" />
+          <span className="text-xs text-gray-600 dark:text-gray-400 mt-2">After Effects</span>
+        </div>
+      );
+    }
+
+    // Default cases for other asset types
     switch (assetType) {
       case '3d_asset':
         return (
@@ -218,20 +293,6 @@ export function AssetTypeCard({ asset, viewMode, onClick, onTagClick }: AssetTyp
           <div className="flex flex-col items-center">
             <Image className="w-16 h-16 text-gray-500 dark:text-gray-400" />
             <span className="text-xs text-gray-500 mt-2">Design</span>
-          </div>
-        );
-      case '3d_project':
-        return (
-          <div className="flex flex-col items-center">
-            <FolderOpen className="w-16 h-16 text-gray-500 dark:text-gray-400" />
-            <span className="text-xs text-gray-500 mt-2">3D Project</span>
-          </div>
-        );
-      case 'after_effects':
-        return (
-          <div className="flex flex-col items-center">
-            <FileText className="w-16 h-16 text-gray-500 dark:text-gray-400" />
-            <span className="text-xs text-gray-500 mt-2">After Effects</span>
           </div>
         );
       default:
@@ -253,7 +314,7 @@ export function AssetTypeCard({ asset, viewMode, onClick, onTagClick }: AssetTyp
           return { text: 'Design', className: 'bg-green-500 text-white' };
         case '3d_project':
           return { text: 'Project', className: 'bg-purple-500 text-white' };
-        case 'after_effects':
+        case 'afx_project':
           return { text: 'AE', className: 'bg-red-500 text-white' };
         default:
           return { text: 'File', className: 'bg-gray-500 text-white' };
