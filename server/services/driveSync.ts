@@ -214,6 +214,9 @@ export class DriveSync {
           });
           
           console.log(`✅ Created new client "${folder.name}" from Google Drive folder ${folder.id}`);
+          if (logoUrl) {
+            console.log(`✅ Client "${folder.name}" has logo: ${logoUrl}`);
+          }
           syncedClients++;
         }
       }

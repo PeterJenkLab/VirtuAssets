@@ -2755,9 +2755,13 @@ Important:
   app.get('/api/client/:clientId/logo', requireAuth, async (req: any, res) => {
     try {
       const clientId = parseInt(req.params.clientId);
+      console.log(`🖼️ Logo request for client ID: ${clientId}`);
+      
       const client = await storage.getClient(clientId);
+      console.log(`🖼️ Client data:`, client ? { name: client.name, logoUrl: client.logoUrl } : 'Not found');
       
       if (!client || !client.logoUrl) {
+        console.log(`🖼️ No client or no logo URL for client ${clientId}`);
         return res.status(404).json({ error: 'Client logo not found' });
       }
 

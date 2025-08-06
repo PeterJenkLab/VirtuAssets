@@ -46,8 +46,12 @@ export function ClientAvatar({
         className={`${sizeClasses[size]} rounded-lg object-cover ${className}`}
         onError={(e) => {
           console.warn(`Failed to load logo for ${name}:`, imageSrc);
+          console.warn('Logo URL in database:', logoUrl);
           // Hide the image on error so it falls back to initials
           (e.target as HTMLImageElement).style.display = 'none';
+        }}
+        onLoad={() => {
+          console.log(`Successfully loaded logo for ${name}:`, imageSrc);
         }}
       />
     );
