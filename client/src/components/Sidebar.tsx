@@ -34,7 +34,9 @@ import {
   Target,
   Briefcase,
   Plus,
-  RefreshCw
+  RefreshCw,
+  Play,
+  Sparkles
 } from "lucide-react";
 import type { Model, Client } from "@shared/schema";
 import { ClientAvatar } from "./ClientAvatar";
@@ -86,7 +88,7 @@ const assetTypeItems = [
   { 
     icon: FileCode, 
     label: "Maya Projects", 
-    assetType: "maya_project",
+    assetType: "3d_project",
     subcategories: [
       { icon: Users, label: "Character Rigs & Animation", tag: "character" },
       { icon: TreePine, label: "Environment Scenes", tag: "environment" },
@@ -98,12 +100,28 @@ const assetTypeItems = [
   { 
     icon: Layers, 
     label: "Unreal Projects", 
-    assetType: "unreal_project",
+    assetType: "3d_project",
     subcategories: [
       { icon: Gamepad2, label: "Game Levels", tag: "game" },
       { icon: Building, label: "Architectural", tag: "architectural" },
       { icon: TreePine, label: "Landscapes", tag: "environment" },
       { icon: Target, label: "Blueprints", tag: "blueprint" }
+    ]
+  },
+  { 
+    icon: Play, 
+    label: "AEP Projects", 
+    assetType: "afx_project",
+    subcategories: [
+      { icon: Zap, label: "Motion Graphics", tag: "motion" },
+      { icon: Type, label: "Typography & Titles", tag: "title" },
+      { icon: Target, label: "Lower Thirds", tag: "lower-third" },
+      { icon: RefreshCw, label: "Transitions", tag: "transition" },
+      { icon: Sparkles, label: "Visual Effects", tag: "effect" },
+      { icon: Layers, label: "Compositions", tag: "composition" },
+      { icon: Play, label: "Animations", tag: "animation" },
+      { icon: Briefcase, label: "Commercial Projects", tag: "commercial" },
+      { icon: Target, label: "Explainer Videos", tag: "explainer" }
     ]
   },
 ];

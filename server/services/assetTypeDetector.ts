@@ -6,6 +6,16 @@ export interface AssetTypeInfo {
 
 export function detectAssetType(filename: string, mimeType: string): AssetTypeInfo {
   const extension = filename.toLowerCase().split('.').pop() || '';
+  const lowerName = filename.toLowerCase();
+  
+  // After Effects Projects - check first since they have specific extensions
+  if (['aep', 'aet', 'aepx'].includes(extension)) {
+    return {
+      assetType: 'afx_project',
+      category: 'project',
+      subCategory: 'after_effects'
+    };
+  }
   
   // 3D Asset files
   if (['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend', 'ma', 'mb'].includes(extension)) {
@@ -25,37 +35,47 @@ export function detectAssetType(filename: string, mimeType: string): AssetTypeIn
     };
   }
   
-  // Maya project files (zipped)
-  if (extension === 'zip' && filename.toLowerCase().includes('maya')) {
-    return {
-      assetType: 'maya_project',
-      category: 'project',
-      subCategory: 'maya'
-    };
-  }
-  
-  // Unreal project files (zipped)
-  if (extension === 'zip' && (filename.toLowerCase().includes('unreal') || filename.toLowerCase().includes('ue4') || filename.toLowerCase().includes('ue5'))) {
-    return {
-      assetType: 'unreal_project',
-      category: 'project', 
-      subCategory: 'unreal'
-    };
-  }
-  
-  // Generic zip files - try to detect based on content or naming
+  // Project Archives
   if (extension === 'zip') {
+    // After Effects Project Archives
+    if (lowerName.includes('after') || lowerName.includes('afx') || lowerName.includes('ae_')) {
+      return {
+        assetType: 'afx_project',
+        category: 'project',
+        subCategory: 'after_effects'
+      };
+    }
+    
+    // Maya project files
+    if (lowerName.includes('maya') || lowerName.includes('.ma') || lowerName.includes('.mb')) {
+      return {
+        assetType: '3d_project',
+        category: 'project',
+        subCategory: 'maya'
+      };
+    }
+    
+    // Unreal project files
+    if (lowerName.includes('unreal') || lowerName.includes('ue4') || lowerName.includes('ue5')) {
+      return {
+        assetType: '3d_project',
+        category: 'project', 
+        subCategory: 'unreal'
+      };
+    }
+    
+    // Generic zip files default to 3d project
     return {
-      assetType: 'maya_project', // Default to maya for now
+      assetType: '3d_project',
       category: 'project',
       subCategory: 'unknown'
     };
   }
   
-  // Default to design asset for unknown files
+  // Default to 3d asset for unknown files
   return {
-    assetType: 'design_asset',
-    category: 'design',
+    assetType: '3d_asset',
+    category: 'model',
     subCategory: 'unknown'
   };
 }

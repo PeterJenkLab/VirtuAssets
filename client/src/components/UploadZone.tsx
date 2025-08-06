@@ -24,9 +24,13 @@ const ASSET_TAGS = {
     "texture", "ui", "icon", "logo", "concept", "illustration", 
     "pattern", "material", "background", "mockup", "branding", "graphics", "font"
   ],
-  "projects": [
+  "3d_projects": [
     "maya", "unreal", "scene", "animation", "rigging", "lighting",
     "environment", "character", "vfx", "game", "architectural", "product"
+  ],
+  "afx_projects": [
+    "motion", "title", "lower-third", "transition", "effect", "composition",
+    "animation", "typography", "logo", "explainer", "commercial", "promo"
   ]
 };
 
@@ -36,6 +40,12 @@ const getCommonTagsForAssetType = (files: File[]) => {
   
   const firstFile = files[0];
   const extension = firstFile.name.toLowerCase().split('.').pop() || '';
+  const lowerName = firstFile.name.toLowerCase();
+  
+  // After Effects Projects
+  if (['aep', 'aet', 'aepx'].includes(extension)) {
+    return ASSET_TAGS["afx_projects"];
+  }
   
   // 3D Assets
   if (['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend', 'ma', 'mb'].includes(extension)) {
@@ -47,9 +57,12 @@ const getCommonTagsForAssetType = (files: File[]) => {
     return ASSET_TAGS["design_assets"];
   }
   
-  // Projects
+  // Project Archives
   if (extension === 'zip') {
-    return ASSET_TAGS["projects"];
+    if (lowerName.includes('after') || lowerName.includes('afx') || lowerName.includes('ae_')) {
+      return ASSET_TAGS["afx_projects"];
+    }
+    return ASSET_TAGS["3d_projects"];
   }
   
   return ASSET_TAGS["3d_assets"]; // Default
@@ -78,6 +91,12 @@ interface DuplicateInfo {
 // Function to detect asset type from filename
 const getAssetTypeFromFilename = (filename: string): string => {
   const extension = filename.toLowerCase().split('.').pop() || '';
+  const lowerName = filename.toLowerCase();
+  
+  // After Effects Projects - check first since they have specific extensions
+  if (['aep', 'aet', 'aepx'].includes(extension)) {
+    return 'afx_project';
+  }
   
   // 3D Assets
   if (['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend', 'ma', 'mb'].includes(extension)) {
@@ -86,25 +105,27 @@ const getAssetTypeFromFilename = (filename: string): string => {
   
   // Images
   if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'tiff', 'tga'].includes(extension)) {
-    return 'image';
+    return 'design_asset';
   }
   
   // Design files
   if (['psd', 'ai', 'svg'].includes(extension)) {
-    return 'design';
+    return 'design_asset';
   }
   
   // Project files (zip archives)
   if (extension === 'zip') {
-    // Check filename for Maya/Unreal indicators
-    const lowerName = filename.toLowerCase();
+    // Check filename for project type indicators
+    if (lowerName.includes('after') || lowerName.includes('afx') || lowerName.includes('ae_')) {
+      return 'afx_project';
+    }
     if (lowerName.includes('maya') || lowerName.includes('.ma') || lowerName.includes('.mb')) {
-      return 'maya_project';
+      return '3d_project';
     }
     if (lowerName.includes('unreal') || lowerName.includes('ue4') || lowerName.includes('ue5')) {
-      return 'unreal_project';
+      return '3d_project';
     }
-    return 'project';
+    return '3d_project'; // Default zip to 3d_project
   }
   
   return '3d_asset'; // Default fallback
@@ -802,32 +823,10 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
 
   // Tag management functions
   const getAssetTypeFromFiles = (files: File[]): string => {
-    if (!files.length) return "3d_assets";
+    if (!files.length) return "3d_asset";
     
-    const extension = files[0].name.toLowerCase().split('.').pop() || '';
-    
-    // 3D Assets
-    if (['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend'].includes(extension)) {
-      return "3d_assets";
-    }
-    // Maya Projects
-    if (['ma', 'mb'].includes(extension)) {
-      return "3d_project";
-    }
-    // After Effects Projects
-    if (['aep', 'aet'].includes(extension)) {
-      return "after_effects";
-    }
-    // Design Assets
-    if (['png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'tiff', 'tga', 'bmp'].includes(extension)) {
-      return "design_assets";
-    }
-    // Project Archives
-    if (['zip', 'rar', '7z'].includes(extension)) {
-      return "projects";
-    }
-    
-    return "3d_assets";
+    // Use the updated getAssetTypeFromFilename function
+    return getAssetTypeFromFilename(files[0].name);
   };
 
   const getAssetFolderName = (tag: string, assetType: string): string => {

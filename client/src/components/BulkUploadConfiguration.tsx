@@ -59,27 +59,34 @@ const ASSET_TYPES = [
     ]
   },
   { 
-    value: 'maya_project', 
-    label: 'Maya Project',
+    value: '3d_project', 
+    label: '3D Project',
     subcategories: [
       { tag: 'character', label: 'Character Rigs & Animation' },
       { tag: 'environment', label: 'Environment Scenes' },
       { tag: 'motion', label: 'Motion Graphics' },
       { tag: 'vfx', label: 'VFX & Simulations' },
-      { tag: 'archviz', label: 'Architectural Viz' }
-    ]
-  },
-  { 
-    value: 'unreal_project', 
-    label: 'Unreal Project',
-    subcategories: [
+      { tag: 'archviz', label: 'Architectural Viz' },
       { tag: 'game', label: 'Game Levels' },
       { tag: 'architectural', label: 'Architectural' },
-      { tag: 'environment', label: 'Landscapes' },
       { tag: 'blueprint', label: 'Blueprints' }
     ]
   },
-  { value: 'after_effects_project', label: 'After Effects Project' }
+  { 
+    value: 'afx_project', 
+    label: 'AEP Project',
+    subcategories: [
+      { tag: 'motion', label: 'Motion Graphics' },
+      { tag: 'title', label: 'Typography & Titles' },
+      { tag: 'lower-third', label: 'Lower Thirds' },
+      { tag: 'transition', label: 'Transitions' },
+      { tag: 'effect', label: 'Visual Effects' },
+      { tag: 'composition', label: 'Compositions' },
+      { tag: 'animation', label: 'Animations' },
+      { tag: 'commercial', label: 'Commercial Projects' },
+      { tag: 'explainer', label: 'Explainer Videos' }
+    ]
+  }
 ];
 
 export default function BulkUploadConfiguration({ 
@@ -469,7 +476,9 @@ export default function BulkUploadConfiguration({
                             onClick={() => addSubTag(fileIndex)}
                             size="sm"
                             variant="outline"
+                            className="px-3"
                           >
+                            <Plus className="h-4 w-4 mr-1" />
                             Add
                           </Button>
                         </div>
