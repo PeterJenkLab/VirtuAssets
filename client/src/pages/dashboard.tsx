@@ -35,7 +35,6 @@ export default function Dashboard() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/models'] });
       queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
       queryClient.invalidateQueries({ queryKey: ['/api/folders'] });
       console.log('Auto-sync completed successfully');
@@ -53,10 +52,6 @@ export default function Dashboard() {
     queryKey: ['/api/folders'],
   });
 
-  const { data: models = [], isLoading: modelsLoading } = useQuery<Model[]>({
-    queryKey: ['/api/models'],
-  });
-
   const { data: assets = [], isLoading: assetsLoading } = useQuery<Asset[]>({
     queryKey: ['/api/assets'],
   });
@@ -65,24 +60,14 @@ export default function Dashboard() {
     queryKey: ['/api/clients'],
   });
 
-  // Combine models and assets
+  // Use only assets (unified system)
   const allItems = useMemo(() => {
-    const modelItems = models.map(model => ({
-      ...model,
-      type: 'model' as const,
-      assetType: 'model',
-      name: model.title,
-      displayName: model.title
-    }));
-
-    const assetItems = assets.map(asset => ({
+    return assets.map(asset => ({
       ...asset,
       type: 'asset' as const,
       displayName: asset.name
     }));
-
-    return [...modelItems, ...assetItems];
-  }, [models, assets]);
+  }, [assets]);
 
   // Filtering logic
   const filteredItems = useMemo(() => {
@@ -145,7 +130,7 @@ export default function Dashboard() {
     setSelectedModel(null);
   };
 
-  const isLoading = modelsLoading || foldersLoading || assetsLoading || clientsLoading;
+  const isLoading = foldersLoading || assetsLoading || clientsLoading;
 
   return (
     <Layout 
