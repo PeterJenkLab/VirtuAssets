@@ -38,6 +38,7 @@ export function ClientAvatar({
   if (logoUrl) {
     // If we have a clientId, use our proxy endpoint for better reliability
     const imageSrc = clientId ? `/api/client/${clientId}/logo` : logoUrl;
+    console.log(`ClientAvatar for ${name}: clientId=${clientId}, logoUrl=${logoUrl}, imageSrc=${imageSrc}`);
     
     return (
       <img

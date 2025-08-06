@@ -2758,19 +2758,28 @@ Important:
       console.log(`🖼️ Logo request for client ID: ${clientId}`);
       
       const client = await storage.getClient(clientId);
-      console.log(`🖼️ Client data:`, client ? { name: client.name, logoUrl: client.logoUrl } : 'Not found');
+      console.log(`🖼️ Client data:`, client ? { id: client.id, name: client.name, logoUrl: client.logoUrl } : 'Not found');
       
-      if (!client || !client.logoUrl) {
-        console.log(`🖼️ No client or no logo URL for client ${clientId}`);
+      if (!client) {
+        console.log(`🖼️ Client ${clientId} not found`);
+        return res.status(404).json({ error: 'Client not found' });
+      }
+      
+      if (!client.logoUrl) {
+        console.log(`🖼️ No logo URL for client ${client.name} (ID: ${clientId})`);
         return res.status(404).json({ error: 'Client logo not found' });
       }
 
+      console.log(`🖼️ Processing logo URL: ${client.logoUrl}`);
+      
       // If it's already a Google Drive direct URL, extract the file ID
       let fileId = null;
       const driveIdMatch = client.logoUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);
       if (driveIdMatch) {
         fileId = driveIdMatch[1];
+        console.log(`🖼️ Extracted Google Drive file ID: ${fileId}`);
       } else {
+        console.log(`🖼️ Invalid logo URL format: ${client.logoUrl}`);
         return res.status(400).json({ error: 'Invalid logo URL format' });
       }
 
