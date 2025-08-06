@@ -679,6 +679,10 @@ class BackgroundThumbnailService {
         thumbnailUrl: `/thumbnails/${asset.id}.png`
       });
       
+      // Invalidate asset cache to ensure fresh data is returned
+      const { CacheService } = await import('./cacheService');
+      await CacheService.invalidateAssetCache();
+      
       console.log(`✅ Saved thumbnail for asset ${asset.id} at ${thumbnailPath}`);
     } catch (error) {
       console.error(`Failed to save thumbnail for asset ${asset.id}:`, error);
