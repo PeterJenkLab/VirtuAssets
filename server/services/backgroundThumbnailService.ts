@@ -63,7 +63,7 @@ class BackgroundThumbnailService {
    * Process the thumbnail generation queue
    */
   private async processQueue() {
-    if (this.processing || this.currentProcessing >= this.maxConcurrent) {
+    if (this.currentProcessing >= this.maxConcurrent) {
       return;
     }
 
