@@ -2751,6 +2751,59 @@ Important:
     }
   });
 
+  // Logo proxy endpoint to serve client logos through our server
+  app.get('/api/client/:clientId/logo', requireAuth, async (req: any, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const client = await storage.getClient(clientId);
+      
+      if (!client || !client.logoUrl) {
+        return res.status(404).json({ error: 'Client logo not found' });
+      }
+
+      // If it's already a Google Drive direct URL, extract the file ID
+      let fileId = null;
+      const driveIdMatch = client.logoUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (driveIdMatch) {
+        fileId = driveIdMatch[1];
+      } else {
+        return res.status(400).json({ error: 'Invalid logo URL format' });
+      }
+
+      // Create GoogleDriveService instance with access token from session
+      const googleDriveService = new GoogleDriveService(req.session.accessToken);
+      
+      try {
+        // Get file metadata first
+        const fileMetadata = await googleDriveService.drive.files.get({
+          fileId: fileId,
+          fields: 'mimeType, name'
+        });
+
+        // Download the file content
+        const fileResponse = await googleDriveService.drive.files.get({
+          fileId: fileId,
+          alt: 'media'
+        });
+
+        // Set appropriate headers
+        res.setHeader('Content-Type', fileMetadata.data.mimeType || 'image/jpeg');
+        res.setHeader('Cache-Control', 'public, max-age=3600'); // Cache for 1 hour
+        
+        // Send the file data
+        res.send(fileResponse.data);
+        
+      } catch (driveError) {
+        console.error('Error fetching logo from Google Drive:', driveError);
+        return res.status(500).json({ error: 'Failed to fetch logo from Google Drive' });
+      }
+
+    } catch (error: any) {
+      console.error('Error serving client logo:', error);
+      res.status(500).json({ error: error.message || 'Internal server error' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

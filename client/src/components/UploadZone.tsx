@@ -1391,6 +1391,7 @@ export function UploadZone({ currentFolderId }: UploadZoneProps) {
                         color={virtuAssetsClient.color}
                         size="sm"
                         className="mr-3"
+                        clientId={virtuAssetsClient.id}
                       />
                       {virtuAssetsClient.name}
                     </div>

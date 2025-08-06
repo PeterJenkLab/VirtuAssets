@@ -277,6 +277,7 @@ export function ClientManagement() {
                             logoUrl={client.logoUrl}
                             color={client.color || '#3b82f6'}
                             size="md"
+                            clientId={client.id}
                           />
                           <div className="min-w-0 flex-1">
                             <CardTitle className="text-lg truncate">{client.name}</CardTitle>

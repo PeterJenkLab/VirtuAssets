@@ -353,6 +353,25 @@ export class GoogleDriveService {
     });
   }
 
+  /**
+   * Make a file publicly viewable by anyone with the link
+   */
+  async makeFilePublic(fileId: string) {
+    try {
+      await this.drive.permissions.create({
+        fileId: fileId,
+        requestBody: {
+          role: 'reader',
+          type: 'anyone'
+        }
+      });
+      console.log(`Made file ${fileId} publicly viewable`);
+    } catch (error) {
+      console.error(`Failed to make file ${fileId} public:`, error);
+      throw error;
+    }
+  }
+
   // Delete entire asset folder and its contents
   async deleteAssetFolder(assetName: string) {
     try {

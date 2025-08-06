@@ -4,6 +4,7 @@ interface ClientAvatarProps {
   color?: string | null;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
+  clientId?: number; // Added to enable proxy endpoint
 }
 
 const sizeClasses = {
@@ -18,7 +19,8 @@ export function ClientAvatar({
   logoUrl, 
   color = '#3b82f6', 
   size = 'md', 
-  className = '' 
+  className = '',
+  clientId
 }: ClientAvatarProps) {
   // Get initials from name (first letter of each word, max 2 letters)
   const getInitials = (name: string) => {
@@ -34,11 +36,19 @@ export function ClientAvatar({
   };
 
   if (logoUrl) {
+    // If we have a clientId, use our proxy endpoint for better reliability
+    const imageSrc = clientId ? `/api/client/${clientId}/logo` : logoUrl;
+    
     return (
       <img
-        src={logoUrl}
+        src={imageSrc}
         alt={`${name} logo`}
         className={`${sizeClasses[size]} rounded-lg object-cover ${className}`}
+        onError={(e) => {
+          console.warn(`Failed to load logo for ${name}:`, imageSrc);
+          // Hide the image on error so it falls back to initials
+          (e.target as HTMLImageElement).style.display = 'none';
+        }}
       />
     );
   }

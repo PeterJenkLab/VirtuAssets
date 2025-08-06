@@ -69,8 +69,17 @@ export class ClientService {
             parentId: googleFolderId  // Client folder root
           });
           
-          // Set the logo URL to the Google Drive shareable link
-          finalLogoUrl = `https://drive.google.com/uc?id=${logoResponse.id}&export=view`;
+          // Make the file publicly viewable and set the logo URL
+          try {
+            await googleDriveService.makeFilePublic(logoResponse.id);
+            // Use the direct file URL that works with public access
+            finalLogoUrl = `https://drive.google.com/uc?export=view&id=${logoResponse.id}`;
+            console.log(`Made logo file public for client ${clientData.name}: ${finalLogoUrl}`);
+          } catch (publicError) {
+            console.warn('Failed to make logo file public, using thumbnail URL:', publicError);
+            // Fallback to thumbnail URL which might work better
+            finalLogoUrl = `https://lh3.googleusercontent.com/d/${logoResponse.id}=w200-h200`;
+          }
           
           console.log(`Uploaded logo for client ${clientData.name} to folder root: ${finalLogoUrl}`);
         }

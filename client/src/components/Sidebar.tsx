@@ -474,6 +474,7 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
                           logoUrl={client.logoUrl}
                           color={client.color}
                           size="sm"
+                          clientId={client.id}
                         />
                       </div>
                       <span className="truncate">{client.name}</span>
