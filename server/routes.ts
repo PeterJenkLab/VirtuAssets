@@ -1585,15 +1585,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Asset update route
+  // Asset update route with folder movement support
   app.put("/api/assets/:id", requireAuth, async (req: any, res) => {
     try {
       const assetId = parseInt(req.params.id);
       const updateData = req.body;
       
+      // Get the current asset to compare changes
+      const currentAsset = await storage.getAsset(assetId);
+      if (!currentAsset) {
+        return res.status(404).json({ error: "Asset not found" });
+      }
+      
+      // Check if folder-moving properties have changed
+      const needsFolderMove = (
+        (updateData.clientId && updateData.clientId !== currentAsset.clientId) ||
+        (updateData.assetType && updateData.assetType !== currentAsset.assetType) ||
+        (updateData.tags && JSON.stringify(updateData.tags) !== JSON.stringify(currentAsset.tags))
+      );
+      
+      // Update the asset in the database first
       const updatedAsset = await storage.updateAsset(assetId, updateData);
       if (!updatedAsset) {
-        return res.status(404).json({ error: "Asset not found" });
+        return res.status(404).json({ error: "Asset not found after update" });
+      }
+      
+      // If folder structure needs to change, move the asset in Google Drive
+      if (needsFolderMove && updatedAsset.googleFileId) {
+        try {
+          console.log(`Asset properties changed, moving to correct folder structure...`);
+          const { NewGoogleDriveStructureService } = await import('./services/newGoogleDriveStructure');
+          const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
+          
+          // Determine the correct folder structure based on updated properties
+          const targetClientId = updatedAsset.clientId || currentAsset.clientId;
+          const targetAssetType = updatedAsset.assetType || currentAsset.assetType;
+          
+          if (targetClientId && targetAssetType) {
+            // Create the new folder structure if needed
+            const newFolderId = await driveService.ensureAssetFolderStructure(
+              targetClientId,
+              targetAssetType,
+              undefined, // Use current date
+              updatedAsset.baseFilename || updatedAsset.name
+            );
+            
+            // Move the file in Google Drive
+            const googleDriveService = new GoogleDriveService(req.session.accessToken);
+            const currentFile = await googleDriveService.drive.files.get({
+              fileId: updatedAsset.googleFileId,
+              fields: 'id, name, parents'
+            });
+            
+            if (currentFile.data.parents && currentFile.data.parents[0] !== newFolderId) {
+              await googleDriveService.drive.files.update({
+                fileId: updatedAsset.googleFileId,
+                addParents: newFolderId,
+                removeParents: currentFile.data.parents.join(','),
+                fields: 'id, parents'
+              });
+              
+              // Update the asset's Google folder ID in the database
+              await storage.updateAsset(assetId, { googleFolderId: newFolderId });
+              updatedAsset.googleFolderId = newFolderId;
+              
+              console.log(`Successfully moved asset ${updatedAsset.name} to new folder structure`);
+            }
+          }
+        } catch (moveError) {
+          console.error("Failed to move asset in Google Drive:", moveError);
+          // Don't fail the entire request, just log the error
+        }
+      }
+      
+      // Invalidate caches after update
+      CacheService.invalidateCache('assets');
+      if (updatedAsset.clientId) {
+        CacheService.invalidateCache(`client-${updatedAsset.clientId}`);
+      }
+      if (currentAsset.clientId && currentAsset.clientId !== updatedAsset.clientId) {
+        CacheService.invalidateCache(`client-${currentAsset.clientId}`);
       }
       
       res.json(updatedAsset);

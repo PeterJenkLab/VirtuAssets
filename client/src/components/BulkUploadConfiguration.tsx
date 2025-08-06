@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { X, Upload, File, Tag, User } from 'lucide-react';
+import { X, Upload, File, Tag, User, Plus } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 
 interface FileWithConfig {
@@ -27,10 +27,58 @@ interface BulkUploadConfigurationProps {
 }
 
 const ASSET_TYPES = [
-  { value: '3d_asset', label: '3D Asset' },
-  { value: 'design_asset', label: 'Design Asset' },
-  { value: 'maya_project', label: 'Maya Project' },
-  { value: 'unreal_project', label: 'Unreal Project' },
+  { 
+    value: '3d_asset', 
+    label: '3D Asset',
+    subcategories: [
+      { tag: 'vehicle', label: 'Vehicles' },
+      { tag: 'building', label: 'Architecture & Buildings' },
+      { tag: 'character', label: 'Characters & People' },
+      { tag: 'tool', label: 'Tools & Equipment' },
+      { tag: 'environment', label: 'Nature & Environment' },
+      { tag: 'weapon', label: 'Weapons & Game Assets' },
+      { tag: 'furniture', label: 'Furniture & Decor' },
+      { tag: 'industrial', label: 'Industrial & Machinery' },
+      { tag: 'electronics', label: 'Electronics' },
+      { tag: 'prop', label: 'Props & Accessories' }
+    ]
+  },
+  { 
+    value: 'design_asset', 
+    label: 'Design Asset',
+    subcategories: [
+      { tag: 'texture', label: 'Textures & Materials' },
+      { tag: 'icon', label: 'Icons & Symbols' },
+      { tag: 'logo', label: 'Logos & Branding' },
+      { tag: 'ui', label: 'UI/UX Elements' },
+      { tag: 'font', label: 'Typography & Fonts' },
+      { tag: 'pattern', label: 'Patterns & Backgrounds' },
+      { tag: 'illustration', label: 'Illustrations & Graphics' },
+      { tag: 'color', label: 'Color Palettes' },
+      { tag: 'marketing', label: 'Marketing Materials' }
+    ]
+  },
+  { 
+    value: 'maya_project', 
+    label: 'Maya Project',
+    subcategories: [
+      { tag: 'character', label: 'Character Rigs & Animation' },
+      { tag: 'environment', label: 'Environment Scenes' },
+      { tag: 'motion', label: 'Motion Graphics' },
+      { tag: 'vfx', label: 'VFX & Simulations' },
+      { tag: 'archviz', label: 'Architectural Viz' }
+    ]
+  },
+  { 
+    value: 'unreal_project', 
+    label: 'Unreal Project',
+    subcategories: [
+      { tag: 'game', label: 'Game Levels' },
+      { tag: 'architectural', label: 'Architectural' },
+      { tag: 'environment', label: 'Landscapes' },
+      { tag: 'blueprint', label: 'Blueprints' }
+    ]
+  },
   { value: 'after_effects_project', label: 'After Effects Project' }
 ];
 
@@ -49,6 +97,32 @@ export default function BulkUploadConfiguration({
     queryKey: ['/api/clients'],
     enabled: open
   });
+
+  // Fetch existing assets to get available tags
+  const { data: assets = [] } = useQuery({
+    queryKey: ['/api/assets'],
+    enabled: open
+  });
+
+  // Fetch existing models to get available tags
+  const { data: models = [] } = useQuery({
+    queryKey: ['/api/models'],
+    enabled: open
+  });
+
+  // Get available tags from existing assets and sidebar structure
+  const availableTags = React.useMemo(() => {
+    // Extract tags from existing assets
+    const existingTags = [...assets, ...models].flatMap(item => item.tags || []);
+    
+    // Get tags from predefined structure
+    const predefinedTags = ASSET_TYPES.flatMap(assetType => 
+      assetType.subcategories?.map(sub => sub.tag) || []
+    );
+    
+    // Combine and deduplicate
+    return Array.from(new Set([...existingTags, ...predefinedTags])).sort();
+  }, [assets, models]);
 
   // Initialize file configurations when files change
   useEffect(() => {
@@ -219,12 +293,46 @@ export default function BulkUploadConfiguration({
                             <Tag className="h-3 w-3" />
                             Main Tag *
                           </Label>
-                          <Input
-                            placeholder="Enter main tag"
-                            value={config.mainTag}
-                            onChange={(e) => updateFileConfig(fileIndex, { mainTag: e.target.value })}
-                            className="text-sm"
-                          />
+                          <Select
+                            value={config.mainTag || ''}
+                            onValueChange={(value) => {
+                              if (value === 'custom') {
+                                // Allow custom input
+                                const customTag = prompt('Enter custom main tag:');
+                                if (customTag) {
+                                  updateFileConfig(fileIndex, { mainTag: customTag });
+                                }
+                              } else {
+                                updateFileConfig(fileIndex, { mainTag: value });
+                              }
+                            }}
+                          >
+                            <SelectTrigger className="text-sm">
+                              <SelectValue placeholder="Select or create main tag" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="custom">
+                                <div className="flex items-center gap-2">
+                                  <Plus className="h-3 w-3" />
+                                  Create Custom Tag
+                                </div>
+                              </SelectItem>
+                              {/* Predefined tags for this asset type */}
+                              {ASSET_TYPES.find(t => t.value === config.assetType)?.subcategories?.map(sub => (
+                                <SelectItem key={sub.tag} value={sub.tag}>
+                                  {sub.label}
+                                </SelectItem>
+                              ))}
+                              {/* Existing tags from database */}
+                              {availableTags.filter(tag => 
+                                !ASSET_TYPES.find(t => t.value === config.assetType)?.subcategories?.some(sub => sub.tag === tag)
+                              ).map(tag => (
+                                <SelectItem key={tag} value={tag}>
+                                  <span className="capitalize">{tag}</span>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
 
                         {/* Client */}
@@ -275,8 +383,43 @@ export default function BulkUploadConfiguration({
                       <div>
                         <Label className="text-xs">Sub Tags</Label>
                         <div className="flex gap-2">
+                          <Select
+                            value=""
+                            onValueChange={(value) => {
+                              if (value === 'custom') {
+                                const customTag = prompt('Enter custom sub tag:');
+                                if (customTag && !config.subTags.includes(customTag)) {
+                                  updateFileConfig(fileIndex, {
+                                    subTags: [...config.subTags, customTag]
+                                  });
+                                }
+                              } else if (value && !config.subTags.includes(value)) {
+                                updateFileConfig(fileIndex, {
+                                  subTags: [...config.subTags, value]
+                                });
+                              }
+                            }}
+                          >
+                            <SelectTrigger className="text-sm">
+                              <SelectValue placeholder="Select sub tag" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="custom">
+                                <div className="flex items-center gap-2">
+                                  <Plus className="h-3 w-3" />
+                                  Create Custom Sub Tag
+                                </div>
+                              </SelectItem>
+                              {/* Available tags not already selected */}
+                              {availableTags.filter(tag => !config.subTags.includes(tag)).map(tag => (
+                                <SelectItem key={tag} value={tag}>
+                                  <span className="capitalize">{tag}</span>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                           <Input
-                            placeholder="Add sub tag"
+                            placeholder="Or type to add"
                             value={newSubTag[fileIndex] || ''}
                             onChange={(e) => setNewSubTag(prev => ({ ...prev, [fileIndex]: e.target.value }))}
                             onKeyDown={(e) => {
@@ -285,7 +428,7 @@ export default function BulkUploadConfiguration({
                                 addSubTag(fileIndex);
                               }
                             }}
-                            className="text-sm"
+                            className="text-sm flex-1"
                           />
                           <Button 
                             onClick={() => addSubTag(fileIndex)}
