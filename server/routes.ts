@@ -616,12 +616,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`📸 Received client-captured thumbnail for asset ${modelId} (${thumbnailBuffer.length} bytes)`);
 
-      // Upload to Google Drive using the new service
+      // Upload to Google Drive using the new service with user's access token
       let googleThumbnailUrl = null;
       try {
-        if (asset.modelFolderId) {
+        if (asset.modelFolderId && req.session?.accessToken) {
           const { NewGoogleDriveStructureService } = await import('../services/newGoogleDriveStructure');
-          const driveService = new NewGoogleDriveStructureService();
+          const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
           
           // Upload thumbnail to the asset's Google Drive folder
           const thumbnailFile = await driveService.uploadThumbnailToAssetFolder(
@@ -636,6 +636,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             googleThumbnailUrl = `https://drive.google.com/uc?export=download&id=${thumbnailFile.id}`;
             console.log(`📤 Uploaded 3D thumbnail to Google Drive: ${thumbnailFile.id}`);
           }
+        } else {
+          console.warn('Missing requirements for Google Drive upload:', {
+            hasModelFolderId: !!asset.modelFolderId,
+            hasAccessToken: !!req.session?.accessToken
+          });
         }
       } catch (driveError) {
         console.warn('Could not upload thumbnail to Google Drive:', driveError);

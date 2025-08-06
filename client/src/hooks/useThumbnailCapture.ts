@@ -19,8 +19,14 @@ export function useThumbnailCapture() {
       return response;
     },
     onSuccess: (data: any, variables) => {
-      // Update the cache with the new thumbnail URL
+      // Force immediate cache refresh for both models and assets
       queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
+      
+      // Also refetch the specific model to update the UI immediately
+      queryClient.refetchQueries({ queryKey: ['/api/models'] });
+      queryClient.refetchQueries({ queryKey: ['/api/assets'] });
+      
       console.log(`Real 3D thumbnail captured for model ${variables.modelId}:`, data.thumbnailUrl);
     },
     onError: (error) => {
@@ -45,21 +51,25 @@ export function useThumbnailCapture() {
       
       // Calculate scaling to fit while maintaining aspect ratio
       const sourceAspect = canvas.width / canvas.height;
-      let drawWidth, drawHeight, drawX, drawY;
+      const padding = targetSize * 0.1; // 10% padding
+      const availableSize = targetSize - (padding * 2);
       
+      let drawWidth, drawHeight;
+      
+      // Scale to fit within available space while maintaining aspect ratio
       if (sourceAspect > 1) {
-        // Wider than tall - fit to width
-        drawWidth = targetSize * 0.8; // Leave some padding
-        drawHeight = drawWidth / sourceAspect;
+        // Wider than tall - limit by width
+        drawWidth = availableSize;
+        drawHeight = availableSize / sourceAspect;
       } else {
-        // Taller than wide - fit to height  
-        drawHeight = targetSize * 0.8; // Leave some padding
-        drawWidth = drawHeight * sourceAspect;
+        // Taller than wide - limit by height  
+        drawHeight = availableSize;
+        drawWidth = availableSize * sourceAspect;
       }
       
       // Center the image
-      drawX = (targetSize - drawWidth) / 2;
-      drawY = (targetSize - drawHeight) / 2;
+      const drawX = (targetSize - drawWidth) / 2;
+      const drawY = (targetSize - drawHeight) / 2;
       
       // Draw the properly scaled image
       ctx.drawImage(canvas, drawX, drawY, drawWidth, drawHeight);
