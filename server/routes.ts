@@ -668,7 +668,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       // Invalidate cache
-      CacheService.invalidateAssets();
+      CacheService.invalidateModels();
       
       console.log(`✅ Saved real 3D thumbnail for asset ${modelId}: ${finalThumbnailUrl}`);
       res.json({ success: true, thumbnailUrl: finalThumbnailUrl });

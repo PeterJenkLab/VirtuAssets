@@ -128,9 +128,7 @@ class BackgroundThumbnailService {
     try {
       switch (job.assetType) {
         case '3d_asset':
-          // Skip server-side generation for 3D assets - client will capture real thumbnails
-          console.log(`3d_asset ${asset.name} - skipping server generation, client will capture real thumbnail`);
-          return;
+          thumbnailBuffer = await this.generate3DThumbnail(asset);
           break;
         case 'design_asset':
           // For images, use the actual image file as thumbnail
@@ -163,21 +161,122 @@ class BackgroundThumbnailService {
   }
 
   /**
-   * Generate 3D asset thumbnail - placeholder until client captures real thumbnail
+   * Generate 3D asset thumbnail using Canvas/SVG (restored original working method)
    */
   private async generate3DThumbnail(asset: Asset): Promise<Buffer> {
-    // For 3D assets, we don't generate server-side thumbnails
-    // The client-side Three.js viewer will capture the real thumbnail when viewed
-    console.log(`📸 3D asset ${asset.name} - thumbnail will be captured when viewed`);
+    try {
+      // Use Canvas for professional 3D asset previews (original working method)
+      const canvasModule = await import('canvas');
+      const createCanvas = canvasModule.createCanvas;
+      
+      const width = 400;
+      const height = 300;
+      const canvas = createCanvas(width, height);
+      const ctx = canvas.getContext('2d');
+      
+      // Professional 3D studio background
+      const bgGradient = ctx.createRadialGradient(200, 150, 0, 200, 150, 200);
+      bgGradient.addColorStop(0, '#f8fafc');
+      bgGradient.addColorStop(0.7, '#e2e8f0');
+      bgGradient.addColorStop(1, '#cbd5e1');
+      
+      ctx.fillStyle = bgGradient;
+      ctx.fillRect(0, 0, width, height);
+      
+      // Draw 3D model representation
+      this.draw3DModel(ctx, width, height);
+      
+      // Add professional labels
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 16px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(asset.name.length > 25 ? asset.name.substring(0, 22) + '...' : asset.name, 200, 250);
+      
+      ctx.font = '12px Arial';
+      ctx.fillStyle = '#64748b';
+      ctx.fillText('3D Asset Preview', 200, 270);
+      
+      console.log(`📸 Generated Canvas thumbnail for 3D asset: ${asset.name}`);
+      return canvas.toBuffer('image/png');
+      
+    } catch (error) {
+      console.warn('Canvas fallback failed, using SVG:', error);
+      // SVG fallback (original working method)
+      const svgContent = `
+        <svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f8fafc"/>
+              <stop offset="100%" stop-color="#e2e8f0"/>
+            </linearGradient>
+            <linearGradient id="cube" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3b82f6"/>
+              <stop offset="100%" stop-color="#1e40af"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#bg)"/>
+          <g transform="translate(200,130)">
+            <rect x="-40" y="-30" width="80" height="60" fill="url(#cube)" stroke="#1e293b" stroke-width="2"/>
+            <polygon points="-40,-30 -20,-50 60,-50 40,-30" fill="#60a5fa" stroke="#1e293b" stroke-width="1"/>
+            <polygon points="40,-30 60,-50 60,10 40,30" fill="#2563eb" stroke="#1e293b" stroke-width="1"/>
+          </g>
+          <text x="200" y="250" text-anchor="middle" fill="#1e293b" font-size="16" font-weight="bold">${asset.name}</text>
+          <text x="200" y="270" text-anchor="middle" fill="#64748b" font-size="12">3D Asset Preview</text>
+        </svg>
+      `;
+      return Buffer.from(svgContent, 'utf8');
+    }
+  }
+
+  private draw3DModel(ctx: any, width: number, height: number) {
+    const centerX = width / 2;
+    const centerY = height / 2;
     
-    // Set a flag to indicate this needs client-side capture
-    await storage.updateAsset(asset.id, {
-      thumbnailUrl: null, // Will be set when client captures thumbnail
-      customThumbnailUrl: null
-    });
+    ctx.save();
+    ctx.translate(centerX, centerY);
     
-    // Don't generate a placeholder - let the client handle it
-    throw new Error('3D thumbnails are captured client-side when viewed');
+    // Add realistic shadows
+    const shadowOffset = 8;
+    ctx.shadowColor = '#0003';
+    ctx.shadowBlur = 15;
+    ctx.shadowOffsetX = shadowOffset;
+    ctx.shadowOffsetY = shadowOffset;
+    
+    // Draw professional 3D cube
+    const gradient1 = ctx.createLinearGradient(-40, -30, 40, 30);
+    gradient1.addColorStop(0, '#3b82f6');
+    gradient1.addColorStop(1, '#1e40af');
+    
+    // Front face
+    ctx.fillStyle = gradient1;
+    ctx.fillRect(-40, -30, 80, 60);
+    
+    // Top face (perspective)
+    ctx.fillStyle = '#60a5fa';
+    ctx.beginPath();
+    ctx.moveTo(-40, -30);
+    ctx.lineTo(-20, -50);
+    ctx.lineTo(60, -50);
+    ctx.lineTo(40, -30);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Right face (perspective)
+    ctx.fillStyle = '#2563eb';
+    ctx.beginPath();
+    ctx.moveTo(40, -30);
+    ctx.lineTo(60, -50);
+    ctx.lineTo(60, 10);
+    ctx.lineTo(40, 30);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Add edge lines for definition
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-40, -30, 80, 60);
+    
+    ctx.restore();
   }
   
   /**

@@ -106,13 +106,12 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
   };
 
   const getThumbnail = () => {
-    // For 3D assets without thumbnails, show a simple placeholder instead of "generating"
-    // The thumbnail will be captured when the user actually views the asset
-    const is3DAssetWithoutThumbnail = !model.thumbnailUrl && 
+    // Check if this model is recently uploaded and might be generating a thumbnail
+    // Only show 3D thumbnail generation for actual 3D assets  
+    const isGenerating3DThumbnail = !model.thumbnailUrl && 
+      model.createdAt && 
+      (new Date().getTime() - new Date(model.createdAt).getTime()) < 300000 && // Less than 5 minutes old
       (model.assetType === '3d_asset' || !model.assetType); // Only for 3D assets or legacy models without type
-    
-    // Don't show "generating" state - just show placeholder since thumbnails are captured on-view
-    const isGenerating3DThumbnail = false;
     
     if (isGenerating3DThumbnail) {
       return (
@@ -216,24 +215,7 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
     
     console.log('No thumbnailUrl found, showing fallback');
     
-    // For 3D assets without thumbnails, show a special "click to preview" state
-    if (is3DAssetWithoutThumbnail) {
-      return (
-        <div className="w-full h-full bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 flex flex-col items-center justify-center relative cursor-pointer hover:from-blue-100 hover:to-indigo-100 dark:hover:from-blue-800/30 dark:hover:to-indigo-800/30 transition-colors">
-          <div className="w-12 h-12 mb-3 text-blue-500 dark:text-blue-400">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <path d="M7 10l5-3 5 3-5 3z"/>
-              <path d="M2 21l5-3 5 3 5-3v-13l-5 3-5-3-5 3z"/>
-            </svg>
-          </div>
-          <div className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-1">3D Preview</div>
-          <div className="text-xs text-blue-600 dark:text-blue-400 text-center px-2">Click to generate thumbnail</div>
-          <div className="absolute top-2 right-2 bg-blue-100 dark:bg-blue-900/50 rounded px-2 py-1">
-            <div className="text-xs text-blue-600 dark:text-blue-300 font-medium">3D</div>
-          </div>
-        </div>
-      );
-    }
+
     
     // Get asset type and appropriate display
     const getAssetTypeInfo = () => {
