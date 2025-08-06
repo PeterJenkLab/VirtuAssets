@@ -135,9 +135,7 @@ export default function Dashboard() {
     return Object.entries(sections).sort(([a], [b]) => a.localeCompare(b));
   }, [filteredItems]);
 
-  const handleUploadToggle = () => {
-    setShowUploadZone(!showUploadZone);
-  };
+  // Upload toggle removed - handled by sidebar button
 
   const handleModelSelect = (model: Model) => {
     setSelectedModel(model);
@@ -154,7 +152,7 @@ export default function Dashboard() {
       onSearch={setSearchQuery}
       onCategorySelect={setSelectedCategory}
       selectedCategory={selectedCategory}
-      onUploadToggle={handleUploadToggle}
+      onUploadToggle={() => {}}
       onAssetTypeSelect={setSelectedAssetType}
       selectedAssetType={selectedAssetType}
       onClientSelect={setSelectedClientId}
@@ -166,16 +164,6 @@ export default function Dashboard() {
           <div className="flex items-center justify-between p-6 pb-4">
             <div className="flex items-center space-x-4">
               <h1 className="text-2xl font-bold">Asset Library</h1>
-              
-              <Button
-                onClick={handleUploadToggle}
-                variant={showUploadZone ? "secondary" : "default"}
-                size="sm"
-                className="ml-4"
-              >
-                <Upload className="h-4 w-4 mr-2" />
-                {showUploadZone ? 'Hide Upload' : 'Upload Assets'}
-              </Button>
             </div>
 
             {/* Filter indicators */}
