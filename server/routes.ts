@@ -1199,6 +1199,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update client
+  app.patch("/api/clients/:id", requireAuth, async (req: any, res) => {
+    try {
+      const clientId = parseInt(req.params.id);
+      const updates = req.body;
+      
+      // Get existing client
+      const existingClient = await storage.getClientById(clientId);
+      if (!existingClient) {
+        return res.status(404).json({ error: "Client not found" });
+      }
+      
+      // Update client
+      const updatedClient = await storage.updateClient(clientId, updates);
+      
+      // Invalidate clients cache
+      await CacheService.invalidateClientsCache();
+      
+      res.json(updatedClient);
+    } catch (error) {
+      console.error("Failed to update client:", error);
+      res.status(500).json({ error: "Failed to update client" });
+    }
+  });
+
+  // Delete client
+  app.delete("/api/clients/:id", requireAuth, async (req: any, res) => {
+    try {
+      const clientId = parseInt(req.params.id);
+      
+      // Prevent deletion of VirtuAssets
+      const client = await storage.getClientById(clientId);
+      if (client?.name === 'VirtuAssets') {
+        return res.status(403).json({ error: "Cannot delete the default VirtuAssets client" });
+      }
+      
+      // Delete client and all associated assets
+      await storage.deleteClient(clientId);
+      
+      // Invalidate caches
+      await CacheService.invalidateClientsCache();
+      await CacheService.invalidateAssetCache();
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Failed to delete client:", error);
+      res.status(500).json({ error: "Failed to delete client" });
+    }
+  });
+
   app.put("/api/clients/:id", requireAuth, async (req: any, res) => {
     try {
       const clientId = parseInt(req.params.id);
