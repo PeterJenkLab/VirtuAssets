@@ -674,9 +674,6 @@ class BackgroundThumbnailService {
       const thumbnailPath = path.join(thumbnailDir, `${asset.id}.png`);
       await fs.writeFile(thumbnailPath, thumbnailBuffer);
       
-      // Note: Google Drive upload is handled by authenticated routes when user interacts with assets
-      // Background service only generates local thumbnails for performance
-      
       // Update asset with local thumbnail URL
       await storage.updateAsset(asset.id, {
         thumbnailUrl: `/thumbnails/${asset.id}.png`
