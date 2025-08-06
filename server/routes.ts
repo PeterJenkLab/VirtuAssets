@@ -2094,6 +2094,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Generate thumbnail using original working system
       try {
+        console.log(`🎯 Starting thumbnail generation for asset ${asset.id} with folder ID: ${googleFile.modelFolderId}`);
         const { SimplePngThumbnailGenerator } = await import('./services/simplePngThumbnailGenerator');
         const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
           asset.id, 
