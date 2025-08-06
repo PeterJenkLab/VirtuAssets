@@ -1,0 +1,223 @@
+import { IStorage } from '../storage';
+import { Client, InsertClient } from '@shared/schema';
+import { NewGoogleDriveStructureService } from './newGoogleDriveStructure';
+
+/**
+ * Service for managing clients with Google Drive folder integration
+ */
+export class ClientService {
+  constructor(
+    private storage: IStorage,
+    private driveService: NewGoogleDriveStructureService
+  ) {}
+
+  /**
+   * Create a new client with Google Drive folder structure
+   */
+  async createClient(clientData: Omit<InsertClient, 'googleFolderId'>): Promise<Client> {
+    try {
+      // Create Google Drive folder for the client
+      const googleFolderId = await this.driveService.createClientFolder(clientData.name);
+      
+      // Create client in database with Google Drive folder ID
+      const client = await this.storage.createClient({
+        ...clientData,
+        googleFolderId
+      });
+
+      console.log(`Created client ${client.name} with folder ID: ${googleFolderId}`);
+      return client;
+    } catch (error: any) {
+      console.error('Failed to create client:', error);
+      throw new Error(`Failed to create client: ${error?.message || 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Update client information and sync with Google Drive if needed
+   */
+  async updateClient(clientId: number, updateData: Partial<InsertClient>): Promise<Client | undefined> {
+    try {
+      const existingClient = await this.storage.getClient(clientId);
+      if (!existingClient) {
+        throw new Error('Client not found');
+      }
+
+      // If name is being updated, rename the Google Drive folder
+      if (updateData.name && updateData.name !== existingClient.name && existingClient.googleFolderId) {
+        await this.driveService.renameFolder(existingClient.googleFolderId, updateData.name);
+      }
+
+      // Update client in database
+      const updatedClient = await this.storage.updateClient(clientId, updateData);
+      
+      console.log(`Updated client ${clientId}`);
+      return updatedClient;
+    } catch (error: any) {
+      console.error('Failed to update client:', error);
+      throw new Error(`Failed to update client: ${error?.message || 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Delete client and optionally remove Google Drive folder
+   */
+  async deleteClient(clientId: number, deleteGoogleFolder: boolean = false): Promise<void> {
+    try {
+      const client = await this.storage.getClient(clientId);
+      if (!client) {
+        throw new Error('Client not found');
+      }
+
+      // Check if client is VirtuAssets (non-deletable)
+      if (client.name === 'VirtuAssets') {
+        throw new Error('VirtuAssets client cannot be deleted');
+      }
+
+      // Check if client has assets
+      const assets = await this.storage.getAssetsByClient(clientId);
+      if (assets.length > 0) {
+        throw new Error(`Cannot delete client with ${assets.length} assets. Move assets to another client first.`);
+      }
+
+      // Delete Google Drive folder if requested
+      if (deleteGoogleFolder && client.googleFolderId) {
+        await this.driveService.deleteFolder(client.googleFolderId);
+      }
+
+      // Delete client from database
+      await this.storage.deleteClient(clientId);
+      
+      console.log(`Deleted client ${client.name}`);
+    } catch (error: any) {
+      console.error('Failed to delete client:', error);
+      throw new Error(`Failed to delete client: ${error?.message || 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Get client statistics including asset counts
+   */
+  async getClientStats(clientId: number): Promise<{
+    client: Client;
+    totalAssets: number;
+    assetsByType: Record<string, number>;
+    recentAssets: number;
+  } | null> {
+    try {
+      const client = await this.storage.getClient(clientId);
+      if (!client) return null;
+
+      const assets = await this.storage.getAssetsByClient(clientId);
+      const totalAssets = assets.length;
+
+      // Count assets by type
+      const assetsByType: Record<string, number> = {};
+      for (const asset of assets) {
+        assetsByType[asset.assetType] = (assetsByType[asset.assetType] || 0) + 1;
+      }
+
+      // Count recent assets (last 30 days)
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      const recentAssets = assets.filter(asset => 
+        asset.createdAt && new Date(asset.createdAt) > thirtyDaysAgo
+      ).length;
+
+      return {
+        client,
+        totalAssets,
+        assetsByType,
+        recentAssets
+      };
+    } catch (error: any) {
+      console.error('Failed to get client stats:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Move assets from one client to another
+   */
+  async moveAssets(assetIds: number[], targetClientId: number): Promise<void> {
+    try {
+      const targetClient = await this.storage.getClient(targetClientId);
+      if (!targetClient) {
+        throw new Error('Target client not found');
+      }
+
+      for (const assetId of assetIds) {
+        const asset = await this.storage.getAsset(assetId);
+        if (asset) {
+          await this.storage.updateAsset(assetId, { clientId: targetClientId });
+          
+          // Move file in Google Drive if needed
+          if (asset.googleFileId && targetClient.googleFolderId) {
+            await this.driveService.moveAssetToClient(
+              asset.googleFileId, 
+              targetClient.googleFolderId,
+              asset.assetType,
+              asset.createdAt
+            );
+          }
+        }
+      }
+
+      console.log(`Moved ${assetIds.length} assets to client ${targetClientId}`);
+    } catch (error: any) {
+      console.error('Failed to move assets:', error);
+      throw new Error(`Failed to move assets: ${error?.message || 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Sync client with Google Drive structure
+   */
+  async syncClientWithDrive(clientId: number): Promise<void> {
+    try {
+      const client = await this.storage.getClient(clientId);
+      if (!client || !client.googleFolderId) {
+        throw new Error('Client or Google folder not found');
+      }
+
+      // Ensure client folder structure exists
+      await this.driveService.ensureClientFolderStructure(client.googleFolderId);
+      
+      console.log(`Synced client ${client.name} with Google Drive`);
+    } catch (error: any) {
+      console.error('Failed to sync client with drive:', error);
+      throw new Error(`Failed to sync client: ${error?.message || 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Get all clients with basic stats
+   */
+  async getAllClientsWithStats(): Promise<Array<Client & { assetCount: number; recentAssetCount: number }>> {
+    try {
+      const clients = await this.storage.getAllClients();
+      const result = [];
+
+      for (const client of clients) {
+        const assets = await this.storage.getAssetsByClient(client.id);
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+        
+        const recentAssetCount = assets.filter(asset => 
+          asset.createdAt && new Date(asset.createdAt) > thirtyDaysAgo
+        ).length;
+
+        result.push({
+          ...client,
+          assetCount: assets.length,
+          recentAssetCount
+        });
+      }
+
+      return result;
+    } catch (error: any) {
+      console.error('Failed to get clients with stats:', error);
+      throw new Error(`Failed to get clients: ${error?.message || 'Unknown error'}`);
+    }
+  }
+}

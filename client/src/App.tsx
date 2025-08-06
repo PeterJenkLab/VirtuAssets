@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import ClientDashboard from "@/pages/client-dashboard";
+import { ClientManagement } from "@/pages/client-management";
 import { Migration } from "@/pages/migration";
 import Login from "@/pages/login";
 import Plugin from "@/pages/plugin";
@@ -37,6 +38,7 @@ function Router() {
       <Route path="/plugin" component={Plugin} />
       <Route path="/unreal-plugin" component={UnrealPlugin} />
       <Route path="/migration" component={user ? Migration : Login} />
+      <Route path="/clients" component={user ? ClientManagement : Login} />
       <Route path="/client/:clientId" component={user ? ClientDashboard : Login} />
       <Route path="/" component={user ? Dashboard : Login} />
       <Route path="/dashboard" component={user ? Dashboard : Login} />

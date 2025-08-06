@@ -11,6 +11,7 @@ import { MigrationService } from "./services/migrationService";
 import { InitService } from "./services/initService";
 import { CacheService } from "./services/cacheService";
 import { DriveCleanupService } from "./services/driveCleanupService";
+import { ClientService } from "./services/clientService";
 import { z } from "zod";
 import archiver from "archiver";
 import path from "path";
@@ -1225,6 +1226,106 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Drive cleanup error:", error);
       res.status(500).json({ error: "Failed to cleanup drive structure" });
+    }
+  });
+
+  // Enhanced Client Management Routes
+  app.get("/api/clients/with-stats", requireAuth, async (req: any, res) => {
+    try {
+      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
+      const clientService = new ClientService(storage, driveService);
+      const clients = await clientService.getAllClientsWithStats();
+      res.json(clients);
+    } catch (error) {
+      console.error("Failed to get clients with stats:", error);
+      res.status(500).json({ error: "Failed to load clients" });
+    }
+  });
+
+  app.post("/api/clients", requireAuth, async (req: any, res) => {
+    try {
+      const clientData = insertClientSchema.parse(req.body);
+      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
+      const clientService = new ClientService(storage, driveService);
+      const client = await clientService.createClient(clientData);
+      res.json(client);
+    } catch (error) {
+      console.error("Failed to create client:", error);
+      res.status(500).json({ error: "Failed to create client" });
+    }
+  });
+
+  app.put("/api/clients/:id", requireAuth, async (req: any, res) => {
+    try {
+      const clientId = parseInt(req.params.id);
+      const updateData = insertClientSchema.partial().parse(req.body);
+      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
+      const clientService = new ClientService(storage, driveService);
+      const client = await clientService.updateClient(clientId, updateData);
+      if (!client) {
+        return res.status(404).json({ error: "Client not found" });
+      }
+      res.json(client);
+    } catch (error) {
+      console.error("Failed to update client:", error);
+      res.status(500).json({ error: "Failed to update client" });
+    }
+  });
+
+  app.delete("/api/clients/:id", requireAuth, async (req: any, res) => {
+    try {
+      const clientId = parseInt(req.params.id);
+      const deleteGoogleFolder = req.query.deleteFolder === 'true';
+      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
+      const clientService = new ClientService(storage, driveService);
+      await clientService.deleteClient(clientId, deleteGoogleFolder);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Failed to delete client:", error);
+      res.status(500).json({ error: "Failed to delete client" });
+    }
+  });
+
+  app.post("/api/clients/:id/sync", requireAuth, async (req: any, res) => {
+    try {
+      const clientId = parseInt(req.params.id);
+      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
+      const clientService = new ClientService(storage, driveService);
+      await clientService.syncClientWithDrive(clientId);
+      res.json({ success: true, message: "Client synced with Google Drive" });
+    } catch (error) {
+      console.error("Failed to sync client:", error);
+      res.status(500).json({ error: "Failed to sync client" });
+    }
+  });
+
+  app.get("/api/clients/:id/stats", requireAuth, async (req: any, res) => {
+    try {
+      const clientId = parseInt(req.params.id);
+      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
+      const clientService = new ClientService(storage, driveService);
+      const stats = await clientService.getClientStats(clientId);
+      if (!stats) {
+        return res.status(404).json({ error: "Client not found" });
+      }
+      res.json(stats);
+    } catch (error) {
+      console.error("Failed to get client stats:", error);
+      res.status(500).json({ error: "Failed to load client stats" });
+    }
+  });
+
+  app.post("/api/clients/:id/move-assets", requireAuth, async (req: any, res) => {
+    try {
+      const targetClientId = parseInt(req.params.id);
+      const { assetIds } = req.body;
+      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
+      const clientService = new ClientService(storage, driveService);
+      await clientService.moveAssets(assetIds, targetClientId);
+      res.json({ success: true, message: "Assets moved successfully" });
+    } catch (error) {
+      console.error("Failed to move assets:", error);
+      res.status(500).json({ error: "Failed to move assets" });
     }
   });
 

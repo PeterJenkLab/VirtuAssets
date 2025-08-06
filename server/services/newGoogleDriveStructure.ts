@@ -339,4 +339,101 @@ export class NewGoogleDriveStructureService {
     console.log(`Uploaded client logo: ${filename} for client ${clientId}`);
     return logoUrl;
   }
+
+  /**
+   * Create a new client folder in Google Drive
+   */
+  async createClientFolder(clientName: string): Promise<string> {
+    try {
+      const folder = await this.drive.files.create({
+        resource: {
+          name: clientName,
+          mimeType: 'application/vnd.google-apps.folder',
+          parents: [this.ROOT_FOLDER_ID]
+        },
+        fields: 'id, name'
+      });
+
+      console.log(`Created client folder: ${clientName} (${folder.data.id})`);
+      return folder.data.id!;
+    } catch (error: any) {
+      console.error('Failed to create client folder:', error);
+      throw new Error(`Failed to create client folder: ${error?.message || 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Rename a folder in Google Drive
+   */
+  async renameFolder(folderId: string, newName: string): Promise<void> {
+    try {
+      await this.drive.files.update({
+        fileId: folderId,
+        resource: {
+          name: newName
+        }
+      });
+
+      console.log(`Renamed folder ${folderId} to: ${newName}`);
+    } catch (error: any) {
+      console.error('Failed to rename folder:', error);
+      throw new Error(`Failed to rename folder: ${error?.message || 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Delete a folder in Google Drive
+   */
+  async deleteFolder(folderId: string): Promise<void> {
+    try {
+      await this.drive.files.delete({
+        fileId: folderId
+      });
+
+      console.log(`Deleted folder: ${folderId}`);
+    } catch (error: any) {
+      console.error('Failed to delete folder:', error);
+      throw new Error(`Failed to delete folder: ${error?.message || 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Move an asset to a client's folder structure
+   */
+  async moveAssetToClient(
+    assetFileId: string, 
+    clientFolderId: string, 
+    assetType: string, 
+    createdAt: Date
+  ): Promise<void> {
+    try {
+      // Get the current asset file
+      const file = await this.drive.files.get({
+        fileId: assetFileId,
+        fields: 'id, name, parents'
+      });
+
+      // Create the date folder path (YYYY-MM)
+      const dateFolder = `${createdAt.getFullYear()}-${String(createdAt.getMonth() + 1).padStart(2, '0')}`;
+      
+      // Get or create the date folder
+      const dateFolderId = await this.ensureDateFolder(clientFolderId, dateFolder);
+      
+      // Get or create the category folder
+      const categoryFolderId = await this.ensureCategoryFolder(dateFolderId, assetType);
+
+      // Move the file to the new location
+      await this.drive.files.update({
+        fileId: assetFileId,
+        addParents: categoryFolderId,
+        removeParents: file.data.parents?.join(','),
+        fields: 'id, parents'
+      });
+
+      console.log(`Moved asset ${file.data.name} to client folder structure`);
+    } catch (error: any) {
+      console.error('Failed to move asset to client:', error);
+      throw new Error(`Failed to move asset: ${error?.message || 'Unknown error'}`);
+    }
+  }
 }
