@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
@@ -23,6 +23,24 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
   const [showShareDialog, setShowShareDialog] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
+  // Auto-refresh when showing loading screen for thumbnail generation
+  useEffect(() => {
+    const isGenerating = !model.thumbnailUrl && 
+      model.createdAt && 
+      (new Date().getTime() - new Date(model.createdAt).getTime()) < 300000 && 
+      (model.assetType === '3d_asset' || !model.assetType);
+    
+    if (isGenerating) {
+      const pollInterval = setInterval(() => {
+        // Refresh both models and assets data
+        queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+        queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
+      }, 3000); // Poll every 3 seconds
+      
+      return () => clearInterval(pollInterval);
+    }
+  }, [model.thumbnailUrl, model.createdAt, model.assetType, queryClient]);
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
