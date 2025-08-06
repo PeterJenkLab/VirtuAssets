@@ -1,8 +1,184 @@
-ick={() => setSelectedCategory('all')}
-                    className="h-8 px-2"
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
+import { useState, useMemo, useEffect } from "react";
+import { Layout } from "@/components/Layout";
+import { ModelGrid } from "@/components/ModelGrid";
+import { UploadZone } from "@/components/UploadZone";
+import { ModelPreview } from "@/components/ModelPreview";
+import { SyncButton } from "@/components/SyncButton";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Grid, List, Filter, X, Upload } from "lucide-react";
+import type { Model, Folder, Asset, Client } from "@shared/schema";
+
+export default function Dashboard() {
+  const [selectedModel, setSelectedModel] = useState<Model | null>(null);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [sortBy, setSortBy] = useState('name');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedAssetType, setSelectedAssetType] = useState<string>('all');
+  const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
+  const [showUploadZone, setShowUploadZone] = useState(false);
+  const [hasAutoSynced, setHasAutoSynced] = useState(false);
+  const [currentFolderId, setCurrentFolderId] = useState<number | null>(null);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  // Auto-sync mutation
+  const autoSyncMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest('POST', '/api/models/sync');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/folders'] });
+      console.log('Auto-sync completed successfully');
+    },
+    onError: (error) => {
+      console.error('Auto-sync failed:', error);
+    },
+  });
+
+  // Auto-sync on component mount (only once)
+  useEffect(() => {
+    if (!hasAutoSynced && !autoSyncMutation.isPending) {
+      console.log('Performing auto-sync on dashboard load...');
+      autoSyncMutation.mutate();
+      setHasAutoSynced(true);
+    }
+  }, [hasAutoSynced, autoSyncMutation]);
+
+  // Fetch data
+  const { data: folders = [], isLoading: foldersLoading } = useQuery<Folder[]>({
+    queryKey: ['/api/folders'],
+  });
+
+  const { data: models = [], isLoading: modelsLoading } = useQuery<Model[]>({
+    queryKey: ['/api/models'],
+  });
+
+  const { data: assets = [], isLoading: assetsLoading } = useQuery<Asset[]>({
+    queryKey: ['/api/assets'],
+  });
+
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ['/api/clients'],
+  });
+
+  // Combine models and assets
+  const allItems = useMemo(() => {
+    return [
+      ...models.map(model => ({ ...model, itemType: 'model' as const })),
+      ...assets.map(asset => ({ ...asset, itemType: 'asset' as const }))
+    ].sort((a, b) => {
+      if (sortBy === 'name') {
+        return a.name.localeCompare(b.name);
+      }
+      if (sortBy === 'date') {
+        return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+      }
+      if (sortBy === 'size') {
+        return (b.size || 0) - (a.size || 0);
+      }
+      return 0;
+    });
+  }, [models, assets, sortBy]);
+
+  // Filter items
+  const filteredItems = useMemo(() => {
+    return allItems.filter(item => {
+      const matchesSearch = searchQuery === '' || 
+        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (item.tags && item.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase())));
+      
+      const matchesCategory = selectedCategory === 'all' || 
+        (item.tags && item.tags.includes(selectedCategory));
+      
+      const matchesAssetType = selectedAssetType === 'all' || 
+        item.assetType === selectedAssetType;
+      
+      const matchesClient = selectedClientId === null || 
+        item.clientId === selectedClientId;
+
+      return matchesSearch && matchesCategory && matchesAssetType && matchesClient;
+    });
+  }, [allItems, searchQuery, selectedCategory, selectedAssetType, selectedClientId]);
+
+  // Get unique categories from all items
+  const categories = useMemo(() => {
+    const allTags = allItems.flatMap(item => item.tags || []);
+    return Array.from(new Set(allTags)).sort();
+  }, [allItems]);
+
+  // Event handlers
+  const handleModelClick = (model: Model | Asset) => {
+    setSelectedModel(model);
+  };
+
+  const handleFolderClick = (folder: Folder) => {
+    setCurrentFolderId(folder.id);
+  };
+
+  const handleTagClick = (tag: string) => {
+    setSelectedCategory(tag);
+  };
+
+  const handleUploadToggle = () => {
+    setShowUploadZone(!showUploadZone);
+  };
+
+  return (
+    <Layout 
+      onSearch={setSearchQuery}
+      onCategorySelect={setSelectedCategory}
+      selectedCategory={selectedCategory}
+      onUploadToggle={handleUploadToggle}
+      onAssetTypeSelect={setSelectedAssetType}
+      selectedAssetType={selectedAssetType}
+      onClientSelect={setSelectedClientId}
+      selectedClientId={selectedClientId}
+    >
+      <div className="flex flex-col h-full">
+        {/* Header Controls */}
+        <div className="border-b bg-background">
+          <div className="flex items-center justify-between p-6 pb-4">
+            <div className="flex items-center space-x-4">
+              <h1 className="text-2xl font-bold">Asset Library</h1>
+              
+              <Button
+                onClick={handleUploadToggle}
+                variant={showUploadZone ? "secondary" : "default"}
+                size="sm"
+                className="ml-4"
+              >
+                <Upload className="h-4 w-4 mr-2" />
+                {showUploadZone ? 'Hide Upload' : 'Upload Assets'}
+              </Button>
+            </div>
+
+            {/* Filter indicators */}
+            {(selectedCategory !== 'all' || selectedAssetType !== 'all' || selectedClientId !== null) && (
+              <div className="flex items-center space-x-2">
+                <Filter className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">Filters active:</span>
+                
+                {selectedAssetType !== 'all' && (
+                  <Badge variant="secondary" className="flex items-center gap-1">
+                    {selectedAssetType.replace('_', ' ')}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSelectedAssetType('all')}
+                      className="h-8 px-2"
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </Badge>
                 )}
               </div>
             )}
