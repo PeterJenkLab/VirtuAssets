@@ -1,0 +1,31 @@
+The numbers of the amount of assets on the sidebar is wrong. Also I think the clients one is listing the amount of all assets not clients. Fix it so it shows the right amount of assets in the correct places on the side bar dropdown. take out the trash button also on the side bar (just the button).  
+Also I want to add more detail to the asset drop down menus (tags) kind of like the way they are listing assets on their side bar at https://www.fab.com/ .
+Please optimize and clean old stuff as I know we have been changing this a lot.
+Fix all the tagging and naming that will be affected by this change so the folder structure still works correctly and clear the old folders if needed.
+
+I want to add After Effects into Projects also and it will use zips also. 
+Can start a new file structure and clean up the old app folders used.
+The file structure should be Clients - Date(month and year only as folder name will be the upload date by default and can be changed on upload and when opening the asset card.)
+ - Then it can have all the tag created folders structure 3D Assets, 3D Projects(maya and unreal), AFX Projects (after effects), Design Assets(image files and AI, PSD) etc.
+So client - date - (tagged folder structure).
+And don’t keep making month date folders; keep one folder for each month with no duplicates.
+Asset folders must be moved when changing clients and tags and dates.
+Uploads that don’t have a client assigned will be in the Virtuassets(this client is the default folder and is already created and cannot be deleted.
+The client logo should go in the root of the client of the client folder. 
+
+Lets try to make the dashboards unique depending on what section you are in.
+The home dashboard should be kind of the same with recent uploads and listing and be professional like the fab. Need a back to main dashboard (home) button or something on the sidebar also.   
+Please fix the Client dashboard so it’s clickable by clicking on clients on the sidebar and listing the right amount of clients on the side bar.  opening a client will be the same dashboard with a logo and listing all the assets linked to it. 
+The client’s dashboard must just have a client’s listed on it and must be editable and delete options  with a 3 dot menu on the cards like the asset cards. using the client logo as the thumbnail. 
+
+The materials need to be fixed so they update correctly on the 3d model cards and you need to remove the image cards and projects etc. Make other cards relevant to the asset type. For example the image cards can show image information instead. Please just confirm what I want before proceeding.”
+Fix the double closing buttons on the upload window and it does not close sometimes after uploading it must close right after it's done uploading. And don’t keep the uploading window open to generate thumbnails like that. do it in the background like before and they just pop up when ready. Can we also make it possible to upload more than one asset at a time and even add more while some uploads are still busy just like google drive and show the progress of one or many in a small info window on the bottom right like google drive also. so no need for this big old one in the middle of the screen. Keep it neat and on the side with controls to cancel like google drive.
+
+You are making multiple broken looking thumbnails(check image)in the drive for some reason I think it is happening with logging in and out. Please check if extra thumbnails are being created during login and fix it so sticks with the original thumbnail or until someone replaces (make a option do to this on the 3 dot menu on the cards so they can put custom thumbnails if needed (also an option to regenerate 3d preview thumbnail and delete the custom one if they want to go back only needed for the 3d assets the image ones use the actual image as a thumbnail and can not be changed but the 3d assets and projects can have custom thumbnails only).
+
+Can you cache the assets then only check for changes to the cache on login and when you click the sync button so everything loads quicker on login.
+Also open to suggestions if there are easier less compilated ways that work.
+I just want it to login and load up the assets that are on drive.
+
+
+Please arrange the fixes how you feel would be best and more optimized when working on certain sections so you are not jumping back and forth between them then make them into steps for the different fixes(sections) and please confirm each step before proceeding.
