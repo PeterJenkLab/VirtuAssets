@@ -285,7 +285,7 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
             <div className="text-center">
               <div className="text-4xl mb-2">{assetInfo.icon}</div>
               <div className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-1">{assetInfo.label}</div>
-              <div className="text-xs text-gray-500 dark:text-gray-400 px-2">{model.filename}</div>
+              <div className="text-xs text-gray-500 dark:text-gray-400 px-2">{String(model.filename || model.name || 'Unknown')}</div>
             </div>
           </div>
           <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-sm rounded px-2 py-1">
@@ -306,7 +306,7 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
         <div className="text-center">
           <div className="text-4xl mb-2">{assetInfo.icon}</div>
           <div className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-1">{assetInfo.label}</div>
-          <div className="text-xs text-gray-500 dark:text-gray-400 px-2">{model.filename}</div>
+          <div className="text-xs text-gray-500 dark:text-gray-400 px-2">{String(model.filename || model.name || 'Unknown')}</div>
         </div>
         <div className="absolute top-2 left-2 bg-white/80 dark:bg-gray-800/80 rounded px-2 py-1">
           <div className="text-xs text-gray-600 dark:text-gray-300 font-medium">{assetInfo.badge}</div>
