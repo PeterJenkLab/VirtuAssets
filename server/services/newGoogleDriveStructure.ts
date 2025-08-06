@@ -13,6 +13,10 @@ export class NewGoogleDriveStructureService {
   private drive: any;
   private readonly ROOT_FOLDER_ID = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2';
   public readonly accessToken: string;
+  
+  // Static folder creation locks to prevent concurrent creation of the same folder
+  private static folderCreationLocks = new Map<string, Promise<string>>();
+  private static folderCreationQueue = new Map<string, string>();
 
   constructor(accessToken: string) {
     this.accessToken = accessToken;
@@ -88,11 +92,45 @@ export class NewGoogleDriveStructureService {
   }
 
   /**
-   * Ensure date folder exists (YYYY-MM format)
+   * Ensure date folder exists (YYYY-MM format) - with concurrency protection
    */
   private async ensureDateFolder(parentFolderId: string, dateFolder: string): Promise<string> {
+    const lockKey = `${parentFolderId}-${dateFolder}`;
+    
+    // If there's already a folder creation in progress for this exact path, wait for it
+    if (NewGoogleDriveStructureService.folderCreationLocks.has(lockKey)) {
+      console.log(`⏳ Waiting for concurrent date folder creation: ${dateFolder}`);
+      return await NewGoogleDriveStructureService.folderCreationLocks.get(lockKey)!;
+    }
+    
+    // Check if we already have the result cached
+    if (NewGoogleDriveStructureService.folderCreationQueue.has(lockKey)) {
+      const cachedId = NewGoogleDriveStructureService.folderCreationQueue.get(lockKey)!;
+      console.log(`📁 Using cached date folder: ${dateFolder} (${cachedId})`);
+      return cachedId;
+    }
+    
+    // Create the promise and add it to locks
+    const creationPromise = this.createDateFolderSafe(parentFolderId, dateFolder, lockKey);
+    NewGoogleDriveStructureService.folderCreationLocks.set(lockKey, creationPromise);
+    
     try {
-      // Check if date folder exists
+      const folderId = await creationPromise;
+      // Cache the result
+      NewGoogleDriveStructureService.folderCreationQueue.set(lockKey, folderId);
+      return folderId;
+    } finally {
+      // Remove from active locks
+      NewGoogleDriveStructureService.folderCreationLocks.delete(lockKey);
+    }
+  }
+  
+  /**
+   * Safely create date folder with existence check
+   */
+  private async createDateFolderSafe(parentFolderId: string, dateFolder: string, lockKey: string): Promise<string> {
+    try {
+      // Double-check if date folder exists (another process might have created it)
       const existingFolders = await this.drive.files.list({
         q: `'${parentFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${dateFolder}' and trashed=false`,
         fields: 'files(id, name)'
@@ -100,11 +138,12 @@ export class NewGoogleDriveStructureService {
 
       if (existingFolders.data.files?.length > 0) {
         const existingFolderId = existingFolders.data.files[0].id!;
-        console.log(`Found existing date folder: ${dateFolder} (${existingFolderId})`);
+        console.log(`✅ Found existing date folder: ${dateFolder} (${existingFolderId})`);
         return existingFolderId;
       }
 
       // Create date folder
+      console.log(`🔨 Creating new date folder: ${dateFolder}`);
       const dateSubFolder = await this.drive.files.create({
         resource: {
           name: dateFolder,
@@ -114,20 +153,55 @@ export class NewGoogleDriveStructureService {
         fields: 'id, name'
       });
 
-      console.log(`Created date folder: ${dateFolder} (${dateSubFolder.data.id})`);
-      return dateSubFolder.data.id!;
+      const newFolderId = dateSubFolder.data.id!;
+      console.log(`✅ Created date folder: ${dateFolder} (${newFolderId})`);
+      return newFolderId;
     } catch (error) {
-      console.error(`Failed to create date folder ${dateFolder}:`, error);
+      console.error(`❌ Failed to create date folder ${dateFolder}:`, error);
       return parentFolderId; // Fallback to parent
     }
   }
 
   /**
-   * Ensure category folder exists (3D Assets, Design Assets, etc.)
+   * Ensure category folder exists (3D Assets, Design Assets, etc.) - with concurrency protection
    */
   private async ensureCategoryFolder(parentFolderId: string, categoryName: string): Promise<string> {
+    const lockKey = `${parentFolderId}-${categoryName}`;
+    
+    // If there's already a folder creation in progress for this exact path, wait for it
+    if (NewGoogleDriveStructureService.folderCreationLocks.has(lockKey)) {
+      console.log(`⏳ Waiting for concurrent category folder creation: ${categoryName}`);
+      return await NewGoogleDriveStructureService.folderCreationLocks.get(lockKey)!;
+    }
+    
+    // Check if we already have the result cached
+    if (NewGoogleDriveStructureService.folderCreationQueue.has(lockKey)) {
+      const cachedId = NewGoogleDriveStructureService.folderCreationQueue.get(lockKey)!;
+      console.log(`📁 Using cached category folder: ${categoryName} (${cachedId})`);
+      return cachedId;
+    }
+    
+    // Create the promise and add it to locks
+    const creationPromise = this.createCategoryFolderSafe(parentFolderId, categoryName, lockKey);
+    NewGoogleDriveStructureService.folderCreationLocks.set(lockKey, creationPromise);
+    
     try {
-      // Check if category folder exists
+      const folderId = await creationPromise;
+      // Cache the result
+      NewGoogleDriveStructureService.folderCreationQueue.set(lockKey, folderId);
+      return folderId;
+    } finally {
+      // Remove from active locks
+      NewGoogleDriveStructureService.folderCreationLocks.delete(lockKey);
+    }
+  }
+  
+  /**
+   * Safely create category folder with existence check
+   */
+  private async createCategoryFolderSafe(parentFolderId: string, categoryName: string, lockKey: string): Promise<string> {
+    try {
+      // Double-check if category folder exists
       const existingFolders = await this.drive.files.list({
         q: `'${parentFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${categoryName}' and trashed=false`,
         fields: 'files(id, name)'
@@ -135,11 +209,12 @@ export class NewGoogleDriveStructureService {
 
       if (existingFolders.data.files?.length > 0) {
         const existingFolderId = existingFolders.data.files[0].id!;
-        console.log(`Found existing category folder: ${categoryName} (${existingFolderId})`);
+        console.log(`✅ Found existing category folder: ${categoryName} (${existingFolderId})`);
         return existingFolderId;
       }
 
       // Create category folder
+      console.log(`🔨 Creating new category folder: ${categoryName}`);
       const categoryFolder = await this.drive.files.create({
         resource: {
           name: categoryName,
@@ -149,10 +224,11 @@ export class NewGoogleDriveStructureService {
         fields: 'id, name'
       });
 
-      console.log(`Created category folder: ${categoryName} (${categoryFolder.data.id})`);
-      return categoryFolder.data.id!;
+      const newFolderId = categoryFolder.data.id!;
+      console.log(`✅ Created category folder: ${categoryName} (${newFolderId})`);
+      return newFolderId;
     } catch (error) {
-      console.error(`Failed to create category folder ${categoryName}:`, error);
+      console.error(`❌ Failed to create category folder ${categoryName}:`, error);
       return parentFolderId; // Fallback to parent
     }
   }

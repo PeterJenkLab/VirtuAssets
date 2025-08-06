@@ -404,6 +404,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin endpoint to cleanup duplicate folders
+  app.get("/api/admin/cleanup-duplicates", requireAuth, async (req: any, res) => {
+    try {
+      const { NewGoogleDriveStructureService } = await import('./services/newGoogleDriveStructure');
+      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
+      
+      // Clean up all duplicate folders
+      await driveService.cleanupAllDuplicateFolders();
+      
+      res.send(`
+        <html>
+          <head><title>Duplicate Cleanup Complete</title></head>
+          <body style="font-family: sans-serif; padding: 50px; text-align: center;">
+            <h1 style="color: #22c55e;">✅ Duplicate Folders Cleaned Up</h1>
+            <p>All duplicate date and category folders have been removed.</p>
+            <p>Only the oldest (original) folders have been kept.</p>
+            <br>
+            <a href="/" style="background: #3b82f6; color: white; text-decoration: none; padding: 12px 24px; border-radius: 6px; display: inline-block;">
+              Back to Dashboard
+            </a>
+          </body>
+        </html>
+      `);
+    } catch (error) {
+      console.error("Error cleaning up duplicates:", error);
+      res.status(500).send(`
+        <html>
+          <head><title>Cleanup Failed</title></head>
+          <body style="font-family: sans-serif; padding: 50px; text-align: center;">
+            <h1 style="color: #ef4444;">Cleanup Failed</h1>
+            <p>${error.message || 'Failed to cleanup duplicate folders'}</p>
+            <br>
+            <a href="/" style="background: #6b7280; color: white; text-decoration: none; padding: 12px 24px; border-radius: 6px; display: inline-block;">
+              Back to Dashboard
+            </a>
+          </body>
+        </html>
+      `);
+    }
+  });
+
   // Simple admin endpoint to reset clients (GET for easy access)
   app.get("/api/admin/reset-clients", requireAuth, async (req: any, res) => {
     try {
