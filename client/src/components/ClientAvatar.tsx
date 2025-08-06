@@ -24,13 +24,9 @@ export function ClientAvatar({
   clientId,
   variant = 'square'
 }: ClientAvatarProps) {
-  console.log(`ClientAvatar rendering for: name="${name}", logoUrl="${logoUrl}", clientId=${clientId}, color="${color}"`);
-  console.log(`Full logoUrl details:`, { logoUrl, type: typeof logoUrl, length: logoUrl?.length });
-  
   // Get initials from name (first letter of each word, max 2 letters)
   const getInitials = (name: string) => {
     if (!name || typeof name !== 'string') {
-      console.log('ClientAvatar: Invalid name, using fallback "CL"');
       return 'CL'; // Default fallback
     }
     const initials = name
@@ -39,15 +35,11 @@ export function ClientAvatar({
       .filter(char => char.length > 0)
       .slice(0, 2)
       .join('') || 'CL';
-    console.log(`ClientAvatar: Generated initials "${initials}" from name "${name}"`);
     return initials;
   };
 
-  // Always render the fallback initials as the base
   const initials = getInitials(name);
   const backgroundColor = color || '#3b82f6';
-  
-  console.log(`ClientAvatar: Will render initials "${initials}" with color ${backgroundColor}`);
 
   if (logoUrl && logoUrl.trim()) {
     // Convert Google Drive download URLs to thumbnail format for better browser compatibility
@@ -56,32 +48,27 @@ export function ClientAvatar({
       const fileIdMatch = logoUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);
       if (fileIdMatch) {
         imageSrc = `https://drive.google.com/thumbnail?id=${fileIdMatch[1]}&sz=w200-h200`;
-        console.log(`ClientAvatar: Converted to thumbnail URL for ${name}: ${imageSrc}`);
       }
     }
-    console.log(`ClientAvatar: Attempting to load logo for ${name}: ${imageSrc}`);
     
     return (
       <div 
-        className={`${sizeClasses[size]} rounded-lg flex items-center justify-center font-semibold text-white relative ${className}`}
-        style={{ backgroundColor }}
+        className={`${sizeClasses[size]} rounded-lg flex items-center justify-center relative bg-white ${className}`}
       >
-        {/* Always show initials first */}
-        <span className="z-10">{initials}</span>
-        {/* Logo image overlay - will hide initials when loaded */}
+        {/* Logo image - no colored background when logo exists */}
         <img
           src={imageSrc}
           alt={`${name} logo`}
-          className={`absolute inset-0 w-full h-full rounded-lg ${variant === 'header' ? 'object-contain p-1' : 'object-contain p-1'}`}
+          className={`w-full h-full rounded-lg ${variant === 'header' ? 'object-contain p-1' : 'object-contain p-1'}`}
           onError={(e) => {
-            console.error(`❌ Failed to load logo for ${name}:`, imageSrc);
-            console.error(`❌ Original logoUrl from database:`, logoUrl);
-            console.error(`❌ Image error event:`, e);
-            // Don't remove the image, just log the error so we can see what's wrong
-            // (e.target as HTMLImageElement).remove();
-          }}
-          onLoad={() => {
-            console.log(`Successfully loaded logo for ${name}:`, imageSrc);
+            // Replace with fallback colored avatar when image fails
+            const target = e.target as HTMLImageElement;
+            const container = target.parentElement;
+            if (container) {
+              container.style.backgroundColor = backgroundColor;
+              container.classList.add('text-white', 'font-semibold');
+              container.innerHTML = `<span>${initials}</span>`;
+            }
           }}
         />
       </div>
@@ -89,8 +76,6 @@ export function ClientAvatar({
   }
 
   // Fallback to colored avatar with initials (when no logoUrl)
-  console.log(`ClientAvatar: No logo URL, rendering fallback initials for ${name}`);
-  
   return (
     <div
       className={`${sizeClasses[size]} rounded-lg flex items-center justify-center font-semibold text-white ${className}`}

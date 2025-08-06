@@ -7,7 +7,7 @@ import type { GoogleDriveService } from "./googleDriveService";
 interface ThumbnailJob {
   id: string;
   assetId: number;
-  assetType: '3d_asset' | 'design_asset' | '3d_project' | 'after_effects';
+  assetType: '3d_asset' | 'design_asset' | 'maya_project' | 'unreal_project' | 'afx_project';
   priority: 'high' | 'normal' | 'low';
   attempts: number;
   createdAt: Date;
@@ -34,7 +34,7 @@ class BackgroundThumbnailService {
   /**
    * Add asset to thumbnail generation queue
    */
-  addToQueue(assetId: number, assetType: '3d_asset' | 'design_asset' | '3d_project' | 'after_effects', priority: 'high' | 'normal' | 'low' = 'normal') {
+  addToQueue(assetId: number, assetType: '3d_asset' | 'design_asset' | 'maya_project' | 'unreal_project' | 'afx_project', priority: 'high' | 'normal' | 'low' = 'normal') {
     const job: ThumbnailJob = {
       id: `thumb_${assetId}_${Date.now()}`,
       assetId,
@@ -133,8 +133,9 @@ class BackgroundThumbnailService {
         case 'design_asset':
           thumbnailBuffer = await this.generateDesignThumbnail(asset);
           break;
-        case '3d_project':
-        case 'after_effects':
+        case 'maya_project':
+        case 'unreal_project':
+        case 'afx_project':
           thumbnailBuffer = await this.generateProjectThumbnail(asset, job.assetType);
           break;
       }
@@ -182,15 +183,36 @@ class BackgroundThumbnailService {
   /**
    * Generate project thumbnail
    */
-  private async generateProjectThumbnail(asset: Asset, type: '3d_project' | 'after_effects'): Promise<Buffer> {
-    const color = type === 'after_effects' ? '#fee2e2' : '#dbeafe';
-    const textColor = type === 'after_effects' ? '#991b1b' : '#1e40af';
+  private async generateProjectThumbnail(asset: Asset, type: 'maya_project' | 'unreal_project' | 'afx_project'): Promise<Buffer> {
+    let color, textColor, displayName;
+    
+    switch(type) {
+      case 'maya_project':
+        color = '#e0f2fe';
+        textColor = '#006064';
+        displayName = 'Maya Project';
+        break;
+      case 'unreal_project':
+        color = '#f3e8ff';
+        textColor = '#581c87';
+        displayName = 'Unreal Project';
+        break;
+      case 'afx_project':
+        color = '#fee2e2';
+        textColor = '#991b1b';
+        displayName = 'AEP Project';
+        break;
+      default:
+        color = '#dbeafe';
+        textColor = '#1e40af';
+        displayName = 'Project';
+    }
     
     const svgContent = `
       <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
         <rect width="200" height="200" fill="${color}"/>
         <text x="100" y="100" text-anchor="middle" fill="${textColor}" font-size="12">${asset.name}</text>
-        <text x="100" y="120" text-anchor="middle" fill="${textColor}" font-size="10">${type.replace('_', ' ')}</text>
+        <text x="100" y="120" text-anchor="middle" fill="${textColor}" font-size="10">${displayName}</text>
       </svg>
     `;
     return Buffer.from(svgContent, 'utf8');

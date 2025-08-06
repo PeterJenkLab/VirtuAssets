@@ -24,8 +24,10 @@ export class FolderHierarchyService {
     switch (assetType) {
       case '3d_asset':
         return '3d_assets';
-      case '3d_project':
-        return '3d_projects';
+      case 'maya_project':
+        return 'maya_projects';
+      case 'unreal_project':
+        return 'unreal_projects';
       case 'afx_project':
         return 'afx_projects';
       case 'design_asset':
@@ -42,8 +44,10 @@ export class FolderHierarchyService {
     switch (categoryType) {
       case '3d_assets':
         return '3D Assets';
-      case '3d_projects':
-        return '3D Projects';
+      case 'maya_projects':
+        return 'Maya Projects';
+      case 'unreal_projects':
+        return 'Unreal Projects';
       case 'afx_projects':
         return 'After Effects Projects';
       case 'design_assets':
