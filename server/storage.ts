@@ -155,21 +155,16 @@ export class MemStorage implements IStorage {
     return updated;
   }
 
-  async updateClient(id: number, updateClient: Partial<InsertClient>): Promise<Client | undefined> {
-    const client = this.clients.get(id);
-    if (!client) return undefined;
-    
-    const updated = { ...client, ...updateClient };
-    this.clients.set(id, updated);
-    return updated;
-  }
-
   async deleteClient(id: number): Promise<void> {
-    this.clients.delete(id);
-  }
-
-  async deleteAllClients(): Promise<void> {
-    this.clients.clear();
+    console.log(`🗑️ Deleting client with ID: ${id}`);
+    const client = this.clients.get(id);
+    if (client) {
+      console.log(`🗑️ Deleting client: ${client.name}`);
+      this.clients.delete(id);
+      console.log(`✅ Client deleted successfully`);
+    } else {
+      console.log(`❌ Client with ID ${id} not found`);
+    }
   }
 
   async getDefaultClient(): Promise<Client | undefined> {

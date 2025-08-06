@@ -2751,6 +2751,31 @@ Important:
     }
   });
 
+  // Temporary admin route to reset Thales client (for debugging)
+  app.post('/api/admin/reset-thales', requireAuth, async (req: any, res) => {
+    try {
+      console.log('🔧 Admin: Resetting Thales client...');
+      
+      // Find and delete existing Thales client
+      const allClients = await storage.getAllClients();
+      const thalesClient = allClients.find(c => c.name === 'Thales');
+      if (thalesClient) {
+        console.log(`🗑️ Deleting existing Thales client (ID: ${thalesClient.id})`);
+        await storage.deleteClient(thalesClient.id);
+      }
+      
+      // Trigger sync to recreate Thales from Google Drive
+      const syncService = new DriveSyncService(req.session.accessToken);
+      await syncService.syncClientFolders();
+      
+      console.log('✅ Thales client reset completed');
+      res.json({ success: true, message: 'Thales client reset successfully' });
+    } catch (error) {
+      console.error('❌ Failed to reset Thales client:', error);
+      res.status(500).json({ error: 'Failed to reset Thales client' });
+    }
+  });
+
   // Logo proxy endpoint to serve client logos through our server
   app.get('/api/client/:clientId/logo', async (req: any, res) => {
     console.log(`🖼️ Logo proxy endpoint called for client ${req.params.clientId}`);
