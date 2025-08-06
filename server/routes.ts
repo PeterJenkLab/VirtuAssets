@@ -10,6 +10,7 @@ import { NewGoogleDriveStructureService } from "./services/newGoogleDriveStructu
 import { MigrationService } from "./services/migrationService";
 import { InitService } from "./services/initService";
 import { CacheService } from "./services/cacheService";
+import { DriveCleanupService } from "./services/driveCleanupService";
 import { z } from "zod";
 import archiver from "archiver";
 import path from "path";
@@ -1209,6 +1210,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Thumbnail cleanup error:", error);
       res.status(500).json({ error: "Failed to cleanup thumbnails" });
+    }
+  });
+
+  app.post("/api/migrate/cleanup-drive", requireAuth, async (req: any, res) => {
+    try {
+      const cleanupService = new DriveCleanupService(req.session.accessToken);
+      const results = await cleanupService.cleanupOldStructure();
+      res.json({ 
+        success: true, 
+        message: "Drive cleanup completed", 
+        results 
+      });
+    } catch (error) {
+      console.error("Drive cleanup error:", error);
+      res.status(500).json({ error: "Failed to cleanup drive structure" });
     }
   });
 

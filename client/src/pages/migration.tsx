@@ -76,6 +76,19 @@ export function Migration() {
     }
   });
 
+  // Cleanup drive structure
+  const driveCleanupMutation = useMutation({
+    mutationFn: () => apiRequest('/api/migrate/cleanup-drive', 'POST'),
+    onSuccess: (data: any) => {
+      const results = data.results;
+      setCurrentStep(`Drive cleanup completed: ${results.foldersRemoved} folders removed, ${results.filesReorganized} files reorganized, ${results.duplicatesRemoved} duplicates removed`);
+      refetchStatus();
+    },
+    onError: (error) => {
+      setCurrentStep(`Drive cleanup failed: ${error.message}`);
+    }
+  });
+
   const status = migrationStatus as MigrationStatus | undefined;
   const validationResult = validation as MigrationValidation | undefined;
 
@@ -182,7 +195,18 @@ export function Migration() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-4 bg-amber-50 border border-amber-200 rounded-md">
+            <h4 className="font-medium text-amber-800 mb-2">Recommended Order:</h4>
+            <ol className="text-sm text-amber-700 space-y-1">
+              <li>1. Initialize System (creates default client and folders)</li>
+              <li>2. Clean Drive (removes old folder structure and duplicates)</li>
+              <li>3. Migrate Structure (moves assets to new hierarchy)</li>
+              <li>4. Cleanup Thumbnails (removes duplicate thumbnails)</li>
+              <li>5. Validate Migration (checks everything is working)</li>
+            </ol>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
             <Button
               onClick={() => initMutation.mutate()}
               disabled={initMutation.isPending}
@@ -195,6 +219,20 @@ export function Migration() {
                 <Database className="h-4 w-4" />
               )}
               Initialize System
+            </Button>
+
+            <Button
+              onClick={() => driveCleanupMutation.mutate()}
+              disabled={driveCleanupMutation.isPending}
+              variant="destructive"
+              className="flex items-center gap-2"
+            >
+              {driveCleanupMutation.isPending ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : (
+                <FolderOpen className="h-4 w-4" />
+              )}
+              Clean Drive
             </Button>
 
             <Button
