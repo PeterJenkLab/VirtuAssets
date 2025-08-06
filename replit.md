@@ -43,7 +43,7 @@ Preferred communication style: Simple, everyday language.
 - **Client Management System**: **COMPLETED** - Full client management with CRUD operations, Google Drive integration, statistics dashboard, and hierarchical asset organization.
 - **Step 5: Asset Cards & Upload System**: **COMPLETED** - Created specialized AssetTypeCard component, enhanced upload system with background processing, custom thumbnail support, and asset-type-specific rendering.
 - **Step 6: Performance & Caching**: **COMPLETED** - Implemented comprehensive caching system, background thumbnail generation, optimized sync behavior (manual-only), performance metrics, and intelligent cache warming.
-- **Client Logo Storage**: **COMPLETED** - Client logos are now stored in the root of each client's Google Drive folder with automatic upload and shareable link generation.
+- **Client Logo Storage**: **ENHANCED** - Client logos now support organized folder structure: first checks `Client/Logo/logo.jpg`, then falls back to `Client/logo.jpg`. Uses direct download URLs for reliable display without authentication issues.
 - **Google Drive-Style Upload System**: **COMPLETED** - Implemented modern upload interface with multiple file support, background processing, real-time progress tracking in bottom-right corner, and individual cancel buttons.
 - **Duplicate Folder Prevention**: **FIXED** - Updated folder creation logic to check for existing client folders before creating new ones, preventing duplicate VirtuAssets folders.
 

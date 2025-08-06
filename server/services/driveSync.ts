@@ -253,12 +253,29 @@ export class DriveSync {
   }
 
   /**
-   * Look for a logo file in the client folder
+   * Look for a logo file in the client folder - first check Logo subfolder, then root
    */
   private async findClientLogo(clientFolderId: string, clientName: string): Promise<string | null> {
     try {
+      // First, look for a "Logo" subfolder in the client folder
+      const logoFolderResponse = await this.drive.files.list({
+        q: `'${clientFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='Logo'`,
+        fields: 'files(id, name)'
+      });
+
+      let logoSearchFolderId = clientFolderId; // Default to client root
+      
+      if (logoFolderResponse.data.files && logoFolderResponse.data.files.length > 0) {
+        // Use the Logo subfolder if it exists
+        logoSearchFolderId = logoFolderResponse.data.files[0].id!;
+        console.log(`Found Logo folder for client "${clientName}": ${logoSearchFolderId}`);
+      } else {
+        console.log(`No Logo folder found for client "${clientName}", checking root folder`);
+      }
+
+      // Look for logo files in the determined folder
       const logoResponse = await this.drive.files.list({
-        q: `'${clientFolderId}' in parents and (name='logo.png' or name='logo.jpg' or name='logo.jpeg' or name='logo.gif')`,
+        q: `'${logoSearchFolderId}' in parents and (name='logo.png' or name='logo.jpg' or name='logo.jpeg' or name='logo.gif')`,
         fields: 'files(id, name)'
       });
 
@@ -274,13 +291,15 @@ export class DriveSync {
               type: 'anyone'
             }
           });
-          console.log(`Made logo public for client "${clientName}"`);
+          console.log(`Made logo public for client "${clientName}" (${logoFile.name})`);
         } catch (permError) {
           console.warn(`Failed to make logo public for "${clientName}":`, permError);
         }
 
         // Use the direct download link format that works without authentication
-        return `https://drive.google.com/uc?export=download&id=${logoFile.id}`;
+        const logoUrl = `https://drive.google.com/uc?export=download&id=${logoFile.id}`;
+        console.log(`Generated logo URL for client "${clientName}": ${logoUrl}`);
+        return logoUrl;
       }
       
       return null;
