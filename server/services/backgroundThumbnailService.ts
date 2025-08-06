@@ -320,7 +320,7 @@ class BackgroundThumbnailService {
   private async drawRealisticCharacter(ctx: any, x: number, y: number) {
     // Enhanced character silhouette with better proportions
     const gradient = ctx.createLinearGradient(x - 30, y - 50, x + 30, y + 60);
-    gradient.addColorStop(0, '#4a90e2');
+    gradient.addColorStop(0, '#6a4c93');
     gradient.addColorStop(1, '#2171b5');
     
     ctx.fillStyle = gradient;
@@ -492,7 +492,7 @@ class BackgroundThumbnailService {
   
   private drawCharacterModel(ctx: any, x: number, y: number): void {
     // Human figure silhouette
-    ctx.fillStyle = '#3b82f6';
+    ctx.fillStyle = '#6a4c93';
     // Head
     ctx.beginPath();
     ctx.arc(x, y - 40, 15, 0, Math.PI * 2);
@@ -562,11 +562,11 @@ class BackgroundThumbnailService {
   private drawGenericModel(ctx: any, x: number, y: number): void {
     // Generic 3D cube with isometric view
     const size = 40;
-    ctx.fillStyle = '#3b82f6';
+    ctx.fillStyle = '#6a4c93';
     // Front face
     ctx.fillRect(x - size/2, y - size/2, size, size);
     // Top face
-    ctx.fillStyle = '#60a5fa';
+    ctx.fillStyle = '#8a6bb1';
     ctx.beginPath();
     ctx.moveTo(x - size/2, y - size/2);
     ctx.lineTo(x - size/4, y - size/2 - size/4);
@@ -575,7 +575,7 @@ class BackgroundThumbnailService {
     ctx.closePath();
     ctx.fill();
     // Right face
-    ctx.fillStyle = '#2563eb';
+    ctx.fillStyle = '#4a306d';
     ctx.beginPath();
     ctx.moveTo(x + size/2, y - size/2);
     ctx.lineTo(x + size/4 + size/2, y - size/2 - size/4);
@@ -665,7 +665,7 @@ class BackgroundThumbnailService {
           ctx.shadowOffsetX = 0;
           ctx.shadowOffsetY = 4;
           
-          ctx.fillStyle = '#3b82f6';
+          ctx.fillStyle = '#6a4c93';
           this.roundRect(ctx, 150, 100, 100, 100, 20);
           ctx.fill();
           
@@ -682,7 +682,7 @@ class BackgroundThumbnailService {
         ctx.shadowOffsetX = 0;
         ctx.shadowOffsetY = 4;
         
-        ctx.fillStyle = '#3b82f6';
+        ctx.fillStyle = '#6a4c93';
         this.roundRect(ctx, 150, 100, 100, 100, 20);
         ctx.fill();
         
@@ -745,7 +745,7 @@ class BackgroundThumbnailService {
         break;
       default:
         bgColor = '#dbeafe';
-        textColor = '#1e40af';
+        textColor = '#4a306d';
         displayName = 'Project';
         iconPath = null;
     }
@@ -789,7 +789,7 @@ class BackgroundThumbnailService {
         } catch (iconError) {
           console.warn(`Could not load icon ${iconPath}, using fallback:`, iconError);
           // Fallback to simple colored square
-          ctx.fillStyle = '#3b82f6';
+          ctx.fillStyle = '#6a4c93';
           ctx.fillRect(150, 100, 100, 100);
           ctx.fillStyle = 'white';
           ctx.font = 'bold 18px Arial';
@@ -814,7 +814,7 @@ class BackgroundThumbnailService {
       const svgContent = `
         <svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
           <rect width="400" height="300" fill="${bgColor}"/>
-          <rect x="150" y="100" width="100" height="100" fill="#3b82f6" stroke="${textColor}" stroke-width="2"/>
+          <polygon points="200,125 225,150 200,175 175,150" fill="#6a4c93" stroke="${textColor}" stroke-width="1"/>
           <text x="200" y="160" text-anchor="middle" fill="white" font-size="18" font-weight="bold">APP</text>
           <text x="200" y="240" text-anchor="middle" fill="${textColor}" font-size="16" font-weight="bold">${asset.name}</text>
           <text x="200" y="260" text-anchor="middle" fill="${textColor}" font-size="12">${displayName}</text>
