@@ -34,6 +34,64 @@ export class ClientService {
   }
 
   /**
+   * Create a new client with logo stored in the root of the client folder
+   */
+  async createClientWithLogo(clientData: Omit<InsertClient, 'googleFolderId'>, logoBase64: string): Promise<Client> {
+    try {
+      // Create Google Drive folder for the client
+      const googleFolderId = await this.driveService.createClientFolder(clientData.name);
+      
+      // Process and upload logo to client folder root
+      let finalLogoUrl = null;
+      try {
+        // Extract base64 data
+        const matches = logoBase64.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
+        if (matches) {
+          const mimeType = matches[1];
+          const base64Data = matches[2];
+          const buffer = Buffer.from(base64Data, 'base64');
+          
+          // Determine file extension from mime type
+          const extension = mimeType.includes('png') ? 'png' : 
+                          mimeType.includes('jpeg') ? 'jpg' : 
+                          mimeType.includes('jpg') ? 'jpg' : 'png';
+          
+          const logoFileName = `logo.${extension}`;
+          
+          // Upload logo to client folder root using drive service
+          const logoFileId = await this.driveService.uploadFile(
+            logoFileName,
+            buffer,
+            mimeType,
+            googleFolderId  // Client folder root
+          );
+          
+          // Set the logo URL to the Google Drive shareable link
+          finalLogoUrl = `https://drive.google.com/uc?id=${logoFileId}&export=view`;
+          
+          console.log(`Uploaded logo for client ${clientData.name} to folder root: ${finalLogoUrl}`);
+        }
+      } catch (logoError) {
+        console.error('Failed to upload client logo to folder root:', logoError);
+        // Continue without logo if upload fails
+      }
+      
+      // Create client in database with Google Drive folder ID and logo URL
+      const client = await this.storage.createClient({
+        ...clientData,
+        logoUrl: finalLogoUrl,
+        googleFolderId
+      });
+
+      console.log(`Created client ${client.name} with folder ID: ${googleFolderId} and logo: ${finalLogoUrl ? 'uploaded' : 'none'}`);
+      return client;
+    } catch (error: any) {
+      console.error('Failed to create client with logo:', error);
+      throw new Error(`Failed to create client with logo: ${error?.message || 'Unknown error'}`);
+    }
+  }
+
+  /**
    * Update client information and sync with Google Drive if needed
    */
   async updateClient(clientId: number, updateData: Partial<InsertClient>): Promise<Client | undefined> {

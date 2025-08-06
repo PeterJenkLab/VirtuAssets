@@ -1268,12 +1268,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const clientData = insertClientSchema.parse(req.body);
       const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
       const clientService = new ClientService(storage, driveService);
-      const client = await clientService.createClient(clientData);
       
-      // Invalidate clients cache after creating new client
-      await CacheService.invalidateClientsCache();
-      
-      res.json(client);
+      // Handle logo upload if provided
+      if (clientData.logoUrl && clientData.logoUrl.startsWith('data:')) {
+        // Pass the base64 logo data to client service for processing
+        const client = await clientService.createClientWithLogo(clientData, clientData.logoUrl);
+        
+        // Invalidate clients cache after creating new client
+        await CacheService.invalidateClientsCache();
+        
+        res.json(client);
+      } else {
+        const client = await clientService.createClient(clientData);
+        
+        // Invalidate clients cache after creating new client
+        await CacheService.invalidateClientsCache();
+        
+        res.json(client);
+      }
     } catch (error) {
       console.error("Failed to create client:", error);
       res.status(500).json({ error: "Failed to create client" });

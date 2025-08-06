@@ -1,7 +1,8 @@
 import type { Asset } from "@shared/schema";
 import { storage } from "../storage";
 import type { GoogleDriveService } from "./googleDriveService";
-import { generateSVGThumbnail } from "./svgThumbnailGenerator";
+// Remove SVG generator import for now - will implement later
+// import { generateSVGThumbnail } from "./svgThumbnailGenerator";
 
 interface ThumbnailJob {
   id: string;
@@ -151,11 +152,14 @@ class BackgroundThumbnailService {
    * Generate 3D asset thumbnail using SVG
    */
   private async generate3DThumbnail(asset: Asset): Promise<Buffer> {
-    const svgContent = generateSVGThumbnail(asset.name, '3d_asset', {
-      polygons: asset.polygons,
-      vertices: asset.vertices,
-      textureCount: asset.textureCount
-    });
+    // Simple SVG placeholder for now
+    const svgContent = `
+      <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="200" height="200" fill="#f3f4f6"/>
+        <text x="100" y="100" text-anchor="middle" fill="#374151" font-size="12">${asset.name}</text>
+        <text x="100" y="120" text-anchor="middle" fill="#6b7280" font-size="10">3D Asset</text>
+      </svg>
+    `;
 
     return Buffer.from(svgContent, 'utf8');
   }
@@ -164,20 +168,14 @@ class BackgroundThumbnailService {
    * Generate design asset thumbnail
    */
   private async generateDesignThumbnail(asset: Asset): Promise<Buffer> {
-    // For design assets, try to generate based on file type
-    const extension = asset.filename.toLowerCase().split('.').pop() || '';
-    
-    if (['png', 'jpg', 'jpeg'].includes(extension)) {
-      // For images, we could potentially resize/optimize, but for now just create SVG placeholder
-      const svgContent = generateSVGThumbnail(asset.name, 'design_asset', {
-        dimensions: asset.dimensions,
-        colorMode: asset.colorMode
-      });
-      return Buffer.from(svgContent, 'utf8');
-    }
-
-    // For other design files (PSD, AI, etc.), create representative thumbnail
-    const svgContent = generateSVGThumbnail(asset.name, 'design_asset');
+    // Simple SVG placeholder for design assets
+    const svgContent = `
+      <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="200" height="200" fill="#fef3c7"/>
+        <text x="100" y="100" text-anchor="middle" fill="#92400e" font-size="12">${asset.name}</text>
+        <text x="100" y="120" text-anchor="middle" fill="#b45309" font-size="10">Design Asset</text>
+      </svg>
+    `;
     return Buffer.from(svgContent, 'utf8');
   }
 
@@ -185,10 +183,16 @@ class BackgroundThumbnailService {
    * Generate project thumbnail
    */
   private async generateProjectThumbnail(asset: Asset, type: '3d_project' | 'after_effects'): Promise<Buffer> {
-    const svgContent = generateSVGThumbnail(asset.name, type, {
-      projectVersion: asset.projectVersion,
-      projectType: asset.projectType
-    });
+    const color = type === 'after_effects' ? '#fee2e2' : '#dbeafe';
+    const textColor = type === 'after_effects' ? '#991b1b' : '#1e40af';
+    
+    const svgContent = `
+      <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="200" height="200" fill="${color}"/>
+        <text x="100" y="100" text-anchor="middle" fill="${textColor}" font-size="12">${asset.name}</text>
+        <text x="100" y="120" text-anchor="middle" fill="${textColor}" font-size="10">${type.replace('_', ' ')}</text>
+      </svg>
+    `;
     return Buffer.from(svgContent, 'utf8');
   }
 
@@ -223,7 +227,11 @@ class BackgroundThumbnailService {
    * Process all assets without thumbnails
    */
   async processAllAssets() {
-    const assetsWithoutThumbnails = await storage.getAssetsWithoutThumbnails();
+    // Get all assets and filter those without thumbnails
+    const allAssets = await storage.getAssetsByFolder(null); // Get all assets
+    const assetsWithoutThumbnails = allAssets.filter(asset => 
+      !asset.thumbnailUrl && !asset.customThumbnailUrl
+    );
     
     console.log(`Found ${assetsWithoutThumbnails.length} assets without thumbnails`);
     
