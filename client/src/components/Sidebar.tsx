@@ -403,24 +403,21 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
             )}
             
             <nav className="space-y-1">
-              {/* All Clients Option */}
+              {/* Client Management Option */}
               <button
-                onClick={() => {
-                  onClientSelect?.(null);
-                  navigate('/dashboard');
-                }}
+                onClick={() => navigate('/clients')}
                 className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition-colors ${
-                  currentClientId === null && !match
+                  location === '/clients'
                     ? 'bg-white/20 text-white' 
                     : 'text-white/80 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <div className="flex items-center">
                   <Briefcase className="mr-3 h-4 w-4" />
-                  All Clients
+                  Manage Clients
                 </div>
                 <Badge variant="secondary" className="bg-white/20 text-white text-xs">
-                  {allItems.length}
+                  {clients.length}
                 </Badge>
               </button>
               
