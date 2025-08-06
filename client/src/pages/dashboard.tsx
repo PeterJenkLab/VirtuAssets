@@ -9,8 +9,10 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Grid, List, Filter, X, Upload } from "lucide-react";
+import { Grid, List, Filter, X, Upload, Home, TrendingUp, Clock, Users, Building, Box, Palette, FileCode, Layers } from "lucide-react";
+import { Link } from "wouter";
 import type { Model, Folder, Asset, Client } from "@shared/schema";
 
 export default function Dashboard() {
@@ -24,6 +26,7 @@ export default function Dashboard() {
   const [showUploadZone, setShowUploadZone] = useState(false);
   const [hasAutoSynced, setHasAutoSynced] = useState(false);
   const [currentFolderId, setCurrentFolderId] = useState<number | null>(null);
+  const [showDashboard, setShowDashboard] = useState(true);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -132,6 +135,22 @@ export default function Dashboard() {
     setShowUploadZone(!showUploadZone);
   };
 
+  // Stats calculations
+  const totalAssets = allItems.length;
+  const recentAssets = allItems.filter(item => {
+    const created = new Date(item.createdAt);
+    const weekAgo = new Date();
+    weekAgo.setDate(weekAgo.getDate() - 7);
+    return created > weekAgo;
+  }).length;
+
+  const assetTypeStats = [
+    { type: '3d_asset', label: '3D Assets', icon: Box, count: allItems.filter(item => item.assetType === '3d_asset' || !item.assetType).length },
+    { type: 'design_asset', label: 'Design Assets', icon: Palette, count: allItems.filter(item => item.assetType === 'design_asset').length },
+    { type: 'maya_project', label: 'Maya Projects', icon: FileCode, count: allItems.filter(item => item.assetType === 'maya_project').length },
+    { type: 'unreal_project', label: 'Unreal Projects', icon: Layers, count: allItems.filter(item => item.assetType === 'unreal_project').length },
+  ];
+
   return (
     <Layout 
       onSearch={setSearchQuery}
@@ -144,22 +163,172 @@ export default function Dashboard() {
       selectedClientId={selectedClientId}
     >
       <div className="flex flex-col h-full">
-        {/* Header Controls */}
-        <div className="border-b bg-background">
-          <div className="flex items-center justify-between p-6 pb-4">
-            <div className="flex items-center space-x-4">
-              <h1 className="text-2xl font-bold">Asset Library</h1>
-              
-              <Button
-                onClick={handleUploadToggle}
-                variant={showUploadZone ? "secondary" : "default"}
-                size="sm"
-                className="ml-4"
-              >
-                <Upload className="h-4 w-4 mr-2" />
-                {showUploadZone ? 'Hide Upload' : 'Upload Assets'}
-              </Button>
+        {showDashboard ? (
+          /* Dashboard Overview */
+          <div className="p-6 space-y-6">
+            <div className="flex items-center justify-between">
+              <h1 className="text-3xl font-bold">Asset Library Dashboard</h1>
+              <div className="flex items-center space-x-2">
+                <Button 
+                  onClick={() => setShowDashboard(false)}
+                  variant="outline"
+                >
+                  <Grid className="h-4 w-4 mr-2" />
+                  View Assets
+                </Button>
+                <Link href="/clients">
+                  <Button variant="outline">
+                    <Building className="h-4 w-4 mr-2" />
+                    Manage Clients
+                  </Button>
+                </Link>
+              </div>
             </div>
+
+            {/* Overview Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Total Assets</CardTitle>
+                  <Box className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{totalAssets}</div>
+                  <p className="text-xs text-muted-foreground">
+                    Across all categories
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Recent Assets</CardTitle>
+                  <Clock className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{recentAssets}</div>
+                  <p className="text-xs text-muted-foreground">
+                    Added this week
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Active Clients</CardTitle>
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{clients.length}</div>
+                  <p className="text-xs text-muted-foreground">
+                    Companies served
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Asset Types</CardTitle>
+                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{assetTypeStats.filter(s => s.count > 0).length}</div>
+                  <p className="text-xs text-muted-foreground">
+                    Different categories
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Asset Type Breakdown */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Asset Type Distribution</CardTitle>
+                <CardDescription>Breakdown of assets by category</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {assetTypeStats.map((stat) => {
+                    const Icon = stat.icon;
+                    return (
+                      <div key={stat.type} className="flex items-center space-x-3 p-3 rounded-lg border">
+                        <Icon className="h-8 w-8 text-primary" />
+                        <div>
+                          <div className="font-semibold">{stat.count}</div>
+                          <div className="text-sm text-muted-foreground">{stat.label}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Recent Clients */}
+            {clients.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Client Overview</CardTitle>
+                  <CardDescription>Quick access to client portfolios</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {clients.slice(0, 6).map((client) => (
+                      <Link key={client.id} href={`/client/${client.id}`}>
+                        <div className="p-3 rounded-lg border hover:bg-accent transition-colors cursor-pointer">
+                          <div className="flex items-center space-x-3">
+                            <Building className="h-6 w-6 text-primary" />
+                            <div>
+                              <div className="font-medium">{client.name}</div>
+                              <div className="text-sm text-muted-foreground">
+                                {allItems.filter(item => item.clientId === client.id).length} assets
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                  {clients.length > 6 && (
+                    <div className="mt-4 pt-4 border-t">
+                      <Link href="/clients">
+                        <Button variant="outline" className="w-full">
+                          View All Clients ({clients.length})
+                        </Button>
+                      </Link>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        ) : (
+          /* Asset Grid View */
+          <div>
+            {/* Header Controls */}
+            <div className="border-b bg-background">
+              <div className="flex items-center justify-between p-6 pb-4">
+                <div className="flex items-center space-x-4">
+                  <Button 
+                    onClick={() => setShowDashboard(true)}
+                    variant="ghost"
+                    size="sm"
+                  >
+                    <Home className="h-4 w-4 mr-2" />
+                    Dashboard
+                  </Button>
+                  <h1 className="text-2xl font-bold">Asset Library</h1>
+                  
+                  <Button
+                    onClick={handleUploadToggle}
+                    variant={showUploadZone ? "secondary" : "default"}
+                    size="sm"
+                    className="ml-4"
+                  >
+                    <Upload className="h-4 w-4 mr-2" />
+                    {showUploadZone ? 'Hide Upload' : 'Upload Assets'}
+                  </Button>
+                </div>
 
             {/* Filter indicators */}
             {(selectedCategory !== 'all' || selectedAssetType !== 'all' || selectedClientId !== null) && (
@@ -398,6 +567,8 @@ export default function Dashboard() {
             </div>
           )}
         </div>
+          </div>
+        )}
       </div>
 
       {/* Model Preview Modal */}

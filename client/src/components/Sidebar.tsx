@@ -44,7 +44,6 @@ const navigationItems = [
   { icon: Share, label: "Shared", active: false, href: "/shared" },
   { icon: Download, label: "Maya Plugin", active: false, href: "/plugin" },
   { icon: Download, label: "Unreal Plugin", active: false, href: "/unreal-plugin" },
-  { icon: Trash2, label: "Trash", active: false, href: "/trash" },
 ];
 
 const assetTypeItems = [
@@ -54,13 +53,15 @@ const assetTypeItems = [
     assetType: "3d_asset", 
     subcategories: [
       { icon: Car, label: "Vehicles", tag: "vehicle" },
-      { icon: Building, label: "Buildings", tag: "building" },
-      { icon: Users, label: "Characters", tag: "character" },
+      { icon: Building, label: "Architecture & Buildings", tag: "building" },
+      { icon: Users, label: "Characters & People", tag: "character" },
       { icon: Wrench, label: "Tools & Equipment", tag: "tool" },
-      { icon: TreePine, label: "Environment", tag: "environment" },
-      { icon: Gamepad2, label: "Game Assets", tag: "weapon" },
-      { icon: Box, label: "Furniture", tag: "furniture" },
-      { icon: Target, label: "Industrial", tag: "industrial" }
+      { icon: TreePine, label: "Nature & Environment", tag: "environment" },
+      { icon: Gamepad2, label: "Weapons & Game Assets", tag: "weapon" },
+      { icon: Box, label: "Furniture & Decor", tag: "furniture" },
+      { icon: Target, label: "Industrial & Machinery", tag: "industrial" },
+      { icon: Gamepad2, label: "Electronics", tag: "electronics" },
+      { icon: Briefcase, label: "Props & Accessories", tag: "prop" }
     ]
   },
   { 
@@ -68,15 +69,15 @@ const assetTypeItems = [
     label: "Design Assets", 
     assetType: "design_asset",
     subcategories: [
-      { icon: Image, label: "Textures", tag: "texture" },
-      { icon: Zap, label: "Icons", tag: "icon" },
-      { icon: Paintbrush, label: "Logos", tag: "logo" },
-      { icon: Type, label: "UI Elements", tag: "ui" },
-      { icon: Type, label: "Fonts", tag: "font" },
-      { icon: Shapes, label: "Patterns", tag: "pattern" },
-      { icon: Image, label: "Illustrations", tag: "illustration" },
-      { icon: Palette, label: "Materials", tag: "material" },
-      { icon: Target, label: "Branding", tag: "branding" }
+      { icon: Image, label: "Textures & Materials", tag: "texture" },
+      { icon: Zap, label: "Icons & Symbols", tag: "icon" },
+      { icon: Paintbrush, label: "Logos & Branding", tag: "logo" },
+      { icon: Type, label: "UI/UX Elements", tag: "ui" },
+      { icon: Type, label: "Typography & Fonts", tag: "font" },
+      { icon: Shapes, label: "Patterns & Backgrounds", tag: "pattern" },
+      { icon: Image, label: "Illustrations & Graphics", tag: "illustration" },
+      { icon: Palette, label: "Color Palettes", tag: "color" },
+      { icon: Target, label: "Marketing Materials", tag: "marketing" }
     ]
   },
   { 
@@ -84,10 +85,11 @@ const assetTypeItems = [
     label: "Maya Projects", 
     assetType: "maya_project",
     subcategories: [
-      { icon: Users, label: "Character Rigs", tag: "character" },
-      { icon: TreePine, label: "Environments", tag: "environment" },
-      { icon: Zap, label: "Animations", tag: "animation" },
-      { icon: Target, label: "VFX", tag: "vfx" }
+      { icon: Users, label: "Character Rigs & Animation", tag: "character" },
+      { icon: TreePine, label: "Environment Scenes", tag: "environment" },
+      { icon: Zap, label: "Motion Graphics", tag: "motion" },
+      { icon: Target, label: "VFX & Simulations", tag: "vfx" },
+      { icon: Building, label: "Architectural Viz", tag: "archviz" }
     ]
   },
   { 
