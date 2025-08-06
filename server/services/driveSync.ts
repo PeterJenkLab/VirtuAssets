@@ -260,6 +260,16 @@ export class DriveSync {
         await CacheService.preloadCaches();
       } else {
         console.log(`ℹ️ No client folders needed syncing (${driveClientFolders.length} folders found, ${existingClients.length} clients in database)`);
+        
+        // Even if no syncing was needed, still check for cleanup
+        if (clientsToRemove.length > 0) {
+          console.log(`🎉 Cleaned up ${clientsToRemove.length} orphaned clients from database`);
+          
+          // Clear cache to ensure UI updates
+          const { CacheService } = await import('./cacheService');
+          await CacheService.invalidateAllCache();
+          await CacheService.preloadCaches();
+        }
       }
     } catch (error) {
       console.error('❌ Failed to sync client folders:', error);
