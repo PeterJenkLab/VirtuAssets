@@ -11,7 +11,8 @@ export class SimplePngThumbnailGenerator {
     filename: string,
     accessToken?: string,
     assetType?: string,
-    mimeType?: string
+    mimeType?: string,
+    assetFolderId?: string
   ): Promise<string> {
     console.log(`Generating thumbnail for ${filename} (type: ${assetType || 'unknown'})`);
     
@@ -123,7 +124,10 @@ export class SimplePngThumbnailGenerator {
         
         // Upload thumbnail to Google Drive if access token provided
         if (accessToken) {
-          await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken);
+          const googleDriveUrl = await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken, assetFolderId);
+          if (googleDriveUrl) {
+            return googleDriveUrl; // Return Google Drive URL instead of local path
+          }
         }
         
         return thumbnailPath;
@@ -134,7 +138,10 @@ export class SimplePngThumbnailGenerator {
         
         // Upload thumbnail to Google Drive if access token provided
         if (accessToken) {
-          await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken);
+          const googleDriveUrl = await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken, assetFolderId);
+          if (googleDriveUrl) {
+            return googleDriveUrl; // Return Google Drive URL instead of local path
+          }
         }
         
         return thumbnailPath;
@@ -156,58 +163,69 @@ export class SimplePngThumbnailGenerator {
   }
 
   /**
-   * Upload thumbnail to Google Drive in model's thumbnails folder
+   * Upload thumbnail to Google Drive using new hierarchical structure
    */
   private static async uploadThumbnailToDrive(
     thumbnailPath: string,
     modelFilename: string,
-    accessToken: string
-  ): Promise<void> {
+    accessToken: string,
+    assetFolderId?: string
+  ): Promise<string | null> {
     try {
       const driveService = new GoogleDriveService(accessToken);
-      const modelName = modelFilename.replace(/\.[^/.]+$/, ""); // Remove extension
       
-      // Find the model's thumbnails folder
-      const rootFolderId = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2'; // Virt_assets folder
-      
-      // Find model folder
-      const modelFolders = await driveService.drive.files.list({
-        q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${modelName}'`,
-        fields: 'files(id, name)'
-      });
-      
-      if (modelFolders.data.files.length === 0) {
-        console.log(`Model folder ${modelName} not found, skipping thumbnail upload`);
-        return;
+      // If we have the asset folder ID (from new hierarchical structure), use it
+      let targetFolderId: string;
+      if (assetFolderId) {
+        // Create or find Thumbnail subfolder in asset folder
+        const thumbnailFolders = await driveService.drive.files.list({
+          q: `'${assetFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='Thumbnail'`,
+          fields: 'files(id, name)'
+        });
+        
+        if (thumbnailFolders.data.files && thumbnailFolders.data.files.length > 0) {
+          targetFolderId = thumbnailFolders.data.files[0].id!;
+        } else {
+          // Create Thumbnail subfolder
+          const thumbnailFolderResponse = await driveService.drive.files.create({
+            resource: {
+              name: 'Thumbnail',
+              mimeType: 'application/vnd.google-apps.folder',
+              parents: [assetFolderId]
+            },
+            fields: 'id'
+          });
+          targetFolderId = thumbnailFolderResponse.data.id!;
+        }
+      } else {
+        // Fallback to old structure for backward compatibility
+        const modelName = modelFilename.replace(/\.[^/.]+$/, "");
+        const rootFolderId = '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2';
+        
+        const modelFolders = await driveService.drive.files.list({
+          q: `'${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='${modelName}'`,
+          fields: 'files(id, name)'
+        });
+        
+        if (modelFolders.data.files.length === 0) {
+          console.log(`Asset folder not found, skipping thumbnail upload`);
+          return null;
+        }
+        
+        targetFolderId = modelFolders.data.files[0].id!;
       }
-      
-      const modelFolderId = modelFolders.data.files[0].id;
-      
-      // Find thumbnails folder within model folder
-      const thumbnailFolders = await driveService.drive.files.list({
-        q: `'${modelFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='thumbnails'`,
-        fields: 'files(id, name)'
-      });
-      
-      if (thumbnailFolders.data.files.length === 0) {
-        console.log(`Thumbnails folder not found for ${modelName}, skipping upload`);
-        return;
-      }
-      
-      const thumbnailsFolderId = thumbnailFolders.data.files[0].id;
       
       // Upload thumbnail file
       const thumbnailBuffer = await fs.readFile(thumbnailPath);
-      const thumbnailFilename = `${modelName}_thumbnail.png`;
+      const thumbnailFilename = 'thumbnail.png'; // Standard name
       
-      // Create a readable stream from the buffer  
       const streamModule = await import('stream');
       const thumbnailStream = streamModule.Readable.from(thumbnailBuffer);
       
       const response = await driveService.drive.files.create({
         resource: {
           name: thumbnailFilename,
-          parents: [thumbnailsFolderId]
+          parents: [targetFolderId]
         },
         media: {
           mimeType: 'image/png',
@@ -216,11 +234,23 @@ export class SimplePngThumbnailGenerator {
         fields: 'id, name'
       });
       
-      console.log(`Uploaded thumbnail to Google Drive: ${thumbnailFilename} (ID: ${response.data.id})`);
+      // Make thumbnail publicly accessible
+      await driveService.drive.permissions.create({
+        fileId: response.data.id!,
+        resource: {
+          role: 'reader',
+          type: 'anyone'
+        }
+      });
+      
+      const googleDriveUrl = `https://drive.google.com/uc?export=download&id=${response.data.id}`;
+      console.log(`📤 Uploaded thumbnail to Google Drive: ${googleDriveUrl}`);
+      
+      return googleDriveUrl;
       
     } catch (error) {
       console.error('Failed to upload thumbnail to Google Drive:', error);
-      // Don't throw error - thumbnail upload is optional
+      return null;
     }
   }
   

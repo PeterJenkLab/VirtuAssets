@@ -112,15 +112,6 @@ function generateUnrealPluginContent() {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Start background thumbnail service
-  try {
-    const BackgroundThumbnailService = (await import('./services/backgroundThumbnailService')).default;
-    const thumbnailService = BackgroundThumbnailService.getInstance();
-    thumbnailService.start();
-    console.log('🖼️ Background thumbnail service initialized');
-  } catch (error) {
-    console.error('Failed to start background thumbnail service:', error);
-  }
   
   // Share link page
   app.get("/link", (req, res) => {
@@ -256,14 +247,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Preload fresh cache data
         await CacheService.preloadCaches();
         
-        // Start background thumbnail generation for new assets
-        try {
-          const BackgroundThumbnailService = (await import('./services/backgroundThumbnailService')).default;
-          const thumbnailService = BackgroundThumbnailService.getInstance();
-          thumbnailService.processAllAssets();
-        } catch (thumbError) {
-          console.error('Background thumbnail processing failed:', thumbError);
-        }
+        // Original immediate thumbnail generation system is now active
         
         console.log('✅ Auto-sync completed on login:', syncResult);
       } catch (syncError) {
@@ -1606,19 +1590,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const stats = CacheService.getCacheStats();
       
-      // Add thumbnail service status if available
-      let thumbnailStatus = null;
-      try {
-        const BackgroundThumbnailService = (await import('./services/backgroundThumbnailService')).default;
-        const thumbnailService = BackgroundThumbnailService.getInstance();
-        thumbnailStatus = thumbnailService.getQueueStatus();
-      } catch (error) {
-        // Thumbnail service not available
-      }
+      // Using original immediate thumbnail generation system
       
       res.json({
         cache: stats,
-        thumbnails: thumbnailStatus,
         timestamp: new Date().toISOString()
       });
     } catch (error) {
@@ -1889,14 +1864,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Preload fresh cache data for better performance
       await CacheService.preloadCaches();
       
-      // Start background thumbnail generation for new assets
-      try {
-        const BackgroundThumbnailService = (await import('./services/backgroundThumbnailService')).default;
-        const thumbnailService = BackgroundThumbnailService.getInstance();
-        thumbnailService.processAllAssets();
-      } catch (thumbError) {
-        console.error('Background thumbnail processing failed:', thumbError);
-      }
+      // Original immediate thumbnail generation system is now active
       
       console.log('✅ Manual sync completed successfully');
       
@@ -2132,7 +2100,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           asset.filename,
           req.session.accessToken,
           assetTypeInfo.assetType,
-          req.file.mimetype
+          req.file.mimetype,
+          googleFile.modelFolderId // Pass the asset folder ID from Google Drive
         );
         
         // Update asset with thumbnail URL
