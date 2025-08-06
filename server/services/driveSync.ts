@@ -28,24 +28,37 @@ export class DriveSync {
   /**
    * Sync database with files currently in the shared Google Drive folder
    */
+  /**
+   * Get current date folder string (YYYY-MM format)
+   */
+  private getCurrentDateFolder(): string {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = (now.getMonth() + 1).toString().padStart(2, '0');
+    return `${year}-${month}`;
+  }
+
   async syncWithDrive(): Promise<{ added: number; removed: number; updated: number }> {
     console.log('Starting Drive sync...');
+    
+    // Import asset type detector
+    const { detectAssetType } = await import('./assetTypeDetector');
     
     try {
       // First, sync client folders with database
       await this.syncClientFolders();
       
-      // Get all FBX files from the shared folder
-      const driveFiles = await this.getAllFBXFilesFromDrive();
-      console.log(`Found ${driveFiles.length} FBX files in Drive`);
+      // Get all asset files from the shared folder (not just FBX)
+      const driveFiles = await this.getAllFilesFromDrive();
+      console.log(`Found ${driveFiles.length} files in Drive`);
 
-      // Get all 3D asset files from database
-      const dbModels = await storage.getAssetsByType('3d_asset');
-      console.log(`Found ${dbModels.length} models in database`);
+      // Get all assets from database
+      const dbAssets = await storage.getAssetsByFolder(null);
+      console.log(`Found ${dbAssets.length} models in database`);
 
       // Create maps for easier lookup
       const driveFileMap = new Map(driveFiles.map(file => [file.id, file]));
-      const dbModelMap = new Map(dbModels.map(model => [model.googleFileId, model]));
+      const dbModelMap = new Map(dbAssets.map(model => [model.googleFileId, model]));
 
       let added = 0;
       let removed = 0;
@@ -54,35 +67,41 @@ export class DriveSync {
       // Add files that exist in Drive but not in database
       for (const [fileId, driveFile] of driveFileMap) {
         if (!dbModelMap.has(fileId)) {
-          await this.addModelToDatabase(driveFile);
+          // Detect asset type
+          const assetTypeInfo = detectAssetType(driveFile.name, driveFile.mimeType);
+          
+          await this.addAssetToDatabase(driveFile, assetTypeInfo);
           added++;
-          console.log(`Added model: ${driveFile.name}`);
+          console.log(`Added asset: ${driveFile.name} (${assetTypeInfo.assetType})`);
         } else {
-          // Check if existing model needs updates or thumbnail
-          const dbModel = dbModelMap.get(fileId)!;
-          const needsUpdate = this.needsUpdate(dbModel, driveFile);
+          // Check if existing asset needs updates or thumbnail
+          const dbAsset = dbModelMap.get(fileId)!;
+          const needsUpdate = this.needsUpdate(dbAsset, driveFile);
           
           // Always check for thumbnail updates
           const existingThumbnail = await this.findExistingThumbnailInDrive(driveFile);
-          const needsThumbnailUpdate = !dbModel.thumbnailUrl && existingThumbnail;
+          const needsThumbnailUpdate = !dbAsset.thumbnailUrl && existingThumbnail;
           
           if (needsUpdate || needsThumbnailUpdate) {
-            await this.updateModelInDatabase(dbModel.id, driveFile, existingThumbnail);
+            await this.updateAssetInDatabase(dbAsset.id, driveFile, existingThumbnail);
             updated++;
             if (needsThumbnailUpdate) {
-              console.log(`Updated model with thumbnail: ${driveFile.name}`);
+              console.log(`Updated asset with thumbnail: ${driveFile.name}`);
             } else {
-              console.log(`Updated model: ${driveFile.name}`);
+              console.log(`Updated asset: ${driveFile.name}`);
             }
           }
         }
       }
 
-      // DISABLED: Remove models that exist in database but not in Drive
-      // This is disabled to prevent accidental deletion of valid models due to search issues
-      console.log(`Skipping removal of ${dbModelMap.size - driveFileMap.size} models not found in current sync`);
+      // DISABLED: Remove assets that exist in database but not in Drive
+      // This is disabled to prevent accidental deletion of valid assets due to search issues
+      const assetsNotInSync = dbModelMap.size - driveFileMap.size;
+      if (assetsNotInSync > 0) {
+        console.log(`Skipping removal of ${assetsNotInSync} assets not found in current sync`);
+      }
       console.log('Models in database:', Array.from(dbModelMap.values()).map(m => m.name).join(', '));
-      console.log('FBX files found in Drive:', driveFiles.map(f => f.name).join(', '));
+      console.log('Files found in Drive:', driveFiles.map(f => f.name).join(', '));
       
       // Uncomment the code below only when sync search is working correctly:
       /*
@@ -348,9 +367,40 @@ export class DriveSync {
   }
 
   /**
-   * Add a new model to the database
+   * Add a new model to the database (legacy method name for compatibility)
    */
   private async addModelToDatabase(driveFile: GoogleDriveFile): Promise<void> {
+    // Import asset type detector
+    const { detectAssetType } = await import('./assetTypeDetector');
+    const assetTypeInfo = detectAssetType(driveFile.name, driveFile.mimeType);
+    
+    return this.addAssetToDatabase(driveFile, assetTypeInfo, 1);
+  }
+
+  /**
+   * Get all files (not just FBX) from the shared Google Drive folder
+   */
+  private async getAllFilesFromDrive(): Promise<GoogleDriveFile[]> {
+    const files: GoogleDriveFile[] = [];
+    await this.searchFolder(SHARED_FOLDER_ID, files, 0, 4); // Search up to 4 levels deep
+    
+    // Filter out folder files and system files
+    return files.filter(file => {
+      if (file.mimeType === 'application/vnd.google-apps.folder') return false;
+      if (file.name.startsWith('.')) return false;
+      if (file.name.toLowerCase() === 'logo.png' || file.name.toLowerCase() === 'logo.jpg') return false;
+      
+      // Only include supported asset types
+      const extension = file.name.toLowerCase().split('.').pop() || '';
+      const supportedExtensions = ['fbx', 'obj', 'dae', 'gltf', 'glb', '3ds', 'max', 'blend', 'ma', 'mb', 'png', 'jpg', 'jpeg', 'psd', 'ai', 'svg', 'tiff', 'aep', 'aet', 'aepx', 'zip'];
+      return supportedExtensions.includes(extension);
+    });
+  }
+
+  /**
+   * Add a new asset to the database
+   */
+  private async addAssetToDatabase(driveFile: GoogleDriveFile, assetTypeInfo: any, clientId: number = 1): Promise<void> {
     // Check if asset already exists by Google file ID
     const existingAsset = await storage.getAssetByGoogleId(driveFile.id);
     if (existingAsset) {
@@ -395,31 +445,65 @@ export class DriveSync {
     }
     
     const insertAsset: InsertAsset = {
-      name: modelName,
+      name: driveFile.name.replace(/\.[^.]+$/i, ''), // Remove any extension
       filename: driveFile.name,
       googleFileId: driveFile.id,
       folderId: null, // Root folder for now
+      clientId: clientId || 1, // Default to VirtuAssets client
       size: parseInt(driveFile.size) || 0,
       mimeType: driveFile.mimeType || 'application/octet-stream',
-      assetType: '3d_asset',
+      assetType: assetTypeInfo.assetType,
       thumbnailUrl: existingThumbnailUrl, // Use existing thumbnail if found
       uploadedBy: null, // Unknown uploader
-      tags: null,
+      tags: assetTypeInfo.category ? [assetTypeInfo.category] : null,
+      customThumbnailUrl: null,
+      dateFolder: this.getCurrentDateFolder(),
       polygons: null,
       vertices: null,
       textureCount: null
     };
 
-    const createdModel = await storage.createAsset(insertAsset);
+    const createdAsset = await storage.createAsset(insertAsset);
     
-    // Generate thumbnail for the new model only if it doesn't exist
-    await this.generateThumbnailIfNeeded(createdModel);
+    // Generate thumbnail for the new asset only if it doesn't exist
+    await this.generateThumbnailIfNeeded(createdAsset);
   }
 
   /**
-   * Update an existing model in the database
+   * Update an existing asset in the database
+   */
+  private async updateAssetInDatabase(assetId: number, driveFile: GoogleDriveFile, thumbnailUrl?: string | null): Promise<void> {
+    const updateData: any = {
+      name: driveFile.name.replace(/\.[^.]+$/i, ''), // Remove any extension
+      filename: driveFile.name,
+      size: parseInt(driveFile.size) || 0,
+      mimeType: driveFile.mimeType || 'application/octet-stream'
+    };
+
+    // Include thumbnail URL if found
+    if (thumbnailUrl) {
+      updateData.thumbnailUrl = thumbnailUrl;
+    }
+
+    const updatedAsset = await storage.updateAsset(assetId, updateData);
+    
+    // Generate thumbnail for updated asset only if it doesn't exist
+    if (updatedAsset && !thumbnailUrl) {
+      await this.generateThumbnailIfNeeded(updatedAsset);
+    }
+  }
+
+  /**
+   * Update an existing model in the database (legacy method name for compatibility)
    */
   private async updateModelInDatabase(modelId: number, driveFile: GoogleDriveFile, thumbnailUrl?: string | null): Promise<void> {
+    return this.updateAssetInDatabase(modelId, driveFile, thumbnailUrl);
+  }
+
+  /**
+   * Update an existing model in the database (original implementation)
+   */
+  private async updateModelInDatabaseOld(modelId: number, driveFile: GoogleDriveFile, thumbnailUrl?: string | null): Promise<void> {
     const updateData: any = {
       name: driveFile.name.replace(/\.fbx$/i, ''),
       filename: driveFile.name,
@@ -434,7 +518,7 @@ export class DriveSync {
 
     const updatedModel = await storage.updateAsset(modelId, updateData);
     
-    // Generate thumbnail for updated model only if it doesn't exist
+    // Generate thumbnail for updated asset only if it doesn't exist
     if (updatedModel && !thumbnailUrl) {
       await this.generateThumbnailIfNeeded(updatedModel);
     }
@@ -451,18 +535,18 @@ export class DriveSync {
   }
 
   /**
-   * Generate thumbnail for a model only if it doesn't already exist
+   * Generate thumbnail for an asset only if it doesn't already exist
    */
-  private async generateThumbnailIfNeeded(model: any): Promise<void> {
+  private async generateThumbnailIfNeeded(asset: any): Promise<void> {
     try {
       // Check if thumbnail already exists in database
-      if (model.thumbnailUrl) {
+      if (asset.thumbnailUrl) {
         // Check if the actual file exists
-        const thumbnailPath = path.join(process.cwd(), 'public', model.thumbnailUrl.replace('/', ''));
+        const thumbnailPath = path.join(process.cwd(), 'public', asset.thumbnailUrl.replace('/', ''));
         try {
           const stats = await fs.stat(thumbnailPath);
           if (stats.isFile()) {
-            console.log(`Thumbnail already exists for model: ${model.filename}`);
+            console.log(`Thumbnail already exists for asset: ${asset.filename}`);
             return; // Thumbnail exists, no need to regenerate
           }
         } catch {
@@ -470,25 +554,23 @@ export class DriveSync {
         }
       }
 
-      // Generate thumbnail
-      const thumbnailPath = path.join(process.cwd(), 'public', 'thumbnails', `${model.id}.png`);
+      // Generate thumbnail with asset type information
+      const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
+        asset.id,
+        asset.filename,
+        undefined, // No access token for now
+        asset.assetType,
+        asset.mimeType
+      );
       
-      // Generate simple PNG thumbnail only if it doesn't exist
-      if (!model.thumbnailUrl) {
-        const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
-          model.id,
-          model.filename
-        );
-        
-        // Update model with thumbnail URL
-        if (thumbnailUrl) {
-          await storage.updateModel(model.id, { thumbnailUrl });
-          console.log(`Generated thumbnail for: ${model.filename}`);
-        }
+      // Update asset with thumbnail URL
+      if (thumbnailUrl) {
+        await storage.updateAsset(asset.id, { thumbnailUrl });
+        console.log(`Generated thumbnail for: ${asset.filename}`);
       }
       
     } catch (error) {
-      console.error(`Failed to generate thumbnail for model ${model.filename}:`, error);
+      console.error(`Failed to generate thumbnail for asset ${asset.filename}:`, error);
     }
   }
 

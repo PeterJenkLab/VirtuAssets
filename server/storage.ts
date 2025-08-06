@@ -434,6 +434,13 @@ export class MemStorage implements IStorage {
   }
 
   async createDateFolder(clientId: number, dateFolder: string, parentId: number): Promise<Folder> {
+    // Check if date folder already exists for this client
+    const existing = await this.getDateFolder(clientId, dateFolder);
+    if (existing) {
+      console.log(`Date folder ${dateFolder} already exists for client ${clientId}, returning existing`);
+      return existing;
+    }
+    
     const folder: Folder = {
       id: this.folderIdCounter++,
       name: dateFolder,
@@ -447,10 +454,18 @@ export class MemStorage implements IStorage {
       createdAt: new Date()
     };
     this.folders.set(folder.id, folder);
+    console.log(`Created new date folder ${dateFolder} for client ${clientId}`);
     return folder;
   }
 
   async createCategoryFolder(name: string, categoryType: string, parentId: number, clientId: number): Promise<Folder> {
+    // Check if category folder already exists under this parent
+    const existing = await this.getCategoryFolder(parentId, categoryType);
+    if (existing) {
+      console.log(`Category folder ${categoryType} already exists under parent ${parentId}, returning existing`);
+      return existing;
+    }
+    
     const folder: Folder = {
       id: this.folderIdCounter++,
       name,
@@ -464,6 +479,7 @@ export class MemStorage implements IStorage {
       createdAt: new Date()
     };
     this.folders.set(folder.id, folder);
+    console.log(`Created new category folder ${categoryType} under parent ${parentId}`);
     return folder;
   }
 }
@@ -768,6 +784,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createDateFolder(clientId: number, dateFolder: string, parentId: number): Promise<Folder> {
+    // Check if date folder already exists for this client
+    const existing = await this.getDateFolder(clientId, dateFolder);
+    if (existing) {
+      console.log(`Date folder ${dateFolder} already exists for client ${clientId}, returning existing`);
+      return existing;
+    }
+    
     const [folder] = await db.insert(folders).values({
       name: dateFolder,
       clientId,
@@ -777,10 +800,18 @@ export class DatabaseStorage implements IStorage {
       dateFolder,
       googleFolderId: `temp-${Date.now()}` // This will be updated when the Google Drive folder is created
     }).returning();
+    console.log(`Created new date folder ${dateFolder} for client ${clientId}`);
     return folder;
   }
 
   async createCategoryFolder(name: string, categoryType: string, parentId: number, clientId: number): Promise<Folder> {
+    // Check if category folder already exists under this parent
+    const existing = await this.getCategoryFolder(parentId, categoryType);
+    if (existing) {
+      console.log(`Category folder ${categoryType} already exists under parent ${parentId}, returning existing`);
+      return existing;
+    }
+    
     const [folder] = await db.insert(folders).values({
       name,
       clientId,
@@ -790,6 +821,7 @@ export class DatabaseStorage implements IStorage {
       categoryType,
       googleFolderId: `temp-${Date.now()}` // This will be updated when the Google Drive folder is created
     }).returning();
+    console.log(`Created new category folder ${categoryType} under parent ${parentId}`);
     return folder;
   }
 }

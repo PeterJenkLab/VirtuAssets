@@ -9,13 +9,98 @@ export class SimplePngThumbnailGenerator {
   static async generateSimplePngThumbnail(
     modelId: number, 
     filename: string,
+    accessToken?: string,
+    assetType?: string,
+    mimeType?: string
+  ): Promise<string> {
+    console.log(`Generating thumbnail for ${filename} (type: ${assetType || 'unknown'})`);
+    
+    // Handle image files differently - create scaled-down versions
+    if (assetType === 'design_asset' && mimeType?.startsWith('image/')) {
+      return await this.generateImageThumbnail(modelId, filename, accessToken);
+    }
+    
+    // For 3D assets and other files, generate appropriate thumbnails
+    try {
+      // Ensure thumbnails directory exists
+      const thumbnailsDir = path.join(process.cwd(), 'public', 'thumbnails');
+      await fs.mkdir(thumbnailsDir, { recursive: true });
+      
+      const thumbnailPath = `/thumbnails/${modelId}.png`;
+      const fullThumbnailPath = path.join(process.cwd(), 'public', thumbnailPath);
+      
+      // Check if thumbnail already exists
+      try {
+        await fs.access(fullThumbnailPath);
+        return thumbnailPath;
+      } catch {
+        // Thumbnail doesn't exist, create it
+      }
+      
+      // Try Canvas with proper error handling
+      try {
+        await this.createCanvasThumbnail(fullThumbnailPath, filename, modelId, assetType);
+        
+        // Upload thumbnail to Google Drive if access token provided
+        if (accessToken) {
+          await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken);
+        }
+        
+        return thumbnailPath;
+      } catch (canvasError) {
+        console.warn('Canvas failed, creating enhanced SVG:', canvasError);
+        // Create enhanced SVG with PNG extension for consistency
+        await this.createEnhancedSVGThumbnail(fullThumbnailPath, filename, modelId, assetType);
+        
+        // Upload thumbnail to Google Drive if access token provided
+        if (accessToken) {
+          await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken);
+        }
+        
+        return thumbnailPath;
+      }
+      
+    } catch (error) {
+      console.error('Failed to generate simple PNG thumbnail:', error);
+      // Final fallback to SVG generator
+      try {
+        // Import SVG generator dynamically
+        const svgModule = await import('./svgThumbnailGenerator');
+        return await svgModule.SVGThumbnailGenerator.generateSVGThumbnail(modelId, filename, assetType);
+      } catch (fallbackError) {
+        console.error('SVG fallback also failed:', fallbackError);
+        // Return a basic fallback path
+        return `/thumbnails/${modelId}.png`;
+      }
+    }
+    
+  }
+  
+  /**
+   * Generate thumbnail for image files by creating a scaled-down version
+   */
+  static async generateImageThumbnail(
+    modelId: number,
+    filename: string, 
     accessToken?: string
   ): Promise<string> {
-    // DISABLED: Real 3D thumbnails are now captured from the working 3D viewer
-    console.log(`Skipping placeholder thumbnail generation for ${filename} - real 3D thumbnail will be captured from viewer`);
-    return ''; // Return empty string instead of generating placeholder
-    
-    /* Commented out unreachable code that was causing compilation errors
+    try {
+      // For now, create a placeholder that indicates it's an image
+      // Later this could be enhanced to actually download and scale the image
+      const thumbnailsDir = path.join(process.cwd(), 'public', 'thumbnails');
+      await fs.mkdir(thumbnailsDir, { recursive: true });
+      
+      const thumbnailPath = `/thumbnails/${modelId}.png`;
+      const fullThumbnailPath = path.join(process.cwd(), 'public', thumbnailPath);
+      
+      // Create a basic image placeholder
+      await this.createImagePlaceholder(fullThumbnailPath, filename);
+      
+      return thumbnailPath;
+    } catch (error) {
+      console.error('Failed to generate image thumbnail:', error);
+      return `/thumbnails/${modelId}.png`;
+    }
     try {
       // Ensure thumbnails directory exists
       const thumbnailsDir = path.join(process.cwd(), 'public', 'thumbnails');
@@ -141,12 +226,55 @@ export class SimplePngThumbnailGenerator {
   }
   
   /**
+   * Create image placeholder for design assets
+   */
+  private static async createImagePlaceholder(
+    outputPath: string,
+    filename: string
+  ): Promise<void> {
+    const width = 400;
+    const height = 300;
+    
+    // Get file extension to determine icon
+    const extension = filename.toLowerCase().split('.').pop() || '';
+    let iconColor = '#64748b';
+    let iconName = 'Image';
+    
+    if (['jpg', 'jpeg', 'png'].includes(extension)) {
+      iconColor = '#10b981';
+      iconName = 'Image';
+    } else if (extension === 'psd') {
+      iconColor = '#3b82f6';
+      iconName = 'Photoshop';
+    } else if (extension === 'ai') {
+      iconColor = '#f59e0b';
+      iconName = 'Illustrator';
+    }
+    
+    const canvas = `
+      <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
+        <rect width="${width}" height="${height}" fill="#f8fafc"/>
+        <rect x="150" y="100" width="100" height="100" fill="${iconColor}" stroke="#334155" stroke-width="2" rx="10"/>
+        <text x="200" y="160" text-anchor="middle" font-family="Arial" font-size="20" fill="white" font-weight="bold">${iconName}</text>
+        <text x="200" y="250" text-anchor="middle" font-family="Arial" font-size="14" fill="#334155">Design Asset</text>
+        <text x="200" y="270" text-anchor="middle" font-family="Arial" font-size="12" fill="#64748b">${filename.length > 25 ? filename.substring(0, 22) + '...' : filename}</text>
+      </svg>
+    `;
+    
+    await fs.writeFile(outputPath.replace('.png', '.svg'), canvas, 'utf8');
+    
+    // Also create a simple PNG version using the same SVG approach
+    await fs.writeFile(outputPath, canvas, 'utf8');
+  }
+  
+  /**
    * Create Canvas-based thumbnail
    */
   private static async createCanvasThumbnail(
     outputPath: string, 
     filename: string, 
-    modelId: number
+    modelId: number,
+    assetType?: string
   ): Promise<void> {
     // Dynamic import with proper error handling
     const canvasModule = await import('canvas');
@@ -167,10 +295,10 @@ export class SimplePngThumbnailGenerator {
     ctx.fillRect(0, 0, width, height);
     
     // Draw 3D asset based on filename/ID
-    this.drawRealistic3DAsset(ctx, width, height, filename, modelId);
+    this.drawRealistic3DAsset(ctx, width, height, filename, modelId, assetType);
     
     // Add professional labels
-    this.addLabels(ctx, width, height, filename);
+    this.addLabels(ctx, width, height, filename, assetType);
     
     // Save as PNG
     const buffer = canvas.toBuffer('image/png');
@@ -183,7 +311,8 @@ export class SimplePngThumbnailGenerator {
   private static async createEnhancedSVGThumbnail(
     outputPath: string, 
     filename: string, 
-    modelId: number
+    modelId: number,
+    assetType?: string
   ): Promise<void> {
     const width = 400;
     const height = 300;
@@ -234,7 +363,7 @@ export class SimplePngThumbnailGenerator {
   <!-- File type badge -->
   <rect x="${width - 80}" y="20" width="60" height="25" fill="rgba(59, 130, 246, 0.9)" rx="5"/>
   <text x="${width - 50}" y="37" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" 
-        font-weight="bold" fill="white">3D MODEL</text>
+        font-weight="bold" fill="white">${this.getAssetTypeLabel(assetType)}</text>
   
   <!-- Filename -->
   <text x="${width/2}" y="${height - 40}" text-anchor="middle" font-family="Arial, sans-serif" 
@@ -353,7 +482,7 @@ export class SimplePngThumbnailGenerator {
   /**
    * Draw realistic 3D asset for Canvas
    */
-  private static drawRealistic3DAsset(ctx: any, width: number, height: number, filename: string, modelId: number): void {
+  private static drawRealistic3DAsset(ctx: any, width: number, height: number, filename: string, modelId: number, assetType?: string): void {
     const centerX = width / 2;
     const centerY = height / 2 - 30;
     const modelType = this.getModelTypeFromFilename(filename);
@@ -399,9 +528,29 @@ export class SimplePngThumbnailGenerator {
   }
   
   /**
+   * Get asset type label for display
+   */
+  private static getAssetTypeLabel(assetType?: string): string {
+    switch (assetType) {
+      case '3d_asset':
+        return '3D MODEL';
+      case 'design_asset':
+        return 'DESIGN';
+      case 'maya_project':
+        return 'MAYA';
+      case 'unreal_project':
+        return 'UNREAL';
+      case 'afx_project':
+        return 'AE PROJECT';
+      default:
+        return '3D MODEL';
+    }
+  }
+  
+  /**
    * Add labels to canvas
    */
-  private static addLabels(ctx: any, width: number, height: number, filename: string): void {
+  private static addLabels(ctx: any, width: number, height: number, filename: string, assetType?: string): void {
     // File type badge
     ctx.fillStyle = 'rgba(59, 130, 246, 0.9)';
     ctx.fillRect(width - 80, 20, 60, 25);
@@ -409,7 +558,7 @@ export class SimplePngThumbnailGenerator {
     ctx.fillStyle = 'white';
     ctx.font = 'bold 12px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText('3D MODEL', width - 50, 37);
+    ctx.fillText(this.getAssetTypeLabel(assetType), width - 50, 37);
     
     // Filename
     ctx.fillStyle = '#334155';

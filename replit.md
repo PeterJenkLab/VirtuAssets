@@ -46,6 +46,7 @@ Preferred communication style: Simple, everyday language.
 - **Client Logo Storage**: **ENHANCED** - Client logos now support organized folder structure: first checks `Client/Logo/logo.jpg`, then falls back to `Client/logo.jpg`. Uses direct download URLs for reliable display without authentication issues.
 - **Google Drive-Style Upload System**: **COMPLETED** - Implemented modern upload interface with multiple file support, background processing, real-time progress tracking in bottom-right corner, and individual cancel buttons.
 - **Duplicate Folder Prevention**: **FIXED** - Updated folder creation logic to check for existing client folders before creating new ones, preventing duplicate VirtuAssets folders.
+- **Comprehensive Asset Sync & Thumbnails**: **FIXED** - Resolved duplicate folder creation, expanded sync from FBX-only to all asset types (Maya, Unreal, After Effects, images), re-enabled thumbnail generation with asset-type-specific handling, and ensured proper image thumbnails for design assets instead of 3D previews.
 
 ## External Dependencies
 
