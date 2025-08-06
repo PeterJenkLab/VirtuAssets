@@ -47,8 +47,8 @@ export function ClientAvatar({
   console.log(`ClientAvatar: Will render initials "${initials}" with color ${backgroundColor}`);
 
   if (logoUrl && logoUrl.trim()) {
-    // If we have a logoUrl, try to load the image over the initials
-    const imageSrc = clientId ? `/api/client/${clientId}/logo` : logoUrl;
+    // Try the direct Google Drive URL first since proxy might have auth issues
+    const imageSrc = logoUrl;
     console.log(`ClientAvatar: Attempting to load logo for ${name}: ${imageSrc}`);
     
     return (

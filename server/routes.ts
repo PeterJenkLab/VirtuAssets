@@ -2752,7 +2752,8 @@ Important:
   });
 
   // Logo proxy endpoint to serve client logos through our server
-  app.get('/api/client/:clientId/logo', requireAuth, async (req: any, res) => {
+  app.get('/api/client/:clientId/logo', async (req: any, res) => {
+    console.log(`🖼️ Logo proxy endpoint called for client ${req.params.clientId}`);
     try {
       const clientId = parseInt(req.params.clientId);
       console.log(`🖼️ Logo request for client ID: ${clientId}`);
