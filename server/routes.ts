@@ -1188,6 +1188,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
       const clientService = new ClientService(storage, driveService);
       const client = await clientService.createClient(clientData);
+      
+      // Invalidate clients cache after creating new client
+      await CacheService.invalidateClientsCache();
+      
       res.json(client);
     } catch (error) {
       console.error("Failed to create client:", error);

@@ -179,6 +179,18 @@ export class CacheService {
   }
 
   /**
+   * Invalidate clients cache when clients are updated
+   */
+  static async invalidateClientsCache(): Promise<void> {
+    try {
+      await storage.deleteCacheEntry('all_clients');
+      console.log('Clients cache invalidated');
+    } catch (error) {
+      console.error('Failed to invalidate clients cache:', error);
+    }
+  }
+
+  /**
    * Invalidate all cache
    */
   static async invalidateAllCache(): Promise<void> {
