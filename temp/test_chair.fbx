@@ -1,0 +1,18 @@
+# FBX 7.3.0 project file
+# Created by VirtuLab Asset Management System
+# Test 3D model: Modern Office Chair
+# 
+# This is a test FBX file for demonstrating the upload system
+# In a real scenario, this would be a binary FBX file containing:
+# - 3D mesh geometry
+# - Materials and textures
+# - Animation data
+# - Scene hierarchy
+#
+# Model specifications:
+# - Polygons: 2,847
+# - Vertices: 3,126
+# - Materials: 3 (leather, metal, plastic)
+# - Texture resolution: 2048x2048
+#
+FBX_TEST_ASSET_MODERN_CHAIR_v1.0
