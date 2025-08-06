@@ -319,7 +319,7 @@ export class SimplePngThumbnailGenerator {
   }
 
   /**
-   * Create enhanced SVG thumbnail as fallback
+   * Create enhanced SVG thumbnail as fallback - NO BLUE CUBES
    */
   private static async createEnhancedSVGThumbnail(
     fullThumbnailPath: string,
@@ -327,12 +327,26 @@ export class SimplePngThumbnailGenerator {
     modelId: number,
     assetType?: string
   ): Promise<void> {
-    // Create SVG content
+    // Create SVG content with diamond shape instead of blue rectangle
     const svgContent = `
       <svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
-        <rect width="400" height="300" fill="#2a2a2a"/>
-        <rect x="50" y="50" width="300" height="200" fill="#4a90e2"/>
-        <text x="60" y="270" fill="white" font-family="Arial" font-size="16">${filename}</text>
+        <defs>
+          <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" style="stop-color:#1a1a2e"/>
+            <stop offset="50%" style="stop-color:#16213e"/>
+            <stop offset="100%" style="stop-color:#0f1419"/>
+          </linearGradient>
+          <linearGradient id="diamond" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#6a4c93"/>
+            <stop offset="50%" style="stop-color:#4a306d"/>
+            <stop offset="100%" style="stop-color:#2d1b4e"/>
+          </linearGradient>
+        </defs>
+        <rect width="400" height="300" fill="url(#bg)"/>
+        <polygon points="200,100 250,150 200,200 150,150" fill="url(#diamond)" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+        <polygon points="200,100 250,150 200,150 150,150" fill="rgba(255,255,255,0.3)"/>
+        <text x="200" y="250" text-anchor="middle" fill="white" font-family="Arial" font-size="14" font-weight="bold">${filename.length > 35 ? filename.substring(0, 32) + '...' : filename}</text>
+        <text x="200" y="270" text-anchor="middle" fill="rgba(255,255,255,0.6)" font-family="Arial" font-size="11">3D Model Preview</text>
       </svg>
     `;
     
