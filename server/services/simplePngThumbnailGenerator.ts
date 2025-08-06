@@ -153,7 +153,6 @@ export class SimplePngThumbnailGenerator {
         return `/thumbnails/${modelId}.png`;
       }
     }
-    */
   }
 
   /**

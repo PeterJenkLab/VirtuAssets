@@ -284,7 +284,15 @@ export function Sidebar({ onCategorySelect, selectedCategory = 'all', onUploadTo
                 try {
                   const response = await fetch('/api/models/sync', { method: 'POST' });
                   if (response.ok) {
-                    queryClient.invalidateQueries();
+                    // Invalidate specific caches that sync affects
+                    await queryClient.invalidateQueries({ queryKey: ['/api/clients'] });
+                    await queryClient.invalidateQueries({ queryKey: ['/api/models'] });
+                    await queryClient.invalidateQueries({ queryKey: ['/api/assets'] });
+                    
+                    // Refetch clients immediately
+                    await refetchClients();
+                    
+                    // Still do a page reload to ensure everything is fresh
                     window.location.reload();
                   }
                 } catch (error) {
