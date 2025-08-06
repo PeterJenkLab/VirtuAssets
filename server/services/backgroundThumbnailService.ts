@@ -111,7 +111,7 @@ class BackgroundThumbnailService {
    * Generate thumbnail for a specific asset
    */
   private async generateThumbnail(job: ThumbnailJob) {
-    const asset = await storage.getAssetById(job.assetId);
+    const asset = await storage.getAsset(job.assetId);
     
     if (!asset) {
       throw new Error(`Asset ${job.assetId} not found`);
@@ -131,7 +131,18 @@ class BackgroundThumbnailService {
           thumbnailBuffer = await this.generate3DThumbnail(asset);
           break;
         case 'design_asset':
-          thumbnailBuffer = await this.generateDesignThumbnail(asset);
+          // For images, use the actual image file as thumbnail
+          const extension = asset.filename.split('.').pop()?.toLowerCase();
+          if (['png', 'jpg', 'jpeg', 'gif', 'bmp', 'tiff', 'webp'].includes(extension || '')) {
+            // For image files, set the thumbnail URL to use the image-thumbnail endpoint
+            await storage.updateAsset(asset.id, {
+              thumbnailUrl: `/api/models/${asset.id}/image-thumbnail`
+            });
+            console.log(`🖼️ Set image thumbnail URL for asset ${asset.id}`);
+            return; // Skip buffer generation for images
+          } else {
+            thumbnailBuffer = await this.generateDesignThumbnail(asset);
+          }
           break;
         case 'maya_project':
         case 'unreal_project':
@@ -222,14 +233,29 @@ class BackgroundThumbnailService {
    * Save thumbnail to Google Drive and update asset
    */
   private async saveThumbnail(asset: Asset, thumbnailBuffer: Buffer) {
-    // This would require access token, so we'll need to implement this differently
-    // For now, create a simple endpoint that can be called with proper auth
-    console.log(`Would save thumbnail for asset ${asset.id} (${thumbnailBuffer.length} bytes)`);
-    
-    // Update asset with generated thumbnail URL
-    await storage.updateAsset(asset.id, {
-      thumbnailUrl: `/api/assets/${asset.id}/generated-thumbnail`
-    });
+    try {
+      // For now, save as a simple reference and serve it from the endpoint
+      // In a full implementation, you'd upload to Google Drive
+      console.log(`Generated thumbnail for asset ${asset.id} (${thumbnailBuffer.length} bytes)`);
+      
+      // Create a simple file-based cache or use the endpoint to serve the thumbnail
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      const thumbnailDir = path.join(process.cwd(), 'public', 'thumbnails');
+      await fs.mkdir(thumbnailDir, { recursive: true });
+      const thumbnailPath = path.join(thumbnailDir, `${asset.id}.png`);
+      await fs.writeFile(thumbnailPath, thumbnailBuffer);
+      
+      // Update asset with generated thumbnail URL
+      await storage.updateAsset(asset.id, {
+        thumbnailUrl: `/thumbnails/${asset.id}.png`
+      });
+      
+      console.log(`✅ Saved thumbnail for asset ${asset.id} at ${thumbnailPath}`);
+    } catch (error) {
+      console.error(`Failed to save thumbnail for asset ${asset.id}:`, error);
+      throw error;
+    }
   }
 
   /**

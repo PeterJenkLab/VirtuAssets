@@ -112,6 +112,16 @@ function generateUnrealPluginContent() {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Start background thumbnail service
+  try {
+    const BackgroundThumbnailService = (await import('./services/backgroundThumbnailService')).default;
+    const thumbnailService = BackgroundThumbnailService.getInstance();
+    thumbnailService.start();
+    console.log('🖼️ Background thumbnail service initialized');
+  } catch (error) {
+    console.error('Failed to start background thumbnail service:', error);
+  }
+  
   // Share link page
   app.get("/link", (req, res) => {
     const currentDomain = req.get('host');
@@ -503,6 +513,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating client logo:", error);
       res.status(500).json({ error: "Failed to update client logo" });
+    }
+  });
+
+  // Serve generated thumbnails
+  app.get("/thumbnails/:filename", (req, res) => {
+    const filename = req.params.filename;
+    const thumbnailPath = path.join(process.cwd(), 'public', 'thumbnails', filename);
+    
+    // Check if file exists
+    if (fs.existsSync(thumbnailPath)) {
+      res.sendFile(thumbnailPath);
+    } else {
+      res.status(404).json({ error: "Thumbnail not found" });
     }
   });
 
@@ -1970,7 +1993,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         googleFileId: googleFile.id,
         googleFolderId: googleFile.modelFolderId, // Store the asset folder ID
         folderId: folderId ? parseInt(folderId) : null,
-        size: req.file.size,
+        size: googleFile.size || req.file.size || 0,
         mimeType: req.file.mimetype,
         assetType: assetTypeInfo.assetType,
         uploadedBy: req.user.id,
@@ -1994,6 +2017,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         thumbnailUrl: null,
         clientId: finalClientId
       });
+      
+      // Automatically add to thumbnail generation queue
+      try {
+        const BackgroundThumbnailService = (await import('./services/backgroundThumbnailService')).default;
+        const thumbnailService = BackgroundThumbnailService.getInstance();
+        thumbnailService.addToQueue(asset.id, assetTypeInfo.assetType, 'high'); // High priority for new uploads
+        console.log(`🖼️ Added asset ${asset.id} to thumbnail generation queue`);
+      } catch (error) {
+        console.error('Failed to add asset to thumbnail queue:', error);
+      }
       
       const needsThumbnailCapture = assetTypeInfo.assetType === '3d_asset';
       console.log(`${assetTypeInfo.assetType} uploaded successfully: ${finalFilename}${needsThumbnailCapture ? ' - 3D thumbnail will be captured when viewed' : ''}`);
