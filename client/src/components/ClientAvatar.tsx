@@ -66,8 +66,29 @@ export function ClientAvatar({
           onError={(e) => {
             console.error(`Failed to load logo for ${name}:`, imageSrc);
             console.error('Logo URL in database:', logoUrl);
-            // Remove the image on error, showing initials underneath
-            (e.target as HTMLImageElement).remove();
+            
+            // Try alternative URL formats if the first one fails
+            const img = e.target as HTMLImageElement;
+            if (imageSrc.includes('export=download')) {
+              // Try the view format
+              const viewUrl = imageSrc.replace('export=download', 'export=view');
+              console.log(`Trying alternative URL format: ${viewUrl}`);
+              img.src = viewUrl;
+            } else if (imageSrc.includes('export=view')) {
+              // Try thumbnail format
+              const fileIdMatch = imageSrc.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+              if (fileIdMatch) {
+                const thumbnailUrl = `https://drive.google.com/thumbnail?id=${fileIdMatch[1]}&sz=w200-h200`;
+                console.log(`Trying thumbnail URL format: ${thumbnailUrl}`);
+                img.src = thumbnailUrl;
+              } else {
+                // Remove the image on final error, showing initials underneath
+                img.remove();
+              }
+            } else {
+              // Remove the image on error, showing initials underneath
+              img.remove();
+            }
           }}
           onLoad={() => {
             console.log(`Successfully loaded logo for ${name}:`, imageSrc);

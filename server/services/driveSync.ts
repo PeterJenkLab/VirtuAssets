@@ -191,7 +191,8 @@ export class DriveSync {
         if (existingClientMap.has(folder.id)) {
           // Client exists and is linked, but check if we need to update logo
           const existingClient = existingClientMap.get(folder.id);
-          if (!existingClient.logoUrl) {
+          if (!existingClient.logoUrl || existingClient.logoUrl.includes('export=view')) {
+            // Update if no logo or if using old URL format
             const logoUrl = await this.findClientLogo(folder.id, folder.name);
             if (logoUrl) {
               await storage.updateClient(existingClient.id, { logoUrl });
@@ -278,7 +279,8 @@ export class DriveSync {
           console.warn(`Failed to make logo public for "${clientName}":`, permError);
         }
 
-        return `https://drive.google.com/uc?export=view&id=${logoFile.id}`;
+        // Use the direct download link format that works without authentication
+        return `https://drive.google.com/uc?export=download&id=${logoFile.id}`;
       }
       
       return null;
