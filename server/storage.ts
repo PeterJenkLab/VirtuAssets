@@ -1,4 +1,4 @@
-import { users, folders, assets, models, sessions, clients, type User, type InsertUser, type Folder, type InsertFolder, type Asset, type InsertAsset, type Model, type InsertModel, type Session, type InsertSession, type Client, type InsertClient } from "@shared/schema";
+import { users, folders, assets, models, sessions, clients, assetCache, type User, type InsertUser, type Folder, type InsertFolder, type Asset, type InsertAsset, type Model, type InsertModel, type Session, type InsertSession, type Client, type InsertClient, type AssetCache, type InsertAssetCache } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, ilike, or, isNull, desc } from "drizzle-orm";
 
@@ -13,6 +13,7 @@ export interface IStorage {
   // Client methods
   getClient(id: number): Promise<Client | undefined>;
   getAllClients(): Promise<Client[]>;
+  getDefaultClient(): Promise<Client | undefined>;
   createClient(client: InsertClient): Promise<Client>;
   updateClient(id: number, client: Partial<InsertClient>): Promise<Client | undefined>;
   deleteClient(id: number): Promise<void>;
@@ -60,6 +61,19 @@ export interface IStorage {
   createSession(session: InsertSession): Promise<Session>;
   updateSession(id: string, session: Partial<InsertSession>): Promise<Session | undefined>;
   deleteSession(id: string): Promise<void>;
+
+  // Cache methods for performance
+  getCacheEntry(key: string): Promise<AssetCache | undefined>;
+  setCacheEntry(cache: InsertAssetCache): Promise<AssetCache>;
+  deleteCacheEntry(key: string): Promise<void>;
+  clearExpiredCache(): Promise<void>;
+
+  // Folder hierarchy methods for new structure
+  getFoldersByClient(clientId: number): Promise<Folder[]>;
+  getDateFolder(clientId: number, dateFolder: string): Promise<Folder | undefined>;
+  getCategoryFolder(parentId: number, categoryType: string): Promise<Folder | undefined>;
+  createDateFolder(clientId: number, dateFolder: string, parentId: number): Promise<Folder>;
+  createCategoryFolder(name: string, categoryType: string, parentId: number, clientId: number): Promise<Folder>;
 }
 
 export class MemStorage implements IStorage {
@@ -339,6 +353,98 @@ export class MemStorage implements IStorage {
   async deleteSession(id: string): Promise<void> {
     this.sessions.delete(id);
   }
+
+  // New client method
+  async getDefaultClient(): Promise<Client | undefined> {
+    return Array.from(this.clients.values()).find(client => client.isDefault === true);
+  }
+
+  // Cache methods for performance (in-memory implementation)
+  private cache = new Map<string, AssetCache>();
+
+  async getCacheEntry(key: string): Promise<AssetCache | undefined> {
+    return this.cache.get(key);
+  }
+
+  async setCacheEntry(cache: InsertAssetCache): Promise<AssetCache> {
+    const assetCache: AssetCache = {
+      id: Date.now(),
+      cacheKey: cache.cacheKey,
+      cacheData: cache.cacheData,
+      lastUpdated: new Date(),
+      expiresAt: cache.expiresAt || null
+    };
+    this.cache.set(cache.cacheKey, assetCache);
+    return assetCache;
+  }
+
+  async deleteCacheEntry(key: string): Promise<void> {
+    this.cache.delete(key);
+  }
+
+  async clearExpiredCache(): Promise<void> {
+    const now = new Date();
+    for (const [key, cache] of this.cache.entries()) {
+      if (cache.expiresAt && cache.expiresAt <= now) {
+        this.cache.delete(key);
+      }
+    }
+  }
+
+  // Folder hierarchy methods for new structure
+  async getFoldersByClient(clientId: number): Promise<Folder[]> {
+    return Array.from(this.folders.values()).filter(folder => folder.clientId === clientId);
+  }
+
+  async getDateFolder(clientId: number, dateFolder: string): Promise<Folder | undefined> {
+    return Array.from(this.folders.values()).find(folder => 
+      folder.clientId === clientId && 
+      folder.folderType === 'date' && 
+      folder.dateFolder === dateFolder
+    );
+  }
+
+  async getCategoryFolder(parentId: number, categoryType: string): Promise<Folder | undefined> {
+    return Array.from(this.folders.values()).find(folder => 
+      folder.parentId === parentId && 
+      folder.folderType === 'category' && 
+      folder.categoryType === categoryType
+    );
+  }
+
+  async createDateFolder(clientId: number, dateFolder: string, parentId: number): Promise<Folder> {
+    const folder: Folder = {
+      id: this.folderIdCounter++,
+      name: dateFolder,
+      clientId,
+      parentId,
+      path: `/${dateFolder}`,
+      folderType: 'date',
+      dateFolder,
+      categoryType: null,
+      googleFolderId: `temp-${Date.now()}`,
+      createdAt: new Date()
+    };
+    this.folders.set(folder.id, folder);
+    return folder;
+  }
+
+  async createCategoryFolder(name: string, categoryType: string, parentId: number, clientId: number): Promise<Folder> {
+    const folder: Folder = {
+      id: this.folderIdCounter++,
+      name,
+      clientId,
+      parentId,
+      path: `/${name}`,
+      folderType: 'category',
+      dateFolder: null,
+      categoryType,
+      googleFolderId: `temp-${Date.now()}`,
+      createdAt: new Date()
+    };
+    this.folders.set(folder.id, folder);
+    return folder;
+  }
 }
 
 export class DatabaseStorage implements IStorage {
@@ -579,6 +685,91 @@ export class DatabaseStorage implements IStorage {
 
   async deleteSession(id: string): Promise<void> {
     await db.delete(sessions).where(eq(sessions.id, id));
+  }
+
+  // New client method
+  async getDefaultClient(): Promise<Client | undefined> {
+    const [client] = await db.select().from(clients).where(eq(clients.isDefault, true));
+    return client || undefined;
+  }
+
+  // Cache methods for performance
+  async getCacheEntry(key: string): Promise<AssetCache | undefined> {
+    const [cache] = await db.select().from(assetCache).where(eq(assetCache.cacheKey, key));
+    return cache || undefined;
+  }
+
+  async setCacheEntry(cache: InsertAssetCache): Promise<AssetCache> {
+    const existing = await this.getCacheEntry(cache.cacheKey);
+    if (existing) {
+      const [updated] = await db.update(assetCache)
+        .set({ cacheData: cache.cacheData, lastUpdated: new Date(), expiresAt: cache.expiresAt })
+        .where(eq(assetCache.cacheKey, cache.cacheKey))
+        .returning();
+      return updated;
+    } else {
+      const [newCache] = await db.insert(assetCache).values(cache).returning();
+      return newCache;
+    }
+  }
+
+  async deleteCacheEntry(key: string): Promise<void> {
+    await db.delete(assetCache).where(eq(assetCache.cacheKey, key));
+  }
+
+  async clearExpiredCache(): Promise<void> {
+    await db.delete(assetCache).where(eq(assetCache.expiresAt, new Date()));
+  }
+
+  // Folder hierarchy methods for new structure
+  async getFoldersByClient(clientId: number): Promise<Folder[]> {
+    return await db.select().from(folders).where(eq(folders.clientId, clientId));
+  }
+
+  async getDateFolder(clientId: number, dateFolder: string): Promise<Folder | undefined> {
+    const [folder] = await db.select().from(folders)
+      .where(and(
+        eq(folders.clientId, clientId), 
+        eq(folders.folderType, 'date'), 
+        eq(folders.dateFolder, dateFolder)
+      ));
+    return folder || undefined;
+  }
+
+  async getCategoryFolder(parentId: number, categoryType: string): Promise<Folder | undefined> {
+    const [folder] = await db.select().from(folders)
+      .where(and(
+        eq(folders.parentId, parentId), 
+        eq(folders.folderType, 'category'), 
+        eq(folders.categoryType, categoryType)
+      ));
+    return folder || undefined;
+  }
+
+  async createDateFolder(clientId: number, dateFolder: string, parentId: number): Promise<Folder> {
+    const [folder] = await db.insert(folders).values({
+      name: dateFolder,
+      clientId,
+      parentId,
+      path: `/${dateFolder}`,
+      folderType: 'date',
+      dateFolder,
+      googleFolderId: `temp-${Date.now()}` // This will be updated when the Google Drive folder is created
+    }).returning();
+    return folder;
+  }
+
+  async createCategoryFolder(name: string, categoryType: string, parentId: number, clientId: number): Promise<Folder> {
+    const [folder] = await db.insert(folders).values({
+      name,
+      clientId,
+      parentId,
+      path: `/${name}`,
+      folderType: 'category',
+      categoryType,
+      googleFolderId: `temp-${Date.now()}` // This will be updated when the Google Drive folder is created
+    }).returning();
+    return folder;
   }
 }
 

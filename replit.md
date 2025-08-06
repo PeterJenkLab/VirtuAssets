@@ -22,15 +22,24 @@ Preferred communication style: Simple, everyday language.
 - **Database**: PostgreSQL with Drizzle ORM for type-safe operations, hosted on Neon Database with connection pooling.
 - **Authentication**: Google OAuth 2.0 for secure login and session management, with automatic token refresh.
 - **File Storage**: Google Drive API for cloud storage, configured to use a specific shared folder (`1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2`) with domain-restricted access (`@thevirtulab.com`).
-- **Asset Management**: Automatic and intelligent folder organization based on asset type and selected tags. Supports multiple asset types (3D assets, design assets, project files) with smart, context-aware tag categories.
+- **Asset Management**: **NEW HIERARCHICAL STRUCTURE** - Client → Date (YYYY-MM) → Category → Asset. Supports multiple asset types including After Effects projects alongside 3D assets, design assets, and 3D projects (Maya/Unreal).
 - **Thumbnail Generation**: Robust SVG-based thumbnail system for 3D asset previews, with smart asset detection, multiple fallback systems, and dynamic graphical elements.
+- **Performance**: Advanced caching system for faster loading, with cache invalidation on sync and login.
 
 ### Core Features
 - **Authentication**: Secure Google OAuth 2.0 with session-based management.
-- **File Management**: Google Drive integration for uploads, hierarchical folder structures, and comprehensive asset cleanup upon deletion. All uploads are automatically organized into a predefined shared drive structure (`Virt_assets → MainAssetTypeFolder → CategoryFolder → AssetFolder → files`).
+- **File Management**: **NEW STRUCTURE** - Google Drive integration with hierarchical Client → Date → Category organization. VirtuAssets serves as the default non-deletable client for unassigned assets.
+- **Asset Types**: Comprehensive support for 3D Assets, 3D Projects (Maya/Unreal), After Effects Projects, and Design Assets.
 - **3D Asset Viewer**: Interactive Three.js viewer with orbit controls, lighting, and material rendering.
-- **Search & Organization**: Full-text search, tag-based categorization, dynamic category filtering (via dropdown, clickable tags, and sidebar), and various view modes (grid/list).
-- **Asset Processing**: Automated metadata extraction and 3D thumbnail generation upon upload, with visual progress indicators.
+- **Search & Organization**: Enhanced sidebar with accurate asset counts per category, client-specific filtering, and improved tag system.
+- **Asset Processing**: Automated metadata extraction, 3D thumbnail generation, and custom thumbnail support.
+- **Performance**: Smart caching system with background sync and faster load times.
+
+### Recent Changes (January 2025)
+- **Database Schema Updates**: Enhanced schema with new folder hierarchy support, After Effects project type, custom thumbnail fields, and caching system.
+- **Folder Hierarchy Service**: Implemented automatic folder structure management (Client → Date → Category).
+- **Cache Service**: Added comprehensive caching for assets, clients, and folders with automatic invalidation.
+- **Initialization Service**: Created default VirtuAssets client and asset type detection system.
 
 ## External Dependencies
 
