@@ -106,8 +106,31 @@ export function ModelCard({ model, viewMode, onClick, onTagClick }: ModelCardPro
   };
 
   const getThumbnail = () => {
-    // No automatic loading state for 3D assets - they should show blank until user views them
-    // This prevents the infinite "Generating Preview" state
+    // Check if this model is recently uploaded and might be generating a thumbnail
+    // Only show 3D thumbnail generation for actual 3D assets  
+    const isGenerating3DThumbnail = !model.thumbnailUrl && 
+      model.createdAt && 
+      (new Date().getTime() - new Date(model.createdAt).getTime()) < 300000 && // Less than 5 minutes old
+      (model.assetType === '3d_asset' || !model.assetType); // Only for 3D assets or legacy models without type
+    
+    if (isGenerating3DThumbnail) {
+      return (
+        <div className="w-full h-full bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 flex flex-col items-center justify-center relative">
+          <div className="animate-spin w-8 h-8 mb-3">
+            <img 
+              src={virtuLabLogo} 
+              alt="VirtuLab Loading" 
+              className="w-full h-full"
+            />
+          </div>
+          <div className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-1">Generating Preview</div>
+          <div className="text-xs text-blue-600 dark:text-blue-400 text-center px-2">Creating 3D thumbnail...</div>
+          <div className="absolute top-2 right-2 bg-blue-100 dark:bg-blue-900/50 rounded px-2 py-1">
+            <div className="text-xs text-blue-600 dark:text-blue-300 font-medium">Processing</div>
+          </div>
+        </div>
+      );
+    }
     
     // Use the real 3D thumbnail from Google Drive
     if (model.thumbnailUrl) {
