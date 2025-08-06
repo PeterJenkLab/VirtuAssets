@@ -362,7 +362,7 @@ export default function ClientDashboard() {
                 logoUrl={currentClient.logoUrl}
                 color={currentClient.color}
                 size="xl"
-                className="shadow-sm"
+                className="border shadow-sm"
                 clientId={currentClient.id}
                 variant="header"
               />
