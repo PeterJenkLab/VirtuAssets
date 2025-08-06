@@ -6,6 +6,10 @@ import { getAuthUrl, getTokens, getUserInfo } from "./services/googleAuth";
 import { GoogleDriveService } from "./services/googleDrive";
 import { detectAssetType, getAssetCategoryFolder } from "./services/assetTypeDetector";
 import { insertUserSchema, insertFolderSchema, insertModelSchema } from "@shared/schema";
+import { NewGoogleDriveStructureService } from "./services/newGoogleDriveStructure";
+import { MigrationService } from "./services/migrationService";
+import { InitService } from "./services/initService";
+import { CacheService } from "./services/cacheService";
 import { z } from "zod";
 import archiver from "archiver";
 import path from "path";
@@ -315,7 +319,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Client routes
   app.get("/api/clients", requireAuth, async (req: any, res) => {
     try {
-      const clients = await storage.getAllClients();
+      const clients = await CacheService.getCachedClients();
       res.json(clients);
     } catch (error) {
       console.error("Error fetching clients:", error);
@@ -1156,22 +1160,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Migration API Routes
+  app.post("/api/migrate/init", requireAuth, async (req: any, res) => {
+    try {
+      await InitService.initialize();
+      res.json({ success: true, message: "System initialized successfully" });
+    } catch (error) {
+      console.error("Initialization error:", error);
+      res.status(500).json({ error: "Failed to initialize system" });
+    }
+  });
+
+  app.post("/api/migrate/to-new-structure", requireAuth, async (req: any, res) => {
+    try {
+      await MigrationService.migrateToNewStructure(req.session.accessToken);
+      res.json({ success: true, message: "Migration to new structure completed" });
+    } catch (error) {
+      console.error("Migration error:", error);
+      res.status(500).json({ error: "Failed to migrate to new structure" });
+    }
+  });
+
+  app.get("/api/migrate/status", requireAuth, async (req: any, res) => {
+    try {
+      const status = await MigrationService.getMigrationStatus();
+      res.json(status);
+    } catch (error) {
+      console.error("Migration status error:", error);
+      res.status(500).json({ error: "Failed to get migration status" });
+    }
+  });
+
+  app.get("/api/migrate/validate", requireAuth, async (req: any, res) => {
+    try {
+      const validation = await MigrationService.validateMigration();
+      res.json(validation);
+    } catch (error) {
+      console.error("Migration validation error:", error);
+      res.status(500).json({ error: "Failed to validate migration" });
+    }
+  });
+
+  app.post("/api/migrate/cleanup-thumbnails", requireAuth, async (req: any, res) => {
+    try {
+      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
+      await driveService.cleanupDuplicateThumbnails();
+      res.json({ success: true, message: "Thumbnail cleanup completed" });
+    } catch (error) {
+      console.error("Thumbnail cleanup error:", error);
+      res.status(500).json({ error: "Failed to cleanup thumbnails" });
+    }
+  });
+
   // Assets API Routes (supports all asset types)
   app.get("/api/assets", requireAuth, async (req: any, res) => {
     try {
-      const { search, folderId, assetType } = req.query;
-      console.log('Assets API called with params:', { search, folderId, assetType });
+      const { search, folderId, assetType, clientId } = req.query;
+      console.log('Assets API called with params:', { search, folderId, assetType, clientId });
       
       let assets;
 
       if (search) {
         assets = await storage.searchAssets(search as string);
+      } else if (clientId && clientId !== 'all') {
+        assets = await storage.getAssetsByClient(parseInt(clientId as string));
       } else if (folderId) {
         assets = await storage.getAssetsByFolder(parseInt(folderId as string));
       } else if (assetType && assetType !== 'all') {
         assets = await storage.getAssetsByType(assetType as string);
       } else {
-        assets = await storage.getAllAssets();
+        // Get cached assets for better performance
+        assets = await CacheService.getCachedAssets();
       }
 
       console.log(`Returning ${assets.length} assets`);

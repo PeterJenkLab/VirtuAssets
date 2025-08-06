@@ -46,6 +46,9 @@ export interface IStorage {
   markAsOldVersion(id: number): Promise<void>;
   getAssetsByBaseFilename(baseFilename: string, folderId: number | null): Promise<Asset[]>;
   
+  // Additional asset methods
+  getAllAssets(): Promise<Asset[]>;
+
   // Legacy model methods (for backward compatibility)
   getModel(id: number): Promise<Model | undefined>;
   getModelByGoogleId(googleFileId: string): Promise<Model | undefined>;
@@ -270,6 +273,10 @@ export class MemStorage implements IStorage {
 
   async searchAssets(query: string): Promise<Asset[]> {
     return this.searchModels(query);
+  }
+
+  async getAllAssets(): Promise<Asset[]> {
+    return Array.from(this.models.values());
   }
 
   async createAsset(insertAsset: InsertAsset): Promise<Asset> {
