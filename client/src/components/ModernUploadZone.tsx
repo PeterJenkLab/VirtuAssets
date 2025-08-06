@@ -35,7 +35,7 @@ export function ModernUploadZone({ currentFolderId }: ModernUploadZoneProps) {
   const uploadMutation = useMutation({
     mutationFn: async ({ file, uploadId }: { file: File; uploadId: string }) => {
       const formData = new FormData();
-      formData.append('files', file);
+      formData.append('file', file);  // Use 'file' not 'files' to match backend
       formData.append('clientId', '1'); // Default to VirtuAssets
       formData.append('tags', JSON.stringify(['uploaded']));
       
