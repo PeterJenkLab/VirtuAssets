@@ -2521,6 +2521,21 @@ Important:
   });
 
   // Delete asset route (works for both models and other assets)
+  // Clean up all duplicate folders
+  app.post("/api/cleanup-all-duplicates", requireAuth, async (req: any, res) => {
+    try {
+      const driveStructure = new FolderHierarchyService(req.session.accessToken);
+      await driveStructure.cleanupAllDuplicateFolders();
+      res.json({ success: true, message: 'All duplicate folders cleaned up successfully' });
+    } catch (error: any) {
+      console.error('Duplicate folder cleanup failed:', error);
+      res.status(500).json({ 
+        error: 'Failed to cleanup duplicate folders',
+        details: error.message 
+      });
+    }
+  });
+
   app.delete("/api/assets/:id", requireAuth, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);

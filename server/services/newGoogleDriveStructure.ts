@@ -97,7 +97,9 @@ export class NewGoogleDriveStructureService {
       });
 
       if (existingFolders.data.files?.length > 0) {
-        return existingFolders.data.files[0].id;
+        const existingFolderId = existingFolders.data.files[0].id!;
+        console.log(`Found existing date folder: ${dateFolder} (${existingFolderId})`);
+        return existingFolderId;
       }
 
       // Create date folder
@@ -111,7 +113,7 @@ export class NewGoogleDriveStructureService {
       });
 
       console.log(`Created date folder: ${dateFolder} (${dateSubFolder.data.id})`);
-      return dateSubFolder.data.id;
+      return dateSubFolder.data.id!;
     } catch (error) {
       console.error(`Failed to create date folder ${dateFolder}:`, error);
       return parentFolderId; // Fallback to parent
@@ -130,7 +132,9 @@ export class NewGoogleDriveStructureService {
       });
 
       if (existingFolders.data.files?.length > 0) {
-        return existingFolders.data.files[0].id;
+        const existingFolderId = existingFolders.data.files[0].id!;
+        console.log(`Found existing category folder: ${categoryName} (${existingFolderId})`);
+        return existingFolderId;
       }
 
       // Create category folder
@@ -144,7 +148,7 @@ export class NewGoogleDriveStructureService {
       });
 
       console.log(`Created category folder: ${categoryName} (${categoryFolder.data.id})`);
-      return categoryFolder.data.id;
+      return categoryFolder.data.id!;
     } catch (error) {
       console.error(`Failed to create category folder ${categoryName}:`, error);
       return parentFolderId; // Fallback to parent
@@ -166,7 +170,9 @@ export class NewGoogleDriveStructureService {
       });
 
       if (existingFolders.data.files?.length > 0) {
-        return existingFolders.data.files[0].id;
+        const existingFolderId = existingFolders.data.files[0].id!;
+        console.log(`Found existing asset folder: ${cleanAssetName} (${existingFolderId})`);
+        return existingFolderId;
       }
 
       // Create asset folder
@@ -406,6 +412,84 @@ export class NewGoogleDriveStructureService {
       }
     } catch (error: any) {
       console.error(`Failed to cleanup duplicate folders for ${clientName}:`, error);
+    }
+  }
+
+  /**
+   * Clean up all duplicate folders in the entire structure
+   */
+  async cleanupAllDuplicateFolders(): Promise<void> {
+    try {
+      console.log('Starting cleanup of all duplicate folders...');
+      
+      // Clean up duplicate client folders
+      await this.cleanupDuplicateClientFolders('VirtuAssets');
+      
+      // Find all client folders and clean up their date/category duplicates
+      const clientFolders = await this.drive.files.list({
+        q: `'${this.ROOT_FOLDER_ID}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
+        fields: 'files(id, name)'
+      });
+
+      for (const clientFolder of clientFolders.data.files || []) {
+        if (clientFolder.id) {
+          await this.cleanupDuplicatesInClientFolder(clientFolder.id, clientFolder.name || 'Unknown');
+        }
+      }
+      
+      console.log('Completed cleanup of all duplicate folders');
+    } catch (error: any) {
+      console.error('Failed to cleanup all duplicate folders:', error);
+    }
+  }
+
+  /**
+   * Clean up duplicates within a specific client folder
+   */
+  private async cleanupDuplicatesInClientFolder(clientFolderId: string, clientName: string): Promise<void> {
+    try {
+      console.log(`Cleaning duplicates in client folder: ${clientName}`);
+      
+      // Get all date folders in this client folder
+      const dateFolders = await this.drive.files.list({
+        q: `'${clientFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
+        fields: 'files(id, name, createdTime)',
+        orderBy: 'name'
+      });
+
+      // Group by name and remove duplicates
+      const folderGroups = new Map<string, any[]>();
+      for (const folder of dateFolders.data.files || []) {
+        if (folder.name) {
+          if (!folderGroups.has(folder.name)) {
+            folderGroups.set(folder.name, []);
+          }
+          folderGroups.get(folder.name)!.push(folder);
+        }
+      }
+
+      // Remove duplicate date folders (keep oldest)
+      for (const [folderName, folders] of folderGroups) {
+        if (folders.length > 1) {
+          console.log(`Found ${folders.length} duplicate folders named "${folderName}" in ${clientName}`);
+          
+          // Sort by creation time and keep the first (oldest)
+          folders.sort((a, b) => new Date(a.createdTime).getTime() - new Date(b.createdTime).getTime());
+          const keepFolder = folders[0];
+          const duplicateFolders = folders.slice(1);
+          
+          for (const duplicateFolder of duplicateFolders) {
+            await this.drive.files.delete({
+              fileId: duplicateFolder.id!
+            });
+            console.log(`Deleted duplicate ${folderName} folder (${duplicateFolder.id}) in ${clientName}`);
+          }
+          
+          console.log(`Kept original ${folderName} folder (${keepFolder.id}) in ${clientName}`);
+        }
+      }
+    } catch (error: any) {
+      console.error(`Failed to cleanup duplicates in client folder ${clientName}:`, error);
     }
   }
 
