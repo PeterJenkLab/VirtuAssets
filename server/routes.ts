@@ -1256,21 +1256,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
-  app.get("/api/clients/:id/stats", requireAuth, async (req: any, res) => {
-    try {
-      const clientId = parseInt(req.params.id);
-      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
-      const clientService = new ClientService(storage, driveService);
-      const stats = await clientService.getClientStats(clientId);
-      if (!stats) {
-        return res.status(404).json({ error: "Client not found" });
-      }
-      res.json(stats);
-    } catch (error) {
-      console.error("Failed to get client stats:", error);
-      res.status(500).json({ error: "Failed to load client stats" });
-    }
-  });
 
   app.post("/api/clients/:id/move-assets", requireAuth, async (req: any, res) => {
     try {
