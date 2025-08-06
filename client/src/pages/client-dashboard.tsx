@@ -362,8 +362,9 @@ export default function ClientDashboard() {
                 logoUrl={currentClient.logoUrl}
                 color={currentClient.color}
                 size="xl"
-                className="border shadow-sm"
+                className="shadow-sm"
                 clientId={currentClient.id}
+                variant="header"
               />
               
               {/* Logo Upload Overlay */}
