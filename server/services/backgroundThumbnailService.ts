@@ -416,72 +416,100 @@ class BackgroundThumbnailService {
       const canvas = createCanvas(width, height);
       const ctx = canvas.getContext('2d');
       
-      // Get extension for professional icon type
+      // Get extension and determine icon path
       const extension = asset.filename.split('.').pop()?.toLowerCase() || '';
-      let iconColor = '#f59e0b';
-      let iconName = 'Design';
+      let iconPath: string | null = null;
       let bgColor = '#fef3c7';
+      let iconName = 'Design';
       
       if (extension === 'psd') {
-        iconColor = '#001e36'; // Photoshop dark blue
-        iconName = 'Ps';
-        bgColor = '#e0f2fe';
+        iconPath = './public/icons/adobe-photoshop.png';
+        bgColor = '#001e36'; // Photoshop dark blue
+        iconName = 'Photoshop';
       } else if (extension === 'ai') {
-        iconColor = '#ff7f00'; // Illustrator orange
-        iconName = 'Ai';
-        bgColor = '#fff7ed';
+        iconPath = './public/icons/adobe-illustrator.png';
+        bgColor = '#330000'; // Illustrator dark red
+        iconName = 'Illustrator';
       } else if (extension === 'aep') {
-        iconColor = '#9999ff'; // After Effects purple
-        iconName = 'Ae';
-        bgColor = '#f3e8ff';
+        iconPath = './public/icons/adobe-after-effects.png';
+        bgColor = '#001122'; // After Effects dark blue
+        iconName = 'After Effects';
       } else if (extension === 'sketch') {
-        iconColor = '#ffcc00'; // Sketch yellow
-        iconName = 'Sk';
         bgColor = '#fefce8';
+        iconName = 'Sketch';
       } else if (extension === 'fig') {
-        iconColor = '#a855f7'; // Figma purple
-        iconName = 'Fig';
         bgColor = '#f3e8ff';
+        iconName = 'Figma';
       } else if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension)) {
-        iconColor = '#10b981';
-        iconName = 'IMG';
         bgColor = '#ecfdf5';
+        iconName = 'Image';
       } else if (['mp4', 'mov', 'avi'].includes(extension)) {
-        iconColor = '#dc2626';
-        iconName = 'VID';
         bgColor = '#fee2e2';
+        iconName = 'Video';
       }
       
       // Professional gradient background
       const bgGradient = ctx.createLinearGradient(0, 0, width, height);
       bgGradient.addColorStop(0, bgColor);
-      bgGradient.addColorStop(1, this.darkenColor(bgColor, 0.1));
+      bgGradient.addColorStop(1, this.darkenColor(bgColor, 0.15));
       ctx.fillStyle = bgGradient;
       ctx.fillRect(0, 0, width, height);
       
-      // Professional app-style icon with rounded corners and shadow
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
-      ctx.shadowBlur = 8;
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = 4;
-      
-      // Icon background
-      ctx.fillStyle = iconColor;
-      this.roundRect(ctx, 150, 100, 100, 100, 20);
-      ctx.fill();
-      
-      // Icon border
-      ctx.shadowColor = 'transparent';
-      ctx.strokeStyle = this.darkenColor(iconColor, 0.2);
-      ctx.lineWidth = 2;
-      this.roundRect(ctx, 150, 100, 100, 100, 20);
-      ctx.stroke();
-      
-      // Text in icon with professional typography
-      ctx.fillStyle = 'white';
-      ctx.font = 'bold 24px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText(iconName, 200, 165);
+      // Try to load and draw the real icon if available
+      if (iconPath) {
+        try {
+          const fs = await import('fs/promises');
+          const loadImage = canvasModule.loadImage;
+          
+          await fs.access(iconPath); // Check if file exists
+          const iconImage = await loadImage(iconPath);
+          
+          // Draw icon with shadow
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+          ctx.shadowBlur = 8;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 4;
+          
+          // Draw the icon (centered, 120x120)
+          ctx.drawImage(iconImage, 140, 80, 120, 120);
+          
+          // Reset shadow
+          ctx.shadowColor = 'transparent';
+        } catch (iconError) {
+          console.warn(`Could not load icon ${iconPath}, using fallback:`, iconError);
+          // Fallback to simple colored square with rounded corners
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
+          ctx.shadowBlur = 8;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 4;
+          
+          ctx.fillStyle = '#3b82f6';
+          this.roundRect(ctx, 150, 100, 100, 100, 20);
+          ctx.fill();
+          
+          ctx.shadowColor = 'transparent';
+          ctx.fillStyle = 'white';
+          ctx.font = 'bold 20px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText(iconName.substring(0, 3).toUpperCase(), 200, 165);
+        }
+      } else {
+        // Fallback for non-Adobe files
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 4;
+        
+        ctx.fillStyle = '#3b82f6';
+        this.roundRect(ctx, 150, 100, 100, 100, 20);
+        ctx.fill();
+        
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 20px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(iconName.substring(0, 3).toUpperCase(), 200, 165);
+      }
       
       // Labels
       ctx.fillStyle = '#92400e';
@@ -509,74 +537,94 @@ class BackgroundThumbnailService {
   }
 
   /**
-   * Generate project thumbnail
+   * Generate project thumbnail using real Adobe application icons
    */
   private async generateProjectThumbnail(asset: Asset, type: 'maya_project' | 'unreal_project' | 'afx_project'): Promise<Buffer> {
-    let bgColor, iconColor, textColor, displayName, iconText;
+    let bgColor, textColor, displayName, iconPath;
     
     switch(type) {
       case 'maya_project':
         bgColor = '#e0f2fe';
-        iconColor = '#0891b2';
         textColor = '#006064';
         displayName = 'Maya Project';
-        iconText = 'MAYA';
+        iconPath = './public/icons/maya.png';
         break;
       case 'unreal_project':
-        bgColor = '#f3e8ff';
-        iconColor = '#7c3aed';
-        textColor = '#581c87';
+        bgColor = '#1a1a1a';
+        textColor = '#ffffff';
         displayName = 'Unreal Project';
-        iconText = 'UE';
+        iconPath = './public/icons/unreal-engine.png';
         break;
       case 'afx_project':
-        bgColor = '#fee2e2';
-        iconColor = '#dc2626';
-        textColor = '#991b1b';
+        bgColor = '#001122';
+        textColor = '#ffffff';
         displayName = 'After Effects';
-        iconText = 'AE';
+        iconPath = './public/icons/adobe-after-effects.png';
         break;
       default:
         bgColor = '#dbeafe';
-        iconColor = '#2563eb';
         textColor = '#1e40af';
         displayName = 'Project';
-        iconText = 'PRJ';
+        iconPath = null;
     }
     
     try {
       const canvasModule = await import('canvas');
       const createCanvas = canvasModule.createCanvas;
+      const loadImage = canvasModule.loadImage;
       
       const width = 400;
       const height = 300;
       const canvas = createCanvas(width, height);
       const ctx = canvas.getContext('2d');
       
-      // Background
-      ctx.fillStyle = bgColor;
+      // Professional gradient background
+      const bgGradient = ctx.createLinearGradient(0, 0, width, height);
+      bgGradient.addColorStop(0, bgColor);
+      bgGradient.addColorStop(1, this.darkenColor(bgColor, 0.15));
+      ctx.fillStyle = bgGradient;
       ctx.fillRect(0, 0, width, height);
       
-      // Icon
-      ctx.fillStyle = iconColor;
-      ctx.fillRect(150, 100, 100, 100);
-      ctx.strokeStyle = textColor;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(150, 100, 100, 100);
+      // Try to load and draw the real icon
+      if (iconPath) {
+        try {
+          const fs = await import('fs/promises');
+          await fs.access(iconPath); // Check if file exists
+          
+          const iconImage = await loadImage(iconPath);
+          
+          // Draw icon with shadow
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+          ctx.shadowBlur = 8;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 4;
+          
+          // Draw the icon (centered, 120x120)
+          ctx.drawImage(iconImage, 140, 80, 120, 120);
+          
+          // Reset shadow
+          ctx.shadowColor = 'transparent';
+        } catch (iconError) {
+          console.warn(`Could not load icon ${iconPath}, using fallback:`, iconError);
+          // Fallback to simple colored square
+          ctx.fillStyle = '#3b82f6';
+          ctx.fillRect(150, 100, 100, 100);
+          ctx.fillStyle = 'white';
+          ctx.font = 'bold 18px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText('APP', 200, 160);
+        }
+      }
       
-      // Icon text
-      ctx.fillStyle = 'white';
-      ctx.font = 'bold 18px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText(iconText, 200, 160);
-      
-      // Labels
+      // Labels with better styling
       ctx.fillStyle = textColor;
       ctx.font = 'bold 16px Arial';
-      ctx.fillText(asset.name.length > 25 ? asset.name.substring(0, 22) + '...' : asset.name, 200, 250);
+      ctx.textAlign = 'center';
+      ctx.fillText(asset.name.length > 25 ? asset.name.substring(0, 22) + '...' : asset.name, 200, 240);
       
       ctx.font = '12px Arial';
-      ctx.fillText(displayName, 200, 270);
+      ctx.fillStyle = this.lightenColor(textColor, 0.3);
+      ctx.fillText(displayName, 200, 260);
       
       return canvas.toBuffer('image/png');
     } catch (error) {
@@ -584,10 +632,10 @@ class BackgroundThumbnailService {
       const svgContent = `
         <svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
           <rect width="400" height="300" fill="${bgColor}"/>
-          <rect x="150" y="100" width="100" height="100" fill="${iconColor}" stroke="${textColor}" stroke-width="2"/>
-          <text x="200" y="160" text-anchor="middle" fill="white" font-size="18" font-weight="bold">${iconText}</text>
-          <text x="200" y="250" text-anchor="middle" fill="${textColor}" font-size="16" font-weight="bold">${asset.name}</text>
-          <text x="200" y="270" text-anchor="middle" fill="${textColor}" font-size="12">${displayName}</text>
+          <rect x="150" y="100" width="100" height="100" fill="#3b82f6" stroke="${textColor}" stroke-width="2"/>
+          <text x="200" y="160" text-anchor="middle" fill="white" font-size="18" font-weight="bold">APP</text>
+          <text x="200" y="240" text-anchor="middle" fill="${textColor}" font-size="16" font-weight="bold">${asset.name}</text>
+          <text x="200" y="260" text-anchor="middle" fill="${textColor}" font-size="12">${displayName}</text>
         </svg>
       `;
       return Buffer.from(svgContent, 'utf8');
@@ -680,6 +728,53 @@ class BackgroundThumbnailService {
   stop() {
     console.log('🛑 Background thumbnail service stopped');
     this.processing = false;
+  }
+
+  /**
+   * Utility method to darken a color
+   */
+  private darkenColor(color: string, amount: number): string {
+    if (color.startsWith('#')) {
+      const hex = color.slice(1);
+      const num = parseInt(hex, 16);
+      const r = Math.max(0, Math.floor((num >> 16) * (1 - amount)));
+      const g = Math.max(0, Math.floor(((num >> 8) & 0x00FF) * (1 - amount)));
+      const b = Math.max(0, Math.floor((num & 0x0000FF) * (1 - amount)));
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+    return color;
+  }
+
+  /**
+   * Utility method to lighten a color
+   */
+  private lightenColor(color: string, amount: number): string {
+    if (color.startsWith('#')) {
+      const hex = color.slice(1);
+      const num = parseInt(hex, 16);
+      const r = Math.min(255, Math.floor((num >> 16) + ((255 - (num >> 16)) * amount)));
+      const g = Math.min(255, Math.floor(((num >> 8) & 0x00FF) + ((255 - ((num >> 8) & 0x00FF)) * amount)));
+      const b = Math.min(255, Math.floor((num & 0x0000FF) + ((255 - (num & 0x0000FF)) * amount)));
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+    return color;
+  }
+
+  /**
+   * Utility method to draw rounded rectangles
+   */
+  private roundRect(ctx: any, x: number, y: number, width: number, height: number, radius: number) {
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + width - radius, y);
+    ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+    ctx.lineTo(x + width, y + height - radius);
+    ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    ctx.lineTo(x + radius, y + height);
+    ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
   }
 }
 
