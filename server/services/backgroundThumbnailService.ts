@@ -704,7 +704,7 @@ class BackgroundThumbnailService {
           });
           
           // Get a service account or system token for background operations
-          const { GoogleDriveService } = await import('./googleDriveService');
+          const { GoogleDriveService } = await import('./googleDrive');
           
           // Use the access token provided during upload
           if (this.accessToken) {
