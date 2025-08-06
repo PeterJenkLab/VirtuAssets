@@ -318,7 +318,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(req.user);
   });
 
-  // Client routes
+  // Basic clients route for sidebar
   app.get("/api/clients", requireAuth, async (req: any, res) => {
     try {
       const clients = await CacheService.getCachedClients();
@@ -326,67 +326,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching clients:", error);
       res.status(500).json({ error: "Failed to fetch clients" });
-    }
-  });
-
-  app.get("/api/clients/:id", requireAuth, async (req: any, res) => {
-    try {
-      const clientId = parseInt(req.params.id);
-      const client = await storage.getClient(clientId);
-      if (!client) {
-        return res.status(404).json({ error: "Client not found" });
-      }
-      res.json(client);
-    } catch (error) {
-      console.error("Error fetching client:", error);
-      res.status(500).json({ error: "Failed to fetch client" });
-    }
-  });
-
-  app.post("/api/clients", requireAuth, async (req: any, res) => {
-    try {
-      const clientData = { ...req.body };
-      const client = await storage.createClient(clientData);
-      res.json(client);
-    } catch (error) {
-      console.error("Error creating client:", error);
-      res.status(500).json({ error: "Failed to create client" });
-    }
-  });
-
-  app.put("/api/clients/:id", requireAuth, async (req: any, res) => {
-    try {
-      const clientId = parseInt(req.params.id);
-      const client = await storage.updateClient(clientId, req.body);
-      if (!client) {
-        return res.status(404).json({ error: "Client not found" });
-      }
-      res.json(client);
-    } catch (error) {
-      console.error("Error updating client:", error);
-      res.status(500).json({ error: "Failed to update client" });
-    }
-  });
-
-  app.delete("/api/clients/:id", requireAuth, async (req: any, res) => {
-    try {
-      const clientId = parseInt(req.params.id);
-      await storage.deleteClient(clientId);
-      res.json({ success: true });
-    } catch (error) {
-      console.error("Error deleting client:", error);
-      res.status(500).json({ error: "Failed to delete client" });
-    }
-  });
-
-  // Delete all clients (admin function)
-  app.delete("/api/clients", requireAuth, async (req: any, res) => {
-    try {
-      await storage.deleteAllClients();
-      res.json({ success: true, message: "All clients deleted" });
-    } catch (error) {
-      console.error("Error deleting all clients:", error);
-      res.status(500).json({ error: "Failed to delete all clients" });
     }
   });
 
@@ -1315,18 +1254,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/clients/:id/sync", requireAuth, async (req: any, res) => {
-    try {
-      const clientId = parseInt(req.params.id);
-      const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
-      const clientService = new ClientService(storage, driveService);
-      await clientService.syncClientWithDrive(clientId);
-      res.json({ success: true, message: "Client synced with Google Drive" });
-    } catch (error) {
-      console.error("Failed to sync client:", error);
-      res.status(500).json({ error: "Failed to sync client" });
-    }
-  });
+
 
   app.get("/api/clients/:id/stats", requireAuth, async (req: any, res) => {
     try {
