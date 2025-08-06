@@ -2102,22 +2102,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         clientId: finalClientId
       });
       
-      // Generate thumbnail using original working system
+      // Generate thumbnail based on asset type
       try {
-        console.log(`🎯 Starting thumbnail generation for asset ${asset.id} with folder ID: ${googleFile.modelFolderId}`);
-        const { SimplePngThumbnailGenerator } = await import('./services/simplePngThumbnailGenerator');
-        const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
-          asset.id, 
-          asset.filename,
-          req.session.accessToken,
-          assetTypeInfo.assetType,
-          req.file.mimetype,
-          googleFile.modelFolderId // Pass the asset folder ID from Google Drive
-        );
-        
-        // Update asset with thumbnail URL
-        await storage.updateAsset(asset.id, { thumbnailUrl });
-        console.log(`📸 Generated thumbnail for asset ${asset.id}: ${thumbnailUrl}`);
+        if (assetTypeInfo.assetType === '3d_asset') {
+          // Skip thumbnail generation for 3D assets - real thumbnail will be captured when viewed
+          console.log(`⏭️ Skipping thumbnail generation for 3D asset ${asset.id} - will be captured when viewed`);
+        } else {
+          // Generate thumbnail for non-3D assets
+          console.log(`🎯 Starting thumbnail generation for asset ${asset.id} with folder ID: ${googleFile.modelFolderId}`);
+          const { SimplePngThumbnailGenerator } = await import('./services/simplePngThumbnailGenerator');
+          const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
+            asset.id, 
+            asset.filename,
+            req.session.accessToken,
+            assetTypeInfo.assetType,
+            req.file.mimetype,
+            googleFile.modelFolderId // Pass the asset folder ID from Google Drive
+          );
+          
+          // Update asset with thumbnail URL
+          await storage.updateAsset(asset.id, { thumbnailUrl });
+          console.log(`📸 Generated thumbnail for asset ${asset.id}: ${thumbnailUrl}`);
+        }
       } catch (error) {
         console.error('Failed to generate thumbnail:', error);
       }
