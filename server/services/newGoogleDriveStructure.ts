@@ -397,12 +397,37 @@ export class NewGoogleDriveStructureService {
    */
   async uploadThumbnailToAssetFolder(assetFolderId: string, thumbnailBuffer: Buffer, filename: string): Promise<{ id: string; name: string; webViewLink: string } | null> {
     try {
+      // First, find or create the Thumbnail subfolder within the asset folder
+      const thumbnailFolders = await this.drive.files.list({
+        q: `'${assetFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and name='Thumbnail'`,
+        fields: 'files(id, name)'
+      });
+      
+      let thumbnailFolderId;
+      if (thumbnailFolders.data.files && thumbnailFolders.data.files.length > 0) {
+        thumbnailFolderId = thumbnailFolders.data.files[0].id!;
+        console.log(`📁 Using existing Thumbnail folder: ${thumbnailFolderId}`);
+      } else {
+        // Create Thumbnail subfolder
+        const thumbnailFolderResponse = await this.drive.files.create({
+          resource: {
+            name: 'Thumbnail',
+            mimeType: 'application/vnd.google-apps.folder',
+            parents: [assetFolderId]
+          },
+          fields: 'id'
+        });
+        thumbnailFolderId = thumbnailFolderResponse.data.id!;
+        console.log(`📁 Created new Thumbnail folder: ${thumbnailFolderId}`);
+      }
+      
+      // Upload thumbnail to the Thumbnail subfolder
       const stream = require('stream').Readable.from(thumbnailBuffer);
       
       const response = await this.drive.files.create({
         resource: {
-          name: filename,
-          parents: [assetFolderId]
+          name: 'thumbnail.png', // Standard thumbnail name
+          parents: [thumbnailFolderId]
         },
         media: {
           mimeType: 'image/png',
@@ -410,6 +435,8 @@ export class NewGoogleDriveStructureService {
         },
         fields: 'id, name, webViewLink'
       });
+
+      console.log(`📤 Uploaded 3D thumbnail to Thumbnail folder: ${response.data.id}`);
 
       return {
         id: response.data.id!,
