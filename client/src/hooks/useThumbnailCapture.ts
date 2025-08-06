@@ -31,15 +31,38 @@ export function useThumbnailCapture() {
   const captureFromCanvas = useCallback((modelId: number, canvas: HTMLCanvasElement) => {
     if (!canvas || !modelId) return;
     
-    // Keep it simple - use the canvas as-is
+    // Create properly proportioned thumbnail
     const thumbnailCanvas = document.createElement('canvas');
-    thumbnailCanvas.width = 300;
-    thumbnailCanvas.height = 300;
+    const targetSize = 400;
+    thumbnailCanvas.width = targetSize;
+    thumbnailCanvas.height = targetSize;
     const ctx = thumbnailCanvas.getContext('2d');
     
     if (ctx) {
-      // Draw the original canvas onto smaller thumbnail canvas
-      ctx.drawImage(canvas, 0, 0, 300, 300);
+      // Fill background with professional color
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, targetSize, targetSize);
+      
+      // Calculate scaling to fit while maintaining aspect ratio
+      const sourceAspect = canvas.width / canvas.height;
+      let drawWidth, drawHeight, drawX, drawY;
+      
+      if (sourceAspect > 1) {
+        // Wider than tall - fit to width
+        drawWidth = targetSize * 0.8; // Leave some padding
+        drawHeight = drawWidth / sourceAspect;
+      } else {
+        // Taller than wide - fit to height  
+        drawHeight = targetSize * 0.8; // Leave some padding
+        drawWidth = drawHeight * sourceAspect;
+      }
+      
+      // Center the image
+      drawX = (targetSize - drawWidth) / 2;
+      drawY = (targetSize - drawHeight) / 2;
+      
+      // Draw the properly scaled image
+      ctx.drawImage(canvas, drawX, drawY, drawWidth, drawHeight);
       
       // Add a small delay to ensure rendering is complete
       setTimeout(() => {
