@@ -605,44 +605,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Custom thumbnail upload endpoints
-  app.post("/api/models/:id/thumbnail", requireAuth, upload.single('thumbnail'), async (req: any, res) => {
+  // Client-captured 3D thumbnail endpoint (receives base64 data)
+  app.post("/api/models/:id/thumbnail", requireAuth, async (req: any, res) => {
     try {
       const modelId = parseInt(req.params.id);
-      const thumbnailFile = req.file;
+      const { thumbnailData } = req.body;
       
-      if (!thumbnailFile) {
-        return res.status(400).json({ error: "No thumbnail file provided" });
+      if (!thumbnailData || !thumbnailData.startsWith('data:image/png;base64,')) {
+        return res.status(400).json({ error: "Invalid thumbnail data provided" });
       }
 
-      const googleDrive = new GoogleDriveService(req.session.accessToken);
+      // Convert base64 to buffer
+      const base64Data = thumbnailData.replace(/^data:image\/png;base64,/, '');
+      const thumbnailBuffer = Buffer.from(base64Data, 'base64');
       
-      // Resize thumbnail image if needed
-      const resizedBuffer = await resizeLogoImage(thumbnailFile.buffer);
-      
-      // Upload thumbnail to Google Drive
-      const thumbnailFileUpload = await googleDrive.uploadFile({
-        filename: `custom_thumbnail_model_${modelId}_${Date.now()}_${thumbnailFile.originalname}`,
-        buffer: resizedBuffer,
-        mimeType: 'image/png',
-        parentId: '1fS5j-kA_IZWrJhfKrYghSuBcHU8S7DC2'
-      });
+      // Get the asset to find its folder
+      const asset = await storage.getAsset(modelId);
+      if (!asset) {
+        return res.status(404).json({ error: "Asset not found" });
+      }
 
-      const thumbnailUrl = `https://drive.google.com/uc?id=${thumbnailFileUpload.id}`;
+      console.log(`📸 Received client-captured thumbnail for asset ${modelId} (${thumbnailBuffer.length} bytes)`);
+
+      // Upload to Google Drive using the new service
+      let googleThumbnailUrl = null;
+      try {
+        if (asset.modelFolderId) {
+          const { NewGoogleDriveStructureService } = await import('../services/newGoogleDriveStructure');
+          const driveService = new NewGoogleDriveStructureService();
+          
+          // Upload thumbnail to the asset's Google Drive folder
+          const thumbnailFile = await driveService.uploadThumbnailToAssetFolder(
+            asset.modelFolderId,
+            thumbnailBuffer,
+            `${asset.name}_3d_thumbnail.png`
+          );
+          
+          if (thumbnailFile && thumbnailFile.id) {
+            // Make the thumbnail publicly accessible
+            await driveService.makeFilePublic(thumbnailFile.id);
+            googleThumbnailUrl = `https://drive.google.com/uc?export=download&id=${thumbnailFile.id}`;
+            console.log(`📤 Uploaded 3D thumbnail to Google Drive: ${thumbnailFile.id}`);
+          }
+        }
+      } catch (driveError) {
+        console.warn('Could not upload thumbnail to Google Drive:', driveError);
+      }
+
+      // Save locally as fallback
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      const thumbnailDir = path.join(process.cwd(), 'public', 'thumbnails');
+      await fs.mkdir(thumbnailDir, { recursive: true });
+      const localPath = path.join(thumbnailDir, `${modelId}.png`);
+      await fs.writeFile(localPath, thumbnailBuffer);
+
+      const finalThumbnailUrl = googleThumbnailUrl || `/thumbnails/${modelId}.png`;
       
-      // Update model with custom thumbnail
-      await storage.updateModel(modelId, { 
-        customThumbnailUrl: thumbnailUrl,
-        thumbnailUrl: thumbnailUrl
+      // Update asset with real 3D thumbnail
+      await storage.updateAsset(modelId, { 
+        thumbnailUrl: finalThumbnailUrl
       });
       
       // Invalidate cache
-      CacheService.invalidateModels();
+      CacheService.invalidateAssets();
       
-      res.json({ success: true, thumbnailUrl });
+      console.log(`✅ Saved real 3D thumbnail for asset ${modelId}: ${finalThumbnailUrl}`);
+      res.json({ success: true, thumbnailUrl: finalThumbnailUrl });
+      
     } catch (error) {
-      console.error("Failed to upload custom thumbnail for model:", error);
-      res.status(500).json({ error: "Failed to upload custom thumbnail" });
+      console.error("Failed to save client-captured thumbnail:", error);
+      res.status(500).json({ error: "Failed to save thumbnail" });
     }
   });
 

@@ -128,7 +128,9 @@ class BackgroundThumbnailService {
     try {
       switch (job.assetType) {
         case '3d_asset':
-          thumbnailBuffer = await this.generate3DThumbnail(asset);
+          // Skip server-side generation for 3D assets - client will capture real thumbnails
+          console.log(`3d_asset ${asset.name} - skipping server generation, client will capture real thumbnail`);
+          return;
           break;
         case 'design_asset':
           // For images, use the actual image file as thumbnail
@@ -161,140 +163,21 @@ class BackgroundThumbnailService {
   }
 
   /**
-   * Generate 3D asset thumbnail using real Three.js rendering
+   * Generate 3D asset thumbnail - placeholder until client captures real thumbnail
    */
   private async generate3DThumbnail(asset: Asset): Promise<Buffer> {
-    try {
-      // Use the real Three.js thumbnail generator for FBX models
-      const { ThumbnailGenerator } = await import('./thumbnailGenerator');
-      const thumbnailGenerator = new ThumbnailGenerator();
-      
-      // Download the model file temporarily for processing
-      const tempFilePath = await this.downloadModelFile(asset);
-      const tempThumbnailPath = `${tempFilePath}.png`;
-      
-      try {
-        // Generate real 3D thumbnail using Three.js
-        await thumbnailGenerator.generateThumbnail(tempFilePath, tempThumbnailPath);
-        
-        // Read the generated thumbnail
-        const fs = await import('fs/promises');
-        const thumbnailBuffer = await fs.readFile(tempThumbnailPath);
-        
-        // Clean up temp files
-        await fs.unlink(tempFilePath).catch(() => {});
-        await fs.unlink(tempThumbnailPath).catch(() => {});
-        
-        console.log(`📸 Generated real 3D thumbnail for ${asset.name} (${thumbnailBuffer.length} bytes)`);
-        return thumbnailBuffer;
-        
-      } catch (renderError) {
-        console.warn('Failed to render with Three.js, using fallback:', renderError);
-        // Clean up temp files on error
-        const fs = await import('fs/promises');
-        await fs.unlink(tempFilePath).catch(() => {});
-        await fs.unlink(tempThumbnailPath).catch(() => {});
-        
-        // Fall back to placeholder if 3D rendering fails
-        return this.generateFallback3DThumbnail(asset);
-      }
-    } catch (error) {
-      console.warn('Failed to generate 3D thumbnail, using fallback:', error);
-      return this.generateFallback3DThumbnail(asset);
-    }
-  }
-
-  /**
-   * Download model file from Google Drive for processing
-   */
-  private async downloadModelFile(asset: Asset): Promise<string> {
-    if (!asset.googleFileId) {
-      throw new Error('No Google file ID available for asset');
-    }
+    // For 3D assets, we don't generate server-side thumbnails
+    // The client-side Three.js viewer will capture the real thumbnail when viewed
+    console.log(`📸 3D asset ${asset.name} - thumbnail will be captured when viewed`);
     
-    const { NewGoogleDriveStructureService } = await import('./newGoogleDriveStructure');
-    const driveService = new NewGoogleDriveStructureService();
+    // Set a flag to indicate this needs client-side capture
+    await storage.updateAsset(asset.id, {
+      thumbnailUrl: null, // Will be set when client captures thumbnail
+      customThumbnailUrl: null
+    });
     
-    const fs = await import('fs/promises');
-    const path = await import('path');
-    const os = await import('os');
-    
-    // Create temp file path
-    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'model-'));
-    const tempFilePath = path.join(tempDir, asset.filename);
-    
-    // Download file from Google Drive
-    const response = await driveService.downloadFile(asset.googleFileId);
-    await fs.writeFile(tempFilePath, response);
-    
-    return tempFilePath;
-  }
-
-  /**
-   * Generate fallback 3D thumbnail when real rendering fails
-   */
-  private async generateFallback3DThumbnail(asset: Asset): Promise<Buffer> {
-    try {
-      // Professional fallback using Canvas
-      const canvasModule = await import('canvas');
-      const createCanvas = canvasModule.createCanvas;
-      
-      const width = 400;
-      const height = 300;
-      const canvas = createCanvas(width, height);
-      const ctx = canvas.getContext('2d');
-      
-      // Professional 3D studio background
-      const bgGradient = ctx.createRadialGradient(200, 150, 0, 200, 150, 200);
-      bgGradient.addColorStop(0, '#f8fafc');
-      bgGradient.addColorStop(0.7, '#e2e8f0');
-      bgGradient.addColorStop(1, '#cbd5e1');
-      
-      ctx.fillStyle = bgGradient;
-      ctx.fillRect(0, 0, width, height);
-      
-      // Draw 3D model representation based on filename
-      const modelType = this.detect3DModelType(asset.filename);
-      this.draw3DModel(ctx, modelType, width, height);
-      
-      // Add professional labels
-      ctx.fillStyle = '#1e293b';
-      ctx.font = 'bold 16px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText(asset.name.length > 25 ? asset.name.substring(0, 22) + '...' : asset.name, 200, 250);
-      
-      ctx.font = '12px Arial';
-      ctx.fillStyle = '#64748b';
-      ctx.fillText('3D Asset Preview', 200, 270);
-      
-      return canvas.toBuffer('image/png');
-    } catch (error) {
-      console.warn('Canvas fallback failed, using SVG:', error);
-      // Enhanced SVG fallback
-      const svgContent = `
-        <svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#f8fafc"/>
-              <stop offset="100%" stop-color="#e2e8f0"/>
-            </linearGradient>
-            <linearGradient id="cube" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#3b82f6"/>
-              <stop offset="100%" stop-color="#1e40af"/>
-            </linearGradient>
-          </defs>
-          <rect width="400" height="300" fill="url(#bg)"/>
-          <g transform="translate(200,130)">
-            <rect x="-40" y="-30" width="80" height="60" fill="url(#cube)" stroke="#1e293b" stroke-width="2"/>
-            <polygon points="-40,-30 -20,-50 60,-50 40,-30" fill="#60a5fa" stroke="#1e293b" stroke-width="1"/>
-            <polygon points="40,-30 60,-50 60,10 40,30" fill="#2563eb" stroke="#1e293b" stroke-width="1"/>
-          </g>
-          <text x="200" y="250" text-anchor="middle" fill="#1e293b" font-size="16" font-weight="bold">${asset.name}</text>
-          <text x="200" y="270" text-anchor="middle" fill="#64748b" font-size="12">3D Asset Preview</text>
-        </svg>
-      `;
-      return Buffer.from(svgContent, 'utf8');
-    }
+    // Don't generate a placeholder - let the client handle it
+    throw new Error('3D thumbnails are captured client-side when viewed');
   }
   
   /**
