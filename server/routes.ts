@@ -581,6 +581,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.redirect(asset.thumbnailUrl);
       }
       
+      // If it's a Google Drive URL, redirect to it
+      if (asset.thumbnailUrl.startsWith('https://drive.google.com/')) {
+        return res.redirect(asset.thumbnailUrl);
+      }
+      
       return res.status(400).json({ error: "Invalid thumbnail URL" });
       
     } catch (error) {
