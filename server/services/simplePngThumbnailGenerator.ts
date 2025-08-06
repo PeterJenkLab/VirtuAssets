@@ -43,11 +43,17 @@ export class SimplePngThumbnailGenerator {
         await this.createCanvasThumbnail(fullThumbnailPath, filename, modelId, assetType);
         
         // Upload thumbnail to Google Drive if access token provided
-        if (accessToken) {
+        if (accessToken && assetFolderId) {
+          console.log(`🔄 Uploading thumbnail to Google Drive for asset folder: ${assetFolderId}`);
           const googleDriveUrl = await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken, assetFolderId);
           if (googleDriveUrl) {
+            console.log(`✅ Thumbnail uploaded successfully: ${googleDriveUrl}`);
             return googleDriveUrl; // Return Google Drive URL instead of local path
+          } else {
+            console.warn(`❌ Google Drive upload failed, using local thumbnail`);
           }
+        } else {
+          console.warn(`⚠️ Missing requirements for Google Drive upload: accessToken=${!!accessToken}, assetFolderId=${assetFolderId}`);
         }
         
         return thumbnailPath;
@@ -57,11 +63,17 @@ export class SimplePngThumbnailGenerator {
         await this.createEnhancedSVGThumbnail(fullThumbnailPath, filename, modelId, assetType);
         
         // Upload thumbnail to Google Drive if access token provided
-        if (accessToken) {
+        if (accessToken && assetFolderId) {
+          console.log(`🔄 Uploading SVG thumbnail to Google Drive for asset folder: ${assetFolderId}`);
           const googleDriveUrl = await this.uploadThumbnailToDrive(fullThumbnailPath, filename, accessToken, assetFolderId);
           if (googleDriveUrl) {
+            console.log(`✅ SVG thumbnail uploaded successfully: ${googleDriveUrl}`);
             return googleDriveUrl; // Return Google Drive URL instead of local path
+          } else {
+            console.warn(`❌ Google Drive SVG upload failed, using local thumbnail`);
           }
+        } else {
+          console.warn(`⚠️ Missing requirements for SVG Google Drive upload: accessToken=${!!accessToken}, assetFolderId=${assetFolderId}`);
         }
         
         return thumbnailPath;
