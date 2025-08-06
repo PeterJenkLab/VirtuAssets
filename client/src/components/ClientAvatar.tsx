@@ -25,6 +25,7 @@ export function ClientAvatar({
   variant = 'square'
 }: ClientAvatarProps) {
   console.log(`ClientAvatar rendering for: name="${name}", logoUrl="${logoUrl}", clientId=${clientId}, color="${color}"`);
+  console.log(`Full logoUrl details:`, { logoUrl, type: typeof logoUrl, length: logoUrl?.length });
   
   // Get initials from name (first letter of each word, max 2 letters)
   const getInitials = (name: string) => {
@@ -49,8 +50,15 @@ export function ClientAvatar({
   console.log(`ClientAvatar: Will render initials "${initials}" with color ${backgroundColor}`);
 
   if (logoUrl && logoUrl.trim()) {
-    // Try the direct Google Drive URL first since proxy might have auth issues
-    const imageSrc = logoUrl;
+    // Convert Google Drive download URLs to thumbnail format for better browser compatibility
+    let imageSrc = logoUrl;
+    if (logoUrl.includes('drive.google.com') && logoUrl.includes('id=')) {
+      const fileIdMatch = logoUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (fileIdMatch) {
+        imageSrc = `https://drive.google.com/thumbnail?id=${fileIdMatch[1]}&sz=w200-h200`;
+        console.log(`ClientAvatar: Converted to thumbnail URL for ${name}: ${imageSrc}`);
+      }
+    }
     console.log(`ClientAvatar: Attempting to load logo for ${name}: ${imageSrc}`);
     
     return (
@@ -66,9 +74,11 @@ export function ClientAvatar({
           alt={`${name} logo`}
           className={`absolute inset-0 w-full h-full rounded-lg ${variant === 'header' ? 'object-contain p-1' : 'object-contain p-1'}`}
           onError={(e) => {
-            console.error(`Failed to load logo for ${name}:`, imageSrc);
-            // Simply remove the image on error, showing initials underneath
-            (e.target as HTMLImageElement).remove();
+            console.error(`❌ Failed to load logo for ${name}:`, imageSrc);
+            console.error(`❌ Original logoUrl from database:`, logoUrl);
+            console.error(`❌ Image error event:`, e);
+            // Don't remove the image, just log the error so we can see what's wrong
+            // (e.target as HTMLImageElement).remove();
           }}
           onLoad={() => {
             console.log(`Successfully loaded logo for ${name}:`, imageSrc);
