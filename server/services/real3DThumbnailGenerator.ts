@@ -7,15 +7,7 @@ import { GoogleDriveService } from './googleDrive';
 // Server-side Canvas setup
 import { createCanvas } from 'canvas';
 
-// Try to import gl package, fall back if not available
-let gl: any = null;
-try {
-  gl = require('gl');
-  console.log('✅ WebGL (gl) package loaded successfully');
-} catch (error) {
-  console.warn('⚠️ WebGL (gl) package not available, will use canvas fallback');
-  gl = null;
-}
+// We'll use node-canvas directly with Three.js for server-side rendering
 
 export class Real3DThumbnailGenerator {
   /**
@@ -39,36 +31,13 @@ export class Real3DThumbnailGenerator {
       const canvas = createCanvas(width, height);
       console.log(`✅ Canvas created: ${width}x${height}`);
       
-      let context: any = null;
-      let useWebGL = false;
+      // Use Three.js with node-canvas directly (no WebGL context needed)
+      console.log(`✅ Canvas created for Three.js rendering: ${width}x${height}`);
       
-      // Try to create WebGL context if gl package is available
-      if (gl) {
-        try {
-          context = gl(width, height, { preserveDrawingBuffer: true });
-          if (context) {
-            useWebGL = true;
-            console.log(`✅ WebGL context created successfully`);
-          } else {
-            console.warn('⚠️ WebGL context creation returned null, using canvas fallback');
-          }
-        } catch (glError) {
-          console.warn('⚠️ WebGL context creation failed:', glError.message);
-          console.log('📋 Falling back to canvas-based rendering...');
-        }
-      }
-      
-      // If WebGL failed, we'll use a simpler canvas-based approach
-      if (!useWebGL) {
-        console.log('🎨 Using canvas-based fallback for thumbnail generation');
-        return await this.generateCanvasThumbnail(modelId, filename, width, height);
-      }
-      
-      // Create Three.js renderer with headless canvas
+      // Create Three.js renderer with node-canvas
       console.log(`🎨 [STEP 3] Creating Three.js renderer...`);
       const renderer = new THREE.WebGLRenderer({ 
         canvas: canvas,
-        context: useWebGL ? context : undefined,
         antialias: true,
         alpha: true
       });
