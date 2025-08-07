@@ -2034,10 +2034,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const thumbnailUrl = await Real3DThumbnailGenerator.generateReal3DScreenshot(
             asset.id, 
             asset.filename,
+            asset.googleFileId,
             req.session.accessToken,
-            assetTypeInfo.assetType,
-            req.file.mimetype,
-            googleFile.modelFolderId
+            asset.googleFolderId || undefined
           );
           
           await storage.updateAsset(asset.id, { thumbnailUrl });

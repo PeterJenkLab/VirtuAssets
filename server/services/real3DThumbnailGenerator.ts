@@ -6,7 +6,16 @@ import { GoogleDriveService } from './googleDrive';
 
 // Server-side Canvas setup
 import { createCanvas } from 'canvas';
-import gl from 'gl';
+
+// Try to import gl package, fall back if not available
+let gl: any = null;
+try {
+  gl = require('gl');
+  console.log('✅ WebGL (gl) package loaded successfully');
+} catch (error) {
+  console.warn('⚠️ WebGL (gl) package not available, will use canvas fallback');
+  gl = null;
+}
 
 export class Real3DThumbnailGenerator {
   /**
@@ -30,17 +39,36 @@ export class Real3DThumbnailGenerator {
       const canvas = createCanvas(width, height);
       console.log(`✅ Canvas created: ${width}x${height}`);
       
-      const context = gl(width, height, { preserveDrawingBuffer: true });
-      if (!context) {
-        throw new Error('Failed to create WebGL context');
+      let context: any = null;
+      let useWebGL = false;
+      
+      // Try to create WebGL context if gl package is available
+      if (gl) {
+        try {
+          context = gl(width, height, { preserveDrawingBuffer: true });
+          if (context) {
+            useWebGL = true;
+            console.log(`✅ WebGL context created successfully`);
+          } else {
+            console.warn('⚠️ WebGL context creation returned null, using canvas fallback');
+          }
+        } catch (glError) {
+          console.warn('⚠️ WebGL context creation failed:', glError.message);
+          console.log('📋 Falling back to canvas-based rendering...');
+        }
       }
-      console.log(`✅ WebGL context created successfully`);
+      
+      // If WebGL failed, we'll use a simpler canvas-based approach
+      if (!useWebGL) {
+        console.log('🎨 Using canvas-based fallback for thumbnail generation');
+        return await this.generateCanvasThumbnail(modelId, filename, width, height);
+      }
       
       // Create Three.js renderer with headless canvas
       console.log(`🎨 [STEP 3] Creating Three.js renderer...`);
       const renderer = new THREE.WebGLRenderer({ 
         canvas: canvas,
-        context: context,
+        context: useWebGL ? context : undefined,
         antialias: true,
         alpha: true
       });
@@ -306,6 +334,88 @@ export class Real3DThumbnailGenerator {
       console.error(`💥 [DRIVE UPLOAD ERROR] Failed to upload thumbnail to Google Drive:`, error);
       console.error(`🔍 Error details:`, error instanceof Error ? error.stack : 'No stack available');
       return null;
+    }
+  }
+
+  /**
+   * Fallback method to generate a simple canvas-based thumbnail
+   */
+  private static async generateCanvasThumbnail(
+    modelId: number,
+    filename: string,
+    width: number,
+    height: number
+  ): Promise<string> {
+    console.log(`🎨 [CANVAS FALLBACK] Generating simple canvas thumbnail...`);
+    
+    try {
+      const canvas = createCanvas(width, height);
+      const ctx = canvas.getContext('2d');
+      
+      // Create a professional-looking 3D asset placeholder
+      const centerX = width / 2;
+      const centerY = height / 2;
+      
+      // Background gradient
+      const gradient = ctx.createLinearGradient(0, 0, width, height);
+      gradient.addColorStop(0, '#f8fafc');
+      gradient.addColorStop(1, '#e2e8f0');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, width, height);
+      
+      // Draw 3D cube representation
+      const size = Math.min(width, height) * 0.4;
+      const cubeX = centerX - size / 2;
+      const cubeY = centerY - size / 2;
+      
+      // Cube faces with lighting effect
+      ctx.fillStyle = '#64748b';  // Front face
+      ctx.fillRect(cubeX, cubeY, size, size);
+      
+      ctx.fillStyle = '#475569';  // Right face (darker)
+      ctx.beginPath();
+      ctx.moveTo(cubeX + size, cubeY);
+      ctx.lineTo(cubeX + size + size * 0.3, cubeY - size * 0.3);
+      ctx.lineTo(cubeX + size + size * 0.3, cubeY + size - size * 0.3);
+      ctx.lineTo(cubeX + size, cubeY + size);
+      ctx.fill();
+      
+      ctx.fillStyle = '#94a3b8';  // Top face (lighter)
+      ctx.beginPath();
+      ctx.moveTo(cubeX, cubeY);
+      ctx.lineTo(cubeX + size * 0.3, cubeY - size * 0.3);
+      ctx.lineTo(cubeX + size + size * 0.3, cubeY - size * 0.3);
+      ctx.lineTo(cubeX + size, cubeY);
+      ctx.fill();
+      
+      // Add filename text
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      const displayName = filename.length > 20 ? filename.substring(0, 17) + '...' : filename;
+      ctx.fillText(displayName, centerX, centerY + size/2 + 30);
+      
+      // Add 3D model indicator
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = '#64748b';
+      ctx.fillText('3D Asset', centerX, centerY + size/2 + 50);
+      
+      // Save thumbnail
+      const thumbnailPath = `/thumbnails/${modelId}.png`;
+      const fullThumbnailPath = path.join(process.cwd(), 'public', thumbnailPath);
+      
+      const thumbnailsDir = path.join(process.cwd(), 'public', 'thumbnails');
+      await fs.mkdir(thumbnailsDir, { recursive: true });
+      
+      const buffer = canvas.toBuffer('image/png');
+      await fs.writeFile(fullThumbnailPath, buffer);
+      
+      console.log(`✅ [CANVAS FALLBACK] Canvas thumbnail generated: ${filename}`);
+      return thumbnailPath;
+      
+    } catch (error) {
+      console.error(`💥 [CANVAS FALLBACK ERROR] Failed to generate canvas thumbnail:`, error);
+      throw error;
     }
   }
 }
