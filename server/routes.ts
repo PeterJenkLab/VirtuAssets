@@ -594,84 +594,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Client-captured 3D thumbnail endpoint (receives base64 data)
-  app.post("/api/models/:id/thumbnail", requireAuth, async (req: any, res) => {
-    try {
-      const modelId = parseInt(req.params.id);
-      const { thumbnailData } = req.body;
-      
-      if (!thumbnailData || !thumbnailData.startsWith('data:image/png;base64,')) {
-        return res.status(400).json({ error: "Invalid thumbnail data provided" });
-      }
-
-      // Convert base64 to buffer
-      const base64Data = thumbnailData.replace(/^data:image\/png;base64,/, '');
-      const thumbnailBuffer = Buffer.from(base64Data, 'base64');
-      
-      // Get the asset to find its folder
-      const asset = await storage.getAsset(modelId);
-      if (!asset) {
-        return res.status(404).json({ error: "Asset not found" });
-      }
-
-      console.log(`📸 Received client-captured thumbnail for asset ${modelId} (${thumbnailBuffer.length} bytes)`);
-
-      // Upload to Google Drive using the new service with user's access token
-      let googleThumbnailUrl = null;
-      try {
-        if (asset.googleFolderId && req.session?.accessToken) {
-          const { NewGoogleDriveStructureService } = await import('./services/newGoogleDriveStructure');
-          const driveService = new NewGoogleDriveStructureService(req.session.accessToken);
-          
-          // Upload thumbnail to the asset's Google Drive folder
-          const thumbnailFile = await driveService.uploadThumbnailToAssetFolder(
-            asset.googleFolderId,
-            thumbnailBuffer,
-            `${asset.name}_3d_thumbnail.png`
-          );
-          
-          if (thumbnailFile && thumbnailFile.id) {
-            // Make the thumbnail publicly accessible
-            await driveService.makeFilePublic(thumbnailFile.id);
-            googleThumbnailUrl = `https://drive.google.com/uc?export=download&id=${thumbnailFile.id}`;
-            console.log(`📤 Uploaded 3D thumbnail to Google Drive: ${thumbnailFile.id}`);
-          }
-        } else {
-          console.warn('Missing requirements for Google Drive upload:', {
-            hasModelFolderId: !!asset.googleFolderId,
-            hasAccessToken: !!req.session?.accessToken
-          });
-        }
-      } catch (driveError) {
-        console.warn('Could not upload thumbnail to Google Drive:', driveError);
-      }
-
-      // Save locally as fallback
-      const fs = await import('fs/promises');
-      const path = await import('path');
-      const thumbnailDir = path.join(process.cwd(), 'public', 'thumbnails');
-      await fs.mkdir(thumbnailDir, { recursive: true });
-      const localPath = path.join(thumbnailDir, `${modelId}.png`);
-      await fs.writeFile(localPath, thumbnailBuffer);
-
-      const finalThumbnailUrl = googleThumbnailUrl || `/thumbnails/${modelId}.png`;
-      
-      // Update asset with real 3D thumbnail
-      await storage.updateAsset(modelId, { 
-        thumbnailUrl: finalThumbnailUrl
-      });
-      
-      // Invalidate cache
-      CacheService.invalidateAssetCache();
-      
-      console.log(`✅ Saved real 3D thumbnail for asset ${modelId}: ${finalThumbnailUrl}`);
-      res.json({ success: true, thumbnailUrl: finalThumbnailUrl });
-      
-    } catch (error) {
-      console.error("Failed to save client-captured thumbnail:", error);
-      res.status(500).json({ error: "Failed to save thumbnail" });
-    }
-  });
+  // REMOVED: Client-captured thumbnail endpoint per user requirements
+  // Thumbnails are now generated server-side during upload only
 
   app.post("/api/assets/:id/thumbnail", requireAuth, upload.single('thumbnail'), async (req: any, res) => {
     try {
@@ -2106,8 +2030,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       setImmediate(async () => {
         try {
           console.log(`🎯 Starting thumbnail generation for ${assetTypeInfo.assetType} asset ${asset.id}`);
-          const { SimplePngThumbnailGenerator } = await import('./services/simplePngThumbnailGenerator');
-          const thumbnailUrl = await SimplePngThumbnailGenerator.generateSimplePngThumbnail(
+          const { Real3DThumbnailGenerator } = await import('./services/real3DThumbnailGenerator');
+          const thumbnailUrl = await Real3DThumbnailGenerator.generateReal3DScreenshot(
             asset.id, 
             asset.filename,
             req.session.accessToken,

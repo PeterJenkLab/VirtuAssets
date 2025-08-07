@@ -12,7 +12,7 @@ interface ThreeJSCallbacks {
   onLoad?: () => void;
   onError?: (error: string) => void;
   onProgress?: (progress: number) => void;
-  onThumbnailReady?: (canvas: HTMLCanvasElement) => void;
+  // REMOVED: onThumbnailReady per user requirements
 }
 
 export async function initializeThreeJS(container: HTMLDivElement, model: Model, callbacks?: ThreeJSCallbacks) {
@@ -245,12 +245,7 @@ export async function initializeThreeJS(container: HTMLDivElement, model: Model,
           
           callbacks?.onLoad?.();
           
-          // Trigger thumbnail capture callback if provided
-          if (callbacks?.onThumbnailReady && renderer.domElement) {
-            setTimeout(() => {
-              callbacks.onThumbnailReady!(renderer.domElement);
-            }, 500); // Wait for render to complete
-          }
+          // REMOVED: Thumbnail capture per user requirements
         },
         (progress: any) => {
           if (progress.total > 0) {

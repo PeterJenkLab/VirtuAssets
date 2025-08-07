@@ -54,11 +54,7 @@ export function FileViewer({ model }: FileViewerProps) {
           onProgress: (progress: number) => {
             setLoadingProgress(progress);
           },
-          onThumbnailReady: (canvas: HTMLCanvasElement) => {
-            // Always capture real 3D thumbnail (will replace any placeholder)
-            console.log('Capturing real 3D thumbnail for model:', model.id);
-            captureFromCanvas(model.id, canvas);
-          }
+          // REMOVED: onThumbnailReady per user requirements
         });
         
         cleanup = result.cleanup;
