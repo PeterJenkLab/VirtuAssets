@@ -33,6 +33,15 @@ export class Real3DThumbnailGenerator {
       // Use same Three.js setup as client-side viewer
       console.log(`✅ Canvas created for Three.js rendering: ${width}x${height}`);
       
+      // Add DOM methods that Three.js expects (node-canvas doesn't have these)
+      (canvas as any).addEventListener = () => {};
+      (canvas as any).removeEventListener = () => {};
+      (canvas as any).dispatchEvent = () => {};
+      (canvas as any).style = {};
+      (canvas as any).clientWidth = width;
+      (canvas as any).clientHeight = height;
+      console.log(`🔧 Added DOM compatibility methods to node-canvas`);
+      
       // Create Three.js renderer exactly like client-side
       console.log(`🎨 [STEP 3] Creating Three.js renderer...`);
       const renderer = new THREE.WebGLRenderer({ 
