@@ -1,8 +1,6 @@
 import type { Asset } from "@shared/schema";
 import { storage } from "../storage";
-// import type { GoogleDriveService } from "./googleDrive";
-// Remove SVG generator import for now - will implement later
-// import { generateSVGThumbnail } from "./svgThumbnailGenerator";
+import { Real3DThumbnailGenerator } from './real3DThumbnailGenerator';
 
 interface ThumbnailJob {
   id: string;
@@ -147,8 +145,23 @@ class BackgroundThumbnailService {
       switch (job.assetType) {
         case '3d_asset':
           // Generate real 3D model thumbnail during upload
-          console.log(`🎨 Generating real 3D model thumbnail for: ${asset.name}`);
-          thumbnailBuffer = await this.generate3DThumbnail(asset);
+          console.log(`🎮 Generating real 3D model screenshot for: ${asset.name}`);
+          if (!this.accessToken) {
+            throw new Error('Access token required for real 3D thumbnail generation');
+          }
+          
+          const thumbnailUrl = await Real3DThumbnailGenerator.generateReal3DScreenshot(
+            asset.id,
+            asset.filename,
+            asset.googleFileId,
+            this.accessToken,
+            asset.googleFolderId || undefined
+          );
+          
+          // Update asset with thumbnail URL
+          await storage.updateAsset(asset.id, { thumbnailUrl });
+          console.log(`✅ Real 3D screenshot generated for ${asset.name}: ${thumbnailUrl}`);
+          return; // Exit early, thumbnail already saved and uploaded
           break;
         case 'design_asset':
           // For images, use the actual image file as thumbnail
@@ -180,268 +193,16 @@ class BackgroundThumbnailService {
     }
   }
 
-  /**
-   * Generate real 3D model thumbnail from actual asset analysis
-   */
-  private async generate3DThumbnail(asset: Asset): Promise<Buffer> {
-    console.log(`📐 Generating real 3D model thumbnail for: ${asset.name}`);
-    
-    try {
-      // Use Canvas for professional 3D asset previews
-      const canvasModule = await import('canvas');
-      const createCanvas = canvasModule.createCanvas;
-      
-      const width = 400;
-      const height = 300;
-      const canvas = createCanvas(width, height);
-      const ctx = canvas.getContext('2d');
-      
-      // Professional dark 3D studio background
-      const gradient = ctx.createLinearGradient(0, 0, 0, height);
-      gradient.addColorStop(0, '#1a1a2e');
-      gradient.addColorStop(0.5, '#16213e');
-      gradient.addColorStop(1, '#0f1419');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, width, height);
-      
-      // Generate realistic 3D model representation based on filename
-      await this.drawRealistic3DModel(ctx, asset, width, height);
-      
-      // Add professional labels
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-      ctx.font = 'bold 16px Arial';
-      ctx.textAlign = 'center';
-      const shortName = asset.name.length > 35 ? asset.name.substring(0, 32) + '...' : asset.name;
-      ctx.fillText(shortName, 200, 250);
-      
-      ctx.font = '12px Arial';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-      ctx.fillText('3D Model Preview', 200, 270);
-      
-      console.log(`✅ Generated real 3D model thumbnail for: ${asset.name}`);
-      return canvas.toBuffer('image/png');
-      
-    } catch (error) {
-      console.error('Failed to generate real 3D model thumbnail:', error);
-      throw error;
-    }
-  }
+  // REMOVED: All fake graphics generation methods per user requirements
+  // Only real 3D model rendering is allowed
 
-  /**
-   * Draw realistic 3D model representation based on asset name and type
-   */
-  private async drawRealistic3DModel(ctx: any, asset: Asset, width: number, height: number) {
-    const centerX = width / 2;
-    const centerY = height / 2 - 20;
-    const modelType = this.detect3DModelType(asset.name);
-    
-    ctx.save();
-    
-    // Add professional lighting and shadows
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetX = 8;
-    ctx.shadowOffsetY = 8;
-    
-    switch (modelType) {
-      case 'vehicle':
-        await this.drawRealisticVehicle(ctx, centerX, centerY, asset.name);
-        break;
-      case 'character':
-        await this.drawRealisticCharacter(ctx, centerX, centerY);
-        break;
-      case 'building':
-        await this.drawRealisticBuilding(ctx, centerX, centerY);
-        break;
-      case 'weapon':
-        await this.drawRealisticWeapon(ctx, centerX, centerY);
-        break;
-      case 'furniture':
-        await this.drawRealisticFurniture(ctx, centerX, centerY);
-        break;
-      default:
-        await this.drawRealisticGeneric(ctx, centerX, centerY, asset.name);
-        break;
-    }
-    
-    ctx.restore();
-  }
 
-  /**
-   * Draw realistic vehicle representation (like steering wheel)
-   */
-  private async drawRealisticVehicle(ctx: any, x: number, y: number, assetName: string) {
-    if (assetName.toLowerCase().includes('steering') || assetName.toLowerCase().includes('wheel')) {
-      // Draw steering wheel like the user's example
-      const radius = 40;
-      
-      // Outer rim with metallic gradient
-      const rimGradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
-      rimGradient.addColorStop(0, '#4a4a4a');
-      rimGradient.addColorStop(0.7, '#2a2a2a');
-      rimGradient.addColorStop(1, '#1a1a1a');
-      ctx.fillStyle = rimGradient;
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.fill();
-      
-      // Inner rim
-      ctx.fillStyle = '#555555';
-      ctx.beginPath();
-      ctx.arc(x, y, radius - 8, 0, Math.PI * 2);
-      ctx.fill();
-      
-      // Spokes with metallic shading
-      ctx.strokeStyle = '#777777';
-      ctx.lineWidth = 6;
-      ctx.lineCap = 'round';
-      for (let i = 0; i < 3; i++) {
-        const angle = (i * Math.PI * 2) / 3;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + Math.cos(angle) * (radius - 10), y + Math.sin(angle) * (radius - 10));
-        ctx.stroke();
-      }
-      
-      // Center hub with highlight
-      const hubGradient = ctx.createRadialGradient(x - 3, y - 3, 0, x, y, 15);
-      hubGradient.addColorStop(0, '#888888');
-      hubGradient.addColorStop(1, '#333333');
-      ctx.fillStyle = hubGradient;
-      ctx.beginPath();
-      ctx.arc(x, y, 15, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      // Generic vehicle
-      this.drawGenericVehicle(ctx, x, y);
-    }
-  }
 
-  private async drawRealisticCharacter(ctx: any, x: number, y: number) {
-    // Enhanced character silhouette with better proportions
-    const gradient = ctx.createLinearGradient(x - 30, y - 50, x + 30, y + 60);
-    gradient.addColorStop(0, '#6a4c93');
-    gradient.addColorStop(1, '#2171b5');
-    
-    ctx.fillStyle = gradient;
-    
-    // Head
-    ctx.beginPath();
-    ctx.arc(x, y - 40, 18, 0, Math.PI * 2);
-    ctx.fill();
-    
-    // Body
-    ctx.fillRect(x - 15, y - 25, 30, 55);
-    
-    // Arms
-    ctx.fillRect(x - 28, y - 20, 13, 35);
-    ctx.fillRect(x + 15, y - 20, 13, 35);
-    
-    // Legs
-    ctx.fillRect(x - 12, y + 30, 10, 40);
-    ctx.fillRect(x + 2, y + 30, 10, 40);
-  }
 
-  private async drawRealisticBuilding(ctx: any, x: number, y: number) {
-    const gradient = ctx.createLinearGradient(x - 40, y - 60, x + 40, y + 60);
-    gradient.addColorStop(0, '#708090');
-    gradient.addColorStop(1, '#2f4f4f');
-    
-    ctx.fillStyle = gradient;
-    ctx.fillRect(x - 40, y - 60, 80, 120);
-    
-    // Windows with lighting
-    ctx.fillStyle = '#ffd700';
-    for (let i = -30; i < 30; i += 15) {
-      for (let j = -50; j < 50; j += 20) {
-        ctx.fillRect(x + i, y + j, 8, 12);
-      }
-    }
-  }
 
-  private async drawRealisticWeapon(ctx: any, x: number, y: number) {
-    const gradient = ctx.createLinearGradient(x, y - 50, x, y + 50);
-    gradient.addColorStop(0, '#c0c0c0');
-    gradient.addColorStop(1, '#696969');
-    
-    ctx.fillStyle = gradient;
-    ctx.fillRect(x - 4, y - 50, 8, 80); // Blade
-    
-    ctx.fillStyle = '#8b4513';
-    ctx.fillRect(x - 10, y + 25, 20, 12); // Guard
-    ctx.fillRect(x - 6, y + 35, 12, 25); // Handle
-  }
 
-  private async drawRealisticFurniture(ctx: any, x: number, y: number) {
-    const woodGradient = ctx.createLinearGradient(x - 25, y - 40, x + 25, y + 30);
-    woodGradient.addColorStop(0, '#deb887');
-    woodGradient.addColorStop(1, '#8b4513');
-    
-    ctx.fillStyle = woodGradient;
-    
-    // Chair seat
-    ctx.fillRect(x - 25, y - 10, 50, 10);
-    // Chair back
-    ctx.fillRect(x - 25, y - 40, 10, 30);
-    // Legs
-    ctx.fillRect(x - 20, y + 5, 8, 30);
-    ctx.fillRect(x + 12, y + 5, 8, 30);
-    ctx.fillRect(x - 20, y - 35, 8, 25);
-    ctx.fillRect(x + 12, y - 35, 8, 25);
-  }
 
-  private async drawRealisticGeneric(ctx: any, x: number, y: number, assetName: string) {
-    // Create a more sophisticated generic 3D object - NO BLUE CUBES!
-    const gradient = ctx.createLinearGradient(x - 40, y - 40, x + 40, y + 40);
-    gradient.addColorStop(0, '#6a4c93');
-    gradient.addColorStop(0.5, '#4a306d');
-    gradient.addColorStop(1, '#2d1b4e');
-    
-    // Isometric diamond/gem shape instead of cube
-    ctx.fillStyle = gradient;
-    
-    // Create diamond shape
-    ctx.beginPath();
-    ctx.moveTo(x, y - 40);
-    ctx.lineTo(x + 35, y);
-    ctx.lineTo(x, y + 40);
-    ctx.lineTo(x - 35, y);
-    ctx.closePath();
-    ctx.fill();
-    
-    // Add highlight
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
-    ctx.beginPath();
-    ctx.moveTo(x, y - 40);
-    ctx.lineTo(x + 35, y);
-    ctx.lineTo(x, y);
-    ctx.lineTo(x - 35, y);
-    ctx.closePath();
-    ctx.fill();
-  }
 
-  private drawGenericVehicle(ctx: any, x: number, y: number) {
-    // Generic vehicle representation
-    const carGradient = ctx.createLinearGradient(x - 50, y - 20, x + 50, y + 30);
-    carGradient.addColorStop(0, '#dc2626');
-    carGradient.addColorStop(1, '#b91c1c');
-    
-    ctx.fillStyle = carGradient;
-    
-    // Body
-    ctx.fillRect(x - 50, y - 15, 100, 30);
-    
-    // Cabin
-    ctx.fillStyle = '#991b1b';
-    ctx.fillRect(x - 35, y - 35, 70, 20);
-    
-    // Wheels
-    ctx.fillStyle = '#1f2937';
-    ctx.beginPath();
-    ctx.arc(x - 30, y + 15, 12, 0, Math.PI * 2);
-    ctx.arc(x + 30, y + 15, 12, 0, Math.PI * 2);
-    ctx.fill();
-  }
 
   
   /**
