@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import fs from 'fs/promises';
 import path from 'path';
 import { GoogleDriveService } from './googleDrive';
@@ -31,40 +30,87 @@ export class Real3DThumbnailGenerator {
       const canvas = createCanvas(width, height);
       console.log(`✅ Canvas created: ${width}x${height}`);
       
-      // Use Three.js with node-canvas directly (no WebGL context needed)
+      // Use same Three.js setup as client-side viewer
       console.log(`✅ Canvas created for Three.js rendering: ${width}x${height}`);
       
-      // Create Three.js renderer with node-canvas
+      // Create Three.js renderer exactly like client-side
       console.log(`🎨 [STEP 3] Creating Three.js renderer...`);
       const renderer = new THREE.WebGLRenderer({ 
         canvas: canvas,
         antialias: true,
-        alpha: true
+        alpha: false
       });
       renderer.setSize(width, height);
-      renderer.setClearColor(0xf0f0f0, 1);
+      renderer.setPixelRatio(1); // Server doesn't have devicePixelRatio
+      
+      // Enhanced shadow and rendering settings (same as client)
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      console.log(`✅ Three.js renderer configured`);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.2;
+      renderer.useLegacyLights = false;
       
-      // Create scene
+      console.log(`✅ Three.js renderer configured with professional settings`);
+      
+      // Create scene with professional gradient background (same as client)
       console.log(`🏗️ [STEP 4] Creating Three.js scene and lighting...`);
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0xf0f0f0);
       
-      // Set up professional lighting
-      const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+      // Professional gradient background like client-side
+      const bgCanvas = createCanvas(512, 512);
+      const bgContext = bgCanvas.getContext('2d');
+      const gradient = bgContext.createLinearGradient(0, 0, 0, 512);
+      gradient.addColorStop(0, '#e6f3ff'); // Light blue top
+      gradient.addColorStop(0.5, '#f0f8ff'); // Very light blue middle  
+      gradient.addColorStop(1, '#ffffff'); // White bottom
+      bgContext.fillStyle = gradient;
+      bgContext.fillRect(0, 0, 512, 512);
+      
+      const bgTexture = new THREE.CanvasTexture(bgCanvas);
+      scene.background = bgTexture;
+      
+      // Professional 5-point lighting setup (exact same as client-side)
+      
+      // 1. Ambient light for global illumination
+      const ambientLight = new THREE.AmbientLight(0x87ceeb, 0.4);
       scene.add(ambientLight);
       
-      const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-      directionalLight.position.set(1, 1, 1);
-      directionalLight.castShadow = true;
-      directionalLight.shadow.mapSize.width = 2048;
-      directionalLight.shadow.mapSize.height = 2048;
-      scene.add(directionalLight);
+      // 2. Key light (main directional light)
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
+      keyLight.position.set(8, 12, 6);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 4096;
+      keyLight.shadow.mapSize.height = 4096;
+      keyLight.shadow.camera.near = 0.1;
+      keyLight.shadow.camera.far = 100;
+      keyLight.shadow.camera.left = -15;
+      keyLight.shadow.camera.right = 15;
+      keyLight.shadow.camera.top = 15;
+      keyLight.shadow.camera.bottom = -15;
+      keyLight.shadow.bias = -0.0001;
+      keyLight.shadow.radius = 4;
+      scene.add(keyLight);
       
-      // Set up camera
+      // 3. Fill light (softer opposite side)
+      const fillLight = new THREE.DirectionalLight(0x87ceeb, 1.2);
+      fillLight.position.set(-6, 4, -8);
+      scene.add(fillLight);
+      
+      // 4. Rim light (back light for edge definition)
+      const rimLight = new THREE.DirectionalLight(0xffffff, 0.8);
+      rimLight.position.set(-2, 2, -10);
+      scene.add(rimLight);
+      
+      // 5. Environment lighting (hemisphere light)
+      const hemiLight = new THREE.HemisphereLight(0x87ceeb, 0xf0e68c, 0.6);
+      hemiLight.position.set(0, 20, 0);
+      scene.add(hemiLight);
+      
+      // Set up camera (same as client-side)
       const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+      camera.position.set(8, 6, 8);
+      camera.lookAt(0, 0, 0);
       console.log(`✅ Scene and camera setup complete`);
       
       // Download FBX file from Google Drive
@@ -73,9 +119,12 @@ export class Real3DThumbnailGenerator {
       const fbxData = await driveService.downloadFile(googleFileId);
       console.log(`✅ FBX file downloaded: ${fbxData.length} bytes`);
       
-      // Load FBX model
-      console.log(`🔄 [STEP 6] Parsing FBX model with Three.js...`);
+      // Load FBX model using dynamic import (same as client-side)
+      console.log(`🔄 [STEP 6] Loading FBX model with Three.js...`);
+      const FBXLoaderModule = await import('three/addons/loaders/FBXLoader.js');
+      const FBXLoader = FBXLoaderModule.FBXLoader;
       const fbxLoader = new FBXLoader();
+      
       const model = await new Promise<THREE.Group>((resolve, reject) => {
         try {
           console.log(`⚙️ Parsing FBX data with FBXLoader...`);
